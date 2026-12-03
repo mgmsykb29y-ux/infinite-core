@@ -57,14 +57,14 @@ function awaken(s, pick, ev) {
 }
 
 /* ---------- 進化 ---------- */
-const PRE = { fire: '紅蓮', water: '蒼海', wind: '翠嵐', earth: '剛岩', thunder: '迅雷', ice: '極氷', light: '聖光', dark: '冥闇', poison: '猛毒', space: '次元', time: '刻限', none: '真' };
+const PRE = { fire: '紅蓮', water: '蒼海', wind: '翠嵐', earth: '剛岩', thunder: '迅雷', ice: '極氷', light: '聖光', dark: '冥闇', poison: '猛毒', blood: '鮮血', space: '次元', time: '刻限', none: '真' };
 const NAMED = { ember: '焔王の礫', mend: '聖女の祈り', slimeguard: '王粘体の鎧', rush: '百鬼乱打', sonic: '震界の咆哮', fang: '餓狼の大牙', spore: '腐界の胞子', coreburst: '魔核崩界' };
 function evolveDef(base) {
   const stage = (base.stage || 0) + 1, k = { ...base, id: base.id + '+', base: base.base || base.id, stage, rank: Math.min(TOP, base.rank + 1), cd: Math.max(3, +(base.cd - .5).toFixed(1)) };
   const root = SKILL[k.base];
   k.n = stage === 1 ? NAMED[k.base] || `${PRE[root.el]}・${root.n}` : `極・${NAMED[k.base] || root.n}`;
   const extra = [];
-  if (k.pow) { k.pow = +(k.pow * 1.18).toFixed(2); if (!k.st && !['none', 'wind', 'space'].includes(k.el)) { k.st = [{ fire: 'burn', poison: 'poison', ice: 'stun', thunder: 'stun', time: 'stun', earth: 'break', water: 'break', light: 'weak', dark: 'weak' }[k.el], .45, ['ice', 'thunder', 'time'].includes(k.el) ? 1.5 : 8]; extra.push('属性の追加効果'); } else if (!k.drain) { k.drain = .12; extra.push('生命吸収'); } else if (!k.st2) { k.st2 = ['break', .6, 8]; extra.push('防御崩し'); } }
+  if (k.pow) { k.pow = +(k.pow * 1.18).toFixed(2); if (!k.st && !['none', 'wind', 'space'].includes(k.el)) { k.st = [{ fire: 'burn', poison: 'poison', blood: 'weak', ice: 'stun', thunder: 'stun', time: 'stun', earth: 'break', water: 'break', light: 'weak', dark: 'weak' }[k.el], .45, ['ice', 'thunder', 'time'].includes(k.el) ? 1.5 : 8]; extra.push('属性の追加効果'); } else if (!k.drain) { k.drain = .12; extra.push('生命吸収'); } else if (!k.st2) { k.st2 = ['break', .6, 8]; extra.push('防御崩し'); } }
   if (k.heal) { k.heal = Math.min(.95, +(k.heal * 1.12).toFixed(2)); if (!k.regen) { k.regen = [.025, 8]; extra.push('再生'); } }
   if (k.shield) { k.shield = +(k.shield * 1.18).toFixed(2); if (!k.reflect) { k.reflect = .25; extra.push('反射'); } else if (!k.regen) { k.regen = [.02, 8]; extra.push('再生'); } }
   if (k.atkUp) { k.atkUp = [+(k.atkUp[0] * 1.15).toFixed(2), k.atkUp[1] + 1]; if (!k.regen) { k.regen = [.02, 8]; extra.push('再生'); } }
@@ -94,9 +94,9 @@ function evolve(s, id, ev) {
 
 /* ---------- 融合 ----------
    一般＋一般は希少まで。同じ階級同士は1段階まで上がる。違う階級同士は高い方のまま。素材のスキルは失われない */
-const WORD = { fire: '焔', water: '蒼', wind: '嵐', earth: '岩', thunder: '雷', ice: '氷', light: '光', dark: '冥', poison: '毒', space: '界', time: '刻', none: '核' };
+const WORD = { fire: '焔', water: '蒼', wind: '嵐', earth: '岩', thunder: '雷', ice: '氷', light: '光', dark: '冥', poison: '毒', blood: '血', space: '界', time: '刻', none: '核' };
 const TAIL = { atk: ['牙', '連刃', '大槌', '神槍'], def: ['障壁', '結界', '城塞', '神盾'], heal: ['癒し', '祈り', '恵み', '福音'], sup: ['昂り', '闘気', '覇気', '神威'], sp: ['呪縛', '楔', '封印', '断絶'] };
-const ST = { fire: 'burn', poison: 'poison', ice: 'stun', thunder: 'stun', time: 'stun', earth: 'break', water: 'break', light: 'weak', dark: 'weak', wind: 'break', space: 'break', none: 'break' };
+const ST = { fire: 'burn', poison: 'poison', blood: 'weak', ice: 'stun', thunder: 'stun', time: 'stun', earth: 'break', water: 'break', light: 'weak', dark: 'weak', wind: 'break', space: 'break', none: 'break' };
 function fusedType(a, b) {
   const t = [a, b];
   if (a === b) return a;

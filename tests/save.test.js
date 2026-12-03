@@ -1,4 +1,4 @@
-const C = require('../js/stage8.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage9.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -123,7 +123,7 @@ console.log('第3段階OK');
 
 /* ---- 中盤の新要素③：第3進化・覚醒・修練・秘伝・反応 ---- */
 {
-  A.ok(C.SECRET.length === 24 && C.SECRET.every((h) => C.SKILL[h.a] && C.SKILL[h.b]), '秘伝はすべて実在する素材を使う');
+  A.ok(C.SECRET.length === 27 && C.SECRET.every((h) => C.SKILL[h.a] && C.SKILL[h.b]), '秘伝はすべて実在する素材を使う');
   const s = C.newState(0); s.lv = 900; s.unlocked = 50; for (let i = 0; i < 50; i++) s.beaten[i] = true; s.gold = 1e15; s.mats = s.mats.map(() => 1e6);
   const put = (id) => { C.learn(s, id); s.skills[id] = { lv: 80, pro: 1e6 }; };
   put('ember'); let id = 'ember'; id = C.evolve(s, id); s.skills[id] = { lv: 80, pro: 1e6 }; id = C.evolve(s, id); s.skills[id] = { lv: 80, pro: 1e6 }; A.equal(id, 'ember++'); s.slots[0] = id;
@@ -156,4 +156,31 @@ console.log('第3段階OK');
   const t = new C.Game(C.newState(0), rng); t.s.bossWins = 1; t.tick(1); t.s.progress[0] = 999; t.s.region[0] = 2; A.ok(t.challenge()); t.tick(1); t.tick(.1); t.hero.hp = 1; t.enemy.hp = 1; t.hit(1e9, 'none'); A.ok(t.s.feats.brink === 1 && t.s.feats.bare === 1); A.ok(Object.keys(t.s.items).length > 0, '主は2回に1回、道具を落とす');
   const back = C.importSave(C.exportSave(s), 0); A.deepEqual(back.items, s.items); A.deepEqual(back.quests, { q01: 1 }); A.ok(back.skills.hs_rise && back.secretQ.rise);
   console.log('使命拡充OK 挑戦', C.QUESTS.length, '隠し', C.HIDDEN.length, '道具', C.ITEMS.length, 'スキル', D.SKILLS.length);
+}
+
+/* ---- v4.4：血の属性・刻印・刻停連斬の段階解放 ---- */
+{
+  A.equal(C.BLOOD.length, 17);
+  const s = C.newState(0); s.lv = 500; s.unlocked = 3; const rng = () => .5;
+  C.learn(s, 'stoptime'); C.learn(s, 'ember'); s.slots[0] = 'stoptime';
+  const fire = (g) => { g.tick(.1); for (let i = 0; i < 40 && !g.enemy; i++) g.tick(.1); g.enemy.hp = g.enemy.max = 1e15; g.cds = {}; g.events.length = 0; g.use(0); return g.events.filter((e) => e.t === 'dmg').length; };
+  A.equal(fire(new C.Game(s, rng)), 6, '序盤は6連撃'); A.equal(C.SKILL.stoptime.hits, 14, '元の定義は変わらない');
+  s.skills.stoptime.lv = s.skills.ember.lv = 10; s.unlocked = 12; A.equal(C.sealOf(s, 'stoptime').hits, 11);
+  A.equal(C.sealOf(s, 'hs_fate').f, .65); A.equal(C.sealOf(s, 'hs_bare'), null); A.ok(C.sealOf(s, 'hs_swift++'));
+  { const t = C.newState(0); t.lv = 100; C.learn(t, 'hs_gold'); t.slots[0] = 'hs_gold'; const g = new C.Game(t, rng), before = JSON.stringify(C.SKILL.hs_gold); g.tick(.1); for (let i = 0; i < 40 && !g.enemy; i++) g.tick(.1); g.hero.hp = 1; g.use(0); A.ok(g.hero.hp < C.heroStats(t).hp * .45, '封印中は回復も控えめ'); A.equal(JSON.stringify(C.SKILL.hs_gold), before); }
+  A.equal(C.fuse(s, 'stoptime', 'ember'), null, '封印中は融合できない');
+  s.unlocked = 16; A.equal(C.sealOf(s, 'stoptime'), null); A.equal(fire(new C.Game(s, rng)), 14);
+  s.unlocked = 24; const g = new C.Game(s, rng); g.tick(.1); A.ok(s.skills.bd01, '24で血刃');
+  A.ok(!Object.keys(s.marks.have).length);
+  s.unlocked = 28; s.bounty = { b06: 1 }; g.nineSeek = 2; g.tick(.1); A.ok(s.skills.bd14, '倒済みの賞金首の分も届く');
+  A.deepEqual(Object.keys(s.marks.have), ['haste', 'might']);
+  A.ok(C.setMark(s, 'ember', 'might')); A.ok(C.setMark(s, 'stoptime', 'might')); A.equal(C.markOf(s, 'ember'), null, '刻印は1つの技だけ');
+  A.ok(C.markOf(s, 'stoptime++'), '進化しても刻印は残る');
+  for (let i = 0; i < 50; i++) C.giveMark(s); A.ok(C.MARKS.every((m) => s.marks.have[m.id] === 3));
+  for (const m of C.MARKS) { const id = m.id === 'focus' ? 'stoptime' : 'ember'; A.ok(C.setMark(s, id, m.id), m.id); s.slots[0] = id; const before = JSON.stringify(C.SKILL[id]); fire(g); A.equal(JSON.stringify(C.SKILL[id]), before, '定義を戻す ' + m.id); }
+  s.skills.bd10 = { lv: 5, pro: 0 }; s.slots[0] = 'bd10'; s.marks.on = {};
+  const dmg = (hp) => { g.enemy = null; fire(g); g.cds = {}; g.hero.buffs = {}; g.hero.hp = C.heroStats(s).hp * hp; g.events.length = 0; g.use(0); return g.events.find((e) => e.t === 'dmg').v; };
+  A.ok(dmg(.1) > dmg(1) * 1.8, '瀕死ほど強い');
+  C.setMark(s, 'bd10', 'might'); const back = C.importSave(C.exportSave(s), 0); A.equal(back.marks.have.echo, 3); A.equal(back.marks.on.bd10, 'might'); A.ok(back.skills.bd01);
+  console.log('v4.4 OK 血', C.BLOOD.length + 3, '刻印', C.MARKS.length);
 }

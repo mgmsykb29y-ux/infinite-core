@@ -7,10 +7,10 @@ D.ELEMENTS = {
   none: { n: '無', c: '#cfd3e6' }, fire: { n: '火', c: '#ff5a1f' }, water: { n: '水', c: '#3b8cff' },
   wind: { n: '風', c: '#7ee08a' }, earth: { n: '土', c: '#c79355' }, thunder: { n: '雷', c: '#ffe34d' },
   ice: { n: '氷', c: '#6fdcff' }, light: { n: '光', c: '#fff2b8' }, dark: { n: '闇', c: '#a44bff' },
-  poison: { n: '毒', c: '#a6d63a' }, space: { n: '空間', c: '#ff4fb0' }, time: { n: '時間', c: '#5fffd0' },
+  poison: { n: '毒', c: '#a6d63a' }, blood: { n: '血', c: '#ff2a55' }, space: { n: '空間', c: '#ff4fb0' }, time: { n: '時間', c: '#5fffd0' },
 };
 /* 敵の属性ごとの弱点。同じ属性の攻撃は半減。空間・時間はどの敵にも1.2倍 */
-D.WEAK = { none: [], fire: ['water', 'ice'], water: ['thunder', 'poison'], wind: ['fire', 'ice'], earth: ['wind', 'water'],
+D.WEAK = { blood: ['light', 'fire'], none: [], fire: ['water', 'ice'], water: ['thunder', 'poison', 'blood'], wind: ['fire', 'ice', 'blood'], earth: ['wind', 'water'],
   thunder: ['earth'], ice: ['fire', 'earth'], light: ['dark', 'poison'], dark: ['light', 'thunder'], poison: ['fire', 'light'], space: ['time'], time: ['space'] };
 
 D.RANKS = [

@@ -1,7 +1,7 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage8.js'), D = require('../js/data4.js');
+const C = require('../js/stage9.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
@@ -64,6 +64,10 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
         for (const r of C.RELICS) if (C.canCraft(s, r.id) && C.relicCost(r).gold < s.gold * .5) { C.craft(s, r.id); if (!s.worn.includes(r.id)) { if (s.worn.length >= C.relicSlots(s)) s.worn.shift(); C.wear(s, r.id); } break; }
       }
       for (const id of pick) if (s.skills[id] && C.upgradeCost(s, id) < s.gold * .3) C.upgradeSkill(s, id);
+      if (!lazy && C.has(s, 'mark') && !process.env.NOMARK && Math.round(t * 10) % 600 === 0) {
+        s.marks.on = {}; const order = ['might', 'execute', 'opener', 'drain', 'chain', 'haste', 'guard', 'life', 'gauge', 'sunder', 'echo'];
+        for (const m of order) { const id = pick.find((x) => C.markable(x, m) && !C.markOf(s, x)); if (id) C.setMark(s, id, m); }
+      }
     }
     if (g.bossReady() && !g.bossMode && t > cool) g.challenge();
     if (done && t > done + 600) break;

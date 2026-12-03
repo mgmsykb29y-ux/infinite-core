@@ -177,7 +177,7 @@ function pFuse(p) {
   if (fuseA && fuseB) {
     const f = C.fusion(state, fuseA, fuseB), c = el('article', 'item fuseout t-' + f.out.type);
     c.innerHTML = skillCard(f.id) + (f.secret ? '<p class="gain">秘伝の組み合わせ！</p>' : '') + `<p class="cost"><span class="${state.gold >= f.cost.gold ? 'ok' : 'ng'}">魔晶 ${fmt(f.cost.gold)}</span><span class="${state.mats[f.cost.mat] >= f.cost.n ? 'ok' : 'ng'}">${D.AREAS[f.cost.mat].mat} ${fmt(state.mats[f.cost.mat])}/${f.cost.n}</span></p>`;
-    const go = btn(f.owned ? '習得済み' : f.low ? '素材はLv5以上が必要' : '融合する！', () => { const id = C.fuse(state, fuseA, fuseB, (x) => game.emit(x)); if (!id) return false; F.celebrate('evolve'); drain(); fuseA = fuseB = null; modal(C.SKILL[id].secret ? '秘伝融合に成功' : '融合に成功', skillCard(id) + '<p class="sub">「スキル一覧」で装備できます。</p>', [{ n: '手に入れた' }], 'shine'); }, 'evolve', !f.ok); go.dataset.k = 'fuse'; c.append(go); p.append(c);
+    const go = btn(f.sealed ? '封印中の力は融合できない' : f.owned ? '習得済み' : f.low ? '素材はLv5以上が必要' : '融合する！', () => { const id = C.fuse(state, fuseA, fuseB, (x) => game.emit(x)); if (!id) return false; F.celebrate('evolve'); drain(); fuseA = fuseB = null; modal(C.SKILL[id].secret ? '秘伝融合に成功' : '融合に成功', skillCard(id) + '<p class="sub">「スキル一覧」で装備できます。</p>', [{ n: '手に入れた' }], 'shine'); }, 'evolve', !f.ok); go.dataset.k = 'fuse'; c.append(go); p.append(c);
   }
   p.append(el('h2', '', '素材を選ぶ'));
   const grid = el('div', 'fusegrid');
@@ -367,7 +367,7 @@ function pSkill(p) {
       c.append(el('p', 'cost', `進化：${mk(me.lv >= q.lv, 'Lv' + q.lv)}${mk(pl >= q.pro, '熟練度' + q.pro)}${mk(state.gold >= q.gold, '魔晶' + fmt(q.gold))}${mk(state.mats[q.mat] >= q.n, m + q.n)}`));
       if (ready) { const ev = btn('進化させる！', () => { const nid = C.evolve(state, id, (x) => game.emit(x)); if (!nid) return false; F.celebrate('evolve'); drain(); modal('スキルが進化した', skillCard(nid), [{ n: '手に入れた' }], 'shine'); }, 'evolve'); ev.dataset.k = 'evolve'; row.append(ev); }
     }
-    c.append(row); window.UIX.third(c, id); p.append(c);
+    c.append(row); window.UIX.third(c, id); window.UIX.mark(c, id); p.append(c);
   }
 }
 function pGrow(p) {

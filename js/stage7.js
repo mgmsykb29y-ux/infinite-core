@@ -64,6 +64,9 @@ rx('water', 'thunder', '感電', '体が痺れる', (k) => st2(k, ['stun', .5, 2
 rx('water', 'ice', '凍結', '凍りつかせる', (k) => st2(k, ['stun', .45, 2.2]));
 rx('earth', 'ice', '氷牙', '無傷の敵に強い', (k) => add(k, 'open', .5));
 rx('wind', 'thunder', '嵐雷', '他の技の再使用が縮む', (k) => add(k, 'cut', 2));
+rx('blood', 'poison', '瘴血', '毒の血がめぐる', (k) => st2(k, ['poison', 1, 14]));
+rx('blood', 'dark', '黒血', '血を啜り返す', (k) => add(k, 'drain', .2));
+rx('blood', 'fire', '沸血', '追い詰められるほど燃える', (k) => add(k, 'low', .6));
 rx('light', 'dark', '混沌', '瀕死の敵に強い', (k) => add(k, 'exec', .6));
 rx('fire', 'poison', '爆毒', '毒が燃え上がる', (k) => st2(k, ['poison', 1, 14]));
 rx('dark', 'poison', '腐敗', '蝕んで弱らせる', (k) => st2(k, ['weak', 1, 12]));
@@ -76,7 +79,7 @@ rx('ice', 'time', '永凍', '長く止める', (k) => st2(k, ['stun', .7, 3]));
 hooks.fused = (k, p, q) => { const r = p !== q && REACT[[p, q].sort().join('+')]; if (!r) return; r.f(k); k.react = r.n; k.reactD = r.d; k.n = `${r.n}の${k.n.split('の').pop()}`; };
 
 /* 2回目の進化は、属性ごとの特性が加わる */
-const TRAIT = { fire: ['exec', .3, 'とどめの威力'], water: ['gauge', 6, 'ゲージ蓄積'], wind: ['cut', 1, '再使用短縮'], earth: ['shieldPow', .35, '盾がある時の威力'], thunder: ['cut', 1, '再使用短縮'], ice: ['open', .35, '先制の威力'], light: ['gauge', 8, 'ゲージ蓄積'], dark: ['exec', .35, 'とどめの威力'], poison: ['drain', .1, '生命吸収'], space: ['open', .3, '先制の威力'], time: ['cut', 1.5, '再使用短縮'], none: ['gauge', 8, 'ゲージ蓄積'] };
+const TRAIT = { blood: ['drain', .2, '吸血'], fire: ['exec', .3, 'とどめの威力'], water: ['gauge', 6, 'ゲージ蓄積'], wind: ['cut', 1, '再使用短縮'], earth: ['shieldPow', .35, '盾がある時の威力'], thunder: ['cut', 1, '再使用短縮'], ice: ['open', .35, '先制の威力'], light: ['gauge', 8, 'ゲージ蓄積'], dark: ['exec', .35, 'とどめの威力'], poison: ['drain', .1, '生命吸収'], space: ['open', .3, '先制の威力'], time: ['cut', 1.5, '再使用短縮'], none: ['gauge', 8, 'ゲージ蓄積'] };
 hooks.evolved = (k, extra) => { const t = TRAIT[k.el]; if (!t || (!k.pow && t[0] !== 'gauge' && t[0] !== 'cut')) return; add(k, t[0], t[1]); extra.push(t[2]); };
 
 /* ---------- 秘伝融合の追加 ---------- */

@@ -37,7 +37,7 @@ X.items = function (p) {
 
 /* ---------- スキル図鑑（魔物図鑑と同じく章ごと） ---------- */
 let page = null;
-const SPECIAL = [['rare', '希少'], ['line', '系譜'], ['bounty', '賞金首'], ['awake', '覚醒'], ['mastery', '修練'], ['hidden', '隠し']];
+const SPECIAL = [['rare', '希少'], ['blood', '血'], ['line', '系譜'], ['bounty', '賞金首'], ['awake', '覚醒'], ['mastery', '修練'], ['hidden', '隠し']];
 function groups(state) {
   const all = Object.fromEntries(C.dex(state).map((x) => [x.id, x])), used = new Set(), top = D.AREAS[Math.min(state.unlocked, D.MAIN - 1)].ch;
   const chapters = [];
@@ -52,6 +52,7 @@ function groups(state) {
   const sp = {};
   sp.rare = pick((id) => id === D.RARE.skill, () => !!state.kills[D.RARE.id]);
   if (sp.rare[0]) sp.rare[0].where = state.kills[D.RARE.id] ? `希少な魔物「${D.RARE.n}」` : 'まれに現れる希少な魔物';
+  sp.blood = pick((id) => id.startsWith('bd'), () => C.has(state, 'blood'));
   sp.line = pick((id) => id.startsWith('ln_')); sp.bounty = pick((id) => id.startsWith('bk_'), (id) => C.BOUNTY.findIndex((b) => b.skill === id) < 4 || C.has(state, 'bounty'));
   sp.awake = pick((id) => id.startsWith('aw')); sp.mastery = pick((id) => id.startsWith('ms'));
   const basics = pick((id) => ['ember', 'mend', 'coreburst', 'instinct'].includes(id));

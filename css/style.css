@@ -217,3 +217,10 @@ ul.abil{margin:4px 0 6px;padding-left:16px;font-size:12px;line-height:1.45}ul.ab
 .thirdhead{width:100%;font-size:12.5px}.thirdhead.ready{border-color:#ffd45a;color:#ffd45a}
 .itm{display:inline-block;border:1px solid var(--c);color:var(--c);border-radius:6px;padding:0 5px;font-size:10.5px;margin:1px 0}
 button.wide{width:100%;font-size:12.5px;margin:2px 0 6px}.dexrow i{font-style:normal;font-size:10px;color:#6fe8a0;float:right}.chapters button.sp{border-color:#d0b0ff88}
+
+.markbox{margin-top:6px}
+button.markhead{width:100%;background:#17142a;border:1px solid #4a3f73;border-radius:8px;color:#d8d4ee;padding:7px;font-size:12px}
+button.markpick{display:block;width:100%;text-align:left;margin-top:6px}
+button.markpick small{display:block;font-size:11px;opacity:.8;font-weight:400}
+p.seal{color:#5fffd0;font-size:11px;border:1px dashed #2f8f7a;border-radius:8px;padding:5px 8px;margin:6px 0}
+.chapters button.sp[aria-pressed=true]{background:#d0b0ff;border-color:#d0b0ff;color:#14101f}
