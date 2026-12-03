@@ -1,7 +1,7 @@
 /* 後半の世界（32エリア・192体）と、そのスキル。data2.js の後に読み込む */
 (function (root) {
 const D = typeof module !== 'undefined' ? require('./data2.js') : root.DATA;
-D.VERSION = '2.0.0';
+D.VERSION = '2.1.0';
 D.RANKS.push({ n: '創世級', c: '#b6ff9a', m: 3.6 }, { n: '無窮級', c: '#ff9af2', m: 4.3 });
 
 D.CHAPTERS.push('第五章　次元の果て', '第六章　逆さの神域', '第七章　夢と記憶の海', '第八章　機械仕掛けの天', '第九章　竜たちの故郷', '第十章　概念の領域', '第十一章　創世の工房', '第十二章　無窮への道');

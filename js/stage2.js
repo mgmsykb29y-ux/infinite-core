@@ -1,4 +1,4 @@
-/* 操作の要素（魔核解放・喰らう・分かれ道・見切り）と、第2段階（進化・融合・属性・装備製作・覚醒） */
+/* 操作の要素（魔核解放・喰らう・見切り）と、第2段階（進化・融合・属性・装備製作・覚醒） */
 (function (root) {
 const node = typeof module !== 'undefined';
 const C = node ? require('./core.js') : root.CORE, D = node ? require('./data3.js') : root.DATA;
@@ -34,7 +34,7 @@ const RELICS = [
 const RELIC = Object.fromEntries(RELICS.map((r) => [r.id, r]));
 const relicSlots = (s) => (s.unlocked >= 24 ? 3 : s.unlocked >= 10 ? 2 : s.unlocked >= 1 ? 1 : 0);
 function relicCost(r) { return { gold: Math.floor(250 * Math.pow(r.area + 1, 2.1)), mat: r.area - 1 < 0 ? 0 : r.area - 1, n: 25 + r.area * 3 }; }
-const canCraft = (s, id) => { const r = RELIC[id], c = relicCost(r); return !s.relics[id] && s.unlocked >= r.area && s.gold >= c.gold && s.mats[c.mat] >= c.n; };
+const canCraft = (s, id) => { const r = RELIC[id], c = relicCost(r); return has(s, 'craft') && !s.relics[id] && s.unlocked >= r.area && s.gold >= c.gold && s.mats[c.mat] >= c.n; };
 function craft(s, id) { if (!canCraft(s, id)) return false; const c = relicCost(RELIC[id]); s.gold -= c.gold; s.mats[c.mat] -= c.n; s.relics[id] = 1; if (s.worn.length < relicSlots(s)) s.worn.push(id); return true; }
 function wear(s, id) { const i = s.worn.indexOf(id); if (i >= 0) { s.worn.splice(i, 1); return true; } if (!s.relics[id] || s.worn.length >= relicSlots(s)) return false; s.worn.push(id); return true; }
 const rfx = (s, k) => s.worn.reduce((a, id) => a + ((RELIC[id] && RELIC[id].fx[k]) || 0), 0);
@@ -48,7 +48,7 @@ function awakenNeed(s) {
   return { n: n + 1, lv: 20 + n * 40 + (n > 5 ? (n - 5) * 20 : 0), areas: 2 + n * 4 + (n > 5 ? (n - 5) * 2 : 0), gold: Math.floor(1500 * Math.pow(n + 1, 3.4)), mat: Math.min(D.AREAS.length - 1, 1 + n * 4), count: 25 + n * 15 };
 }
 const clearedCount = (s) => s.beaten.filter(Boolean).length;
-function canAwaken(s) { const q = awakenNeed(s); return s.lv >= q.lv && clearedCount(s) >= q.areas && s.gold >= q.gold && s.mats[q.mat] >= q.count; }
+function canAwaken(s) { const q = awakenNeed(s); return has(s, 'awaken') && s.lv >= q.lv && clearedCount(s) >= q.areas && s.gold >= q.gold && s.mats[q.mat] >= q.count; }
 function awaken(s, pick, ev) {
   if (!PICKS[pick] || !canAwaken(s)) return false;
   const q = awakenNeed(s); s.gold -= q.gold; s.mats[q.mat] -= q.count; s.awaken.n++; s.awaken[pick]++;
@@ -77,7 +77,7 @@ function ensureEvolved(id) {
   return (SKILL[id] = evolveDef(b));
 }
 function evolveNeed(s, id) {
-  const k = SKILL[id], me = s.skills[id]; if (!k || !me || (k.stage || 0) >= 2 || k.rank >= TOP || k.id.startsWith('aw')) return null;
+  const k = SKILL[id], me = s.skills[id]; if (!k || !me || !has(s, 'evolve') || (k.stage || 0) >= 2 || k.rank >= TOP || k.id.startsWith('aw')) return null;
   const st = k.stage || 0;
   return { lv: (st ? 16 : 7) + k.rank, pro: st ? 3 : 1, gold: Math.floor(220 * Math.pow(k.rank + 1, 2.6) * (st ? 3 : 1)), mat: Math.max(0, Math.min(s.unlocked, k.rank * 4 + 1 + st * 3, D.AREAS.length - 1)), n: 15 + k.rank * 6 + st * 15 };
 }
@@ -155,7 +155,7 @@ function fusion(s, a, b) {
   }
   const out = ensure(id), cost = { gold: Math.floor(180 * Math.pow(rank + 1, 2.8)), mat: Math.max(0, Math.min(s.unlocked, rank * 4, D.AREAS.length - 1)), n: 12 + rank * 8 };
   const low = s.skills[a].lv < 5 || s.skills[b].lv < 5, owned = !!s.skills[id] || !!s.evolved[id];
-  return { id, out, rank, cost, secret: !!secOk, owned, low, ok: !low && !owned && s.gold >= cost.gold && s.mats[cost.mat] >= cost.n };
+  return { id, out, rank, cost, secret: !!secOk, owned, low, ok: has(s, 'fuse') && !low && !owned && s.gold >= cost.gold && s.mats[cost.mat] >= cost.n };
 }
 function fuse(s, a, b, ev) {
   const f = fusion(s, a, b); if (!f || !f.ok) return null;
@@ -164,23 +164,24 @@ function fuse(s, a, b, ev) {
   return f.id;
 }
 
-/* ---------- 分かれ道 ---------- */
-const ROADS = { strong: { n: '強敵の道', d: '敵が強い。経験値1.5倍・素材2倍', c: '#ff6b6b' }, treasure: { n: '宝の道', d: '魔晶2倍・素材増。喰らう幸運も上昇', c: '#ffd45a' }, calm: { n: '癒しの道', d: '敵の攻撃が弱まり、少しずつ回復', c: '#6fe08a' } };
-const BLESS = { fury: { n: '猛攻の加護', d: '攻撃力+15%' }, eye: { n: '鋭眼の加護', d: '会心率+10%' }, wall: { n: '鉄壁の加護', d: 'HP・防御+15%' }, core: { n: '共鳴の加護', d: '魔核ゲージ+50%' }, haste: { n: '研鑽の加護', d: '再使用-10%・熟練2倍' }, glut: { n: '貪食の加護', d: '喰らう幸運が上昇' } };
-const pathKey = (s) => (C.isEndless(s) ? 'x' + s.endless : s.area + ':' + s.region[s.area]);
-const road = (s) => (s.path && s.path.id && s.path.key === pathKey(s) ? s.path : null);
-const bless = (s, k) => { const p = road(s); return !!p && p.bless === k; };
-const way = (s, k) => { const p = road(s); return !!p && p.id === k; };
+/* ---------- 新要素の解放：制覇したエリア数に応じて1つずつ ---------- */
+const UNLOCKS = [
+  { k: 'eat', area: 2, n: '喰らう' }, { k: 'burst', area: 4, n: '魔核解放' }, { k: 'parry', area: 5, n: '見切り' }, { k: 'evolve', area: 6, n: 'スキル進化' },
+  { k: 'craft', area: 8, n: '核具の製作' }, { k: 'fuse', area: 10, n: 'スキル融合' }, { k: 'awaken', area: 12, n: '覚醒' },
+];
+/* 前の版ですでに使った要素は、使えるままにする */
+const USED = { eat: (s) => s.eats, burst: (s) => s.bursts, parry: (s) => s.parries, evolve: (s) => s.evolutions, craft: (s) => Object.keys(s.relics || {}).length, fuse: (s) => s.fusions, awaken: (s) => s.awaken && s.awaken.n };
+const has = (s, k) => s.unlocked >= UNLOCKS.find((u) => u.k === k).area || USED[k](s) > 0;
 
 /* ---------- 能力への反映 ---------- */
-const luck = (s) => rfx(s, 'luck') + s.awaken.hunger * .35 + (way(s, 'treasure') ? .5 : 0) + (bless(s, 'glut') ? .8 : 0);
+const luck = (s) => rfx(s, 'luck') + s.awaken.hunger * .35;
 hooks.stats = (s, st) => {
   if (!s.awaken) return st;
-  const base = Math.pow(1.09, s.awaken.n), w = bless(s, 'wall') ? .15 : 0;
-  st.atk = Math.round(st.atk * base * (1 + .12 * s.awaken.power) * (1 + rfx(s, 'atk') + (bless(s, 'fury') ? .15 : 0)));
-  st.hp = Math.round(st.hp * base * (1 + .12 * s.awaken.guard) * (1 + rfx(s, 'hp') + w));
-  st.def = Math.round(st.def * base * (1 + .12 * s.awaken.guard) * (1 + rfx(s, 'def') + w));
-  st.crit = Math.min(.8, st.crit + rfx(s, 'crit') + (bless(s, 'eye') ? .1 : 0));
+  const base = Math.pow(1.09, s.awaken.n);
+  st.atk = Math.round(st.atk * base * (1 + .12 * s.awaken.power) * (1 + rfx(s, 'atk')));
+  st.hp = Math.round(st.hp * base * (1 + .12 * s.awaken.guard) * (1 + rfx(s, 'hp')));
+  st.def = Math.round(st.def * base * (1 + .12 * s.awaken.guard) * (1 + rfx(s, 'def')));
+  st.crit = Math.min(.8, st.crit + rfx(s, 'crit'));
   return st;
 };
 /* 後半の敵は、進化・覚醒などで伸びる分だけ強くなる */
@@ -190,7 +191,7 @@ const TUNE = { hp: HP.map((v, i) => [i, v]), atk: HP.map((v, i) => [i, i < 3 ? 1
 const curve = (pts, x) => { let p = pts[0]; for (const q of pts) { if (x <= q[0]) return q === p ? q[1] : p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]); p = q; } return p[1]; };
 hooks.scale = (ai, kind) => { const b = kind === 'boss' ? curve(TUNE.boss, ai) : 1; return [curve(TUNE.hp, ai) * b, curve(TUNE.atk, ai) * (kind === 'boss' ? 1 + (b - 1) * .5 : 1)]; };
 C.TUNE = TUNE;
-hooks.extra = () => ({ burst: 0, path: null, relics: {}, worn: [], awaken: { n: 0, power: 0, guard: 0, hunger: 0 }, elem: {}, evolved: {}, secrets: {}, eats: 0, parries: 0, bursts: 0, evolutions: 0, fusions: 0 });
+hooks.extra = () => ({ burst: 0, relics: {}, worn: [], awaken: { n: 0, power: 0, guard: 0, hunger: 0 }, elem: {}, evolved: {}, secrets: {}, eats: 0, parries: 0, bursts: 0, evolutions: 0, fusions: 0 });
 hooks.prepare = (raw) => { Object.keys(raw.skills || {}).forEach(ensure); };
 hooks.sanitize = (raw, s) => {
   const n = (x, max = 1e12) => (Number.isFinite(x) && x >= 0 ? Math.min(x, max) : 0);
@@ -201,7 +202,6 @@ hooks.sanitize = (raw, s) => {
   s.elem = {}; for (const k in D.ELEMENTS) if (raw.elem && raw.elem[k]) s.elem[k] = n(raw.elem[k]);
   s.evolved = {}; for (const [k, v] of Object.entries(raw.evolved || {})) if (typeof v === 'string' && ensure(v)) s.evolved[k] = v;
   s.secrets = { ...(raw.secrets || {}) };
-  const p = raw.path; s.path = p && typeof p.key === 'string' && Array.isArray(p.opts) && p.opts.every((o) => ROADS[o.id] && BLESS[o.bless]) ? { ...p, id: ROADS[p.id] ? p.id : null } : null;
 };
 hooks.alias = (s, id) => { let i = 0; while (s.evolved && s.evolved[id] && i++ < 3) id = s.evolved[id]; ensure(id); return id; };
 /* 先へ進むほど、新しく覚えるスキルは高いレベルから始まる */
@@ -211,19 +211,19 @@ const baseCooldown = C.cooldown;
 /* ---------- 戦闘中の操作 ---------- */
 const P = Game.prototype, o = {};
 for (const k of ['spawn', 'use', 'hit', 'hurt', 'win', 'tick', 'mult', 'effAtk', 'setArea', 'lose']) o[k] = P[k];
-P.gauge = function (v) { const s = this.s; if (this.hero.burstT > 0) return; const was = s.burst; s.burst = Math.min(100, s.burst + v * (1 + rfx(s, 'gain') + s.awaken.hunger * .12 + (bless(s, 'core') ? .5 : 0))); if (was < 100 && s.burst >= 100) this.emit({ t: 'burstready' }); };
-P.canBurst = function () { return this.s.burst >= 100 && this.enemy && !this.enemy.done && this.hero.hp > 0 && !(this.hero.burstT > 0); };
+P.gauge = function (v) { const s = this.s; if (this.hero.burstT > 0 || !has(s, 'burst')) return; const was = s.burst; s.burst = Math.min(100, s.burst + v * (1 + rfx(s, 'gain') + s.awaken.hunger * .12)); if (was < 100 && s.burst >= 100) this.emit({ t: 'burstready' }); };
+P.canBurst = function () { return has(this.s, 'burst') && this.s.burst >= 100 && this.enemy && !this.enemy.done && this.hero.hp > 0 && !(this.hero.burstT > 0); };
 P.unleash = function () {
   if (!this.canBurst()) return false;
   const s = this.s, h = this.hero; s.burst = 0; s.bursts++; h.burstT = 8; for (const k in this.cds) this.cds[k] = 0;
   this.emit({ t: 'burst' }); this.hit(this.effAtk() * 7, 'none'); return true;
 };
 P.effAtk = function () { return o.effAtk.call(this) * (this.hero.burstT > 0 ? 1.8 + rfx(this.s, 'burst') : 1); };
-P.cdRate = function () { return (this.hero.burstT > 0 ? 2.2 : 1) * (1 + rfx(this.s, 'cdr') + (bless(this.s, 'haste') ? .1 : 0)); };
+P.cdRate = function () { return (this.hero.burstT > 0 ? 2.2 : 1) * (1 + rfx(this.s, 'cdr')); };
 P.spdRate = function () { return this.hero.burstT > 0 ? .55 : 1; };
 P.mult = function (el) { return o.mult.call(this, el) * (el === 'none' ? 1 : 1 + .02 * elemLv(this.s, el) + rfx(this.s, 'elem')); };
 P.parryWindow = function () { return 1.15 + rfx(this.s, 'win'); };
-P.canParry = function () { const e = this.enemy; return !!(e && !e.done && e.charge > 0 && !e.parryLock && this.hero.hp > 0); };
+P.canParry = function () { const e = this.enemy; return !!(has(this.s, 'parry') && e && !e.done && e.charge > 0 && !e.parryLock && this.hero.hp > 0); };
 P.counter = function () {
   const e = this.enemy, s = this.s, h = this.hero; e.charge = 0; e.chargeCd = 11; e.st.stun = { t: 2.2 }; s.parries++;
   const max = C.heroStats(s).hp; h.hp = Math.min(max, h.hp + max * .12); this.gauge(28); this.emit({ t: 'parry' });
@@ -236,9 +236,8 @@ P.parry = function () {
 };
 P.use = function (i) {
   if (!this.canUse(i)) return false;
-  const s = this.s, sk = SKILL[s.slots[i]], e = this.enemy, perfect = !this.auto && e.charge > 0 && e.charge <= this.parryWindow() && (sk.shield || (sk.st && sk.st[0] === 'stun'));
+  const s = this.s, sk = SKILL[s.slots[i]], e = this.enemy, perfect = !this.auto && has(s, 'parry') && e.charge > 0 && e.charge <= this.parryWindow() && (sk.shield || (sk.st && sk.st[0] === 'stun'));
   s.elem[sk.el] = (s.elem[sk.el] || 0) + 1; if (sk.el2 && sk.el2 !== sk.el) s.elem[sk.el2] = (s.elem[sk.el2] || 0) + 1;
-  if (bless(s, 'haste')) s.skills[s.slots[i]].pro += 1;
   if (perfect) this.counter();
   if (this.enemy !== e || e.done) { this.cds[sk.id] = baseCooldown(s, sk.id); return true; }
   const r = o.use.call(this, i); this.gauge(4); return r;
@@ -248,22 +247,20 @@ P.hit = function (raw, el, opt = {}) {
   if (opt.auto) { this.gauge(1.3); const d = rfx(this.s, 'drain'); if (d && this.hero.hp > 0) { const max = C.heroStats(this.s).hp; this.hero.hp = Math.min(max, this.hero.hp + max * d * .5); } }
   return o.hit.call(this, raw, el, opt);
 };
-P.hurt = function (v, big) { this.gauge(big ? 8 : 1.2); return o.hurt.call(this, v * (way(this.s, 'calm') ? .72 : 1), big); };
+P.hurt = function (v, big) { this.gauge(big ? 8 : 1.2); return o.hurt.call(this, v, big); };
 P.spawn = function () {
   o.spawn.call(this);
   const e = this.enemy, s = this.s;
   if (e.elite) e.chargeCd = 6;
-  if (way(s, 'strong')) { e.max = Math.round(e.max * 1.2); e.hp = e.max; e.atk = Math.round(e.atk * 1.15); e.exp = Math.round(e.exp * 1.5); e.strong = true; }
-  if (way(s, 'treasure')) e.gold *= 2;
   e.gold = Math.round(e.gold * (1 + rfx(s, 'gold'))); e.exp = Math.round(e.exp * (1 + rfx(s, 'exp')));
 };
 P.win = function () {
   const e = this.enemy, s = this.s; if (!e || e.done) return;
-  const strong = way(s, 'strong'), treasure = way(s, 'treasure'), extra = rfx(s, 'mats'), area = C.isEndless(s) ? Math.floor(this.rng() * D.AREAS.length) : s.area;
+  const extra = rfx(s, 'mats'), area = C.isEndless(s) ? Math.floor(this.rng() * D.AREAS.length) : s.area;
   o.win.call(this);
-  let m = 0; if (strong && this.rng() < .5) m += e.boss ? 15 : e.elite ? 7 : 1; if (treasure && this.rng() < .45) m += 1; if (extra && this.rng() < extra) m += e.boss ? 8 : 1; s.mats[area] += m;
+  let m = 0; if (extra && this.rng() < extra) m += e.boss ? 8 : 1; s.mats[area] += m;
   this.gauge(1.5);
-  if (!this.offer || e.boss || e.elite || e.def.rare) {
+  if (has(s, 'eat') && (!this.offer || e.boss || e.elite || e.def.rare)) {
     if (e.boss || e.elite || e.def.rare || !(this.eatCd > 0)) { this.offer = { t: 5 + rfx(s, 'eatTime'), max: 5 + rfx(s, 'eatTime'), lv: e.lv, exp: e.exp, gold: e.gold, skill: e.def.skill, name: e.name, big: e.boss || e.elite || !!e.def.rare, area }; this.emit({ t: 'eatoffer' }); }
   }
 };
@@ -294,23 +291,11 @@ P.eat = function () {
   C.gainExp(s, exp, (x) => this.emit(x)); if (s.autoStat) C.spreadStats(s);
   return { tier, gains, skill };
 };
-/* 分かれ道：区に入るたびに3択。選ばなくても戦いは続く */
-P.checkPath = function () {
-  const s = this.s; if (s.eliteWins < 1 || (!C.isEndless(s) && s.beaten[s.area])) return;
-  const key = pathKey(s); if (s.path && s.path.key === key) return;
-  const keys = Object.keys(BLESS), opts = Object.keys(ROADS).map((id) => ({ id, bless: keys.splice(Math.floor(this.rng() * keys.length), 1)[0] }));
-  s.path = { key, opts, id: null, bless: null, t: 25 }; this.emit({ t: 'pathoffer' });
-};
-P.pathPending = function () { const s = this.s; return !!(s.path && !s.path.id && s.path.key === pathKey(s) && (C.isEndless(s) || !s.beaten[s.area])); };
-P.choose = function (i) { if (!this.pathPending()) return false; const p = this.s.path, x = p.opts[i]; if (!x) return false; p.id = x.id; p.bless = x.bless; this.emit({ t: 'path', id: x.id, bless: x.bless }); if (this.enemy && !this.enemy.done && !this.enemy.boss && !this.enemy.elite) { this.enemy = null; this.wait = .5; } return true; };
 P.tick = function (dt) {
   const h = this.hero, s = this.s;
   if (h.burstT > 0 && (h.burstT -= dt) <= 0) { h.burstT = 0; this.emit({ t: 'burstend' }); }
   if (this.offer && (this.offer.t -= dt) <= 0) { this.offer = null; this.eatCd = 3; }
   else if (!this.offer && this.eatCd > 0) this.eatCd -= dt;
-  this.checkPath();
-  if (this.pathPending() && s.path.t > 0) s.path.t -= dt;
-  if (way(s, 'calm') && h.hp > 0) { const max = C.heroStats(s).hp; h.hp = Math.min(max, h.hp + max * .008 * dt); }
   return o.tick.call(this, dt);
 };
 P.setArea = function (i) { const r = o.setArea.call(this, i); if (r) { this.offer = null; this.hero.burstT = 0; } return r; };
@@ -342,6 +327,6 @@ function suggestFusion(s) {
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const f = fusion(s, ids[i], ids[j]); if (f && f.ok) { const v = f.rank * 10 + (f.secret ? 25 : 0) - i * .1; if (!best || v > best.v) best = { a: ids[i], b: ids[j], v }; } }
   return best;
 }
-Object.assign(C, { suggestFusion, autoEquip, upgradeEquipped, elemLv, RELICS, RELIC, relicSlots, relicCost, canCraft, craft, wear, PICKS, awakenName, awakenNeed, canAwaken, awaken, evolveNeed, canEvolve, evolve, fusion, fuse, SECRET, ensure, ROADS, BLESS, pathKey, road, luck });
+Object.assign(C, { suggestFusion, autoEquip, upgradeEquipped, elemLv, RELICS, RELIC, relicSlots, relicCost, canCraft, craft, wear, PICKS, awakenName, awakenNeed, canAwaken, awaken, evolveNeed, canEvolve, evolve, fusion, fuse, SECRET, ensure, UNLOCKS, has, luck });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

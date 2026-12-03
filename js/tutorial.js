@@ -20,7 +20,7 @@ function giftGear(s, kind) {
 /* tab: 自動で開く画面 / target: 光らせて、そこだけ押せる場所 / when: 出す条件
    snap+done: 操作が済んだかの判定 / ok: 読んで「次へ」を押す案内 / need: すでに覚えた人には出さない条件 */
 const STEPS = [
-  { id: 'cast', title: 'スキルを放つ', tab: 'battle', target: '#skills .skill.ready.t-atk', when: (s, g) => g.enemy && g.enemy.hp > 0 && g.hero.hp > 0, need: (s) => s.totalKills < 20,
+  { id: 'cast', urgent: true, title: 'スキルを放つ', tab: 'battle', target: '#skills .skill.ready.t-atk', when: (s, g) => g.enemy && g.enemy.hp > 0 && g.hero.hp > 0, need: (s) => s.totalKills < 20,
     text: '通常攻撃は自動。<b>ここを押して</b>スキルを放とう！', snap: pro, done: (s, g, b) => pro(s) > b, praise: 'その調子！光ったら何度でも撃てる' },
   { id: 'alloc', title: '能力を割り振る', tab: 'grow', target: '[data-k=spread]', when: (s) => s.lv >= 3 && s.pts > 0 && !s.autoStat, need: (s) => s.lv < 25,
     text: 'レベルアップで<b>ポイント</b>を獲得！<b>ここを押して</b>能力に割り振ろう。', done: (s) => s.pts === 0, praise: '強くなった！力＝攻撃、体＝HP、守＝防御', back: true },
@@ -28,29 +28,27 @@ const STEPS = [
     text: '<b>魔晶</b>を使ってスキルを強くできる。<b>ここで強化！</b>', snap: (s) => s.upgrades, done: (s, g, b) => s.upgrades > b, praise: '威力アップ！Lv5ごとに再使用も早くなる', back: true },
   { id: 'weapon', title: '武器を鍛える', tab: 'gear', target: '[data-k=gear-weapon]:not(:disabled)', when: (s) => s.totalKills >= 12 && s.gear.weapon < C.gearCap(s), need: (s) => s.gear.weapon === 0, gift: (s) => giftGear(s, 'weapon'),
     text: '敵の<b>素材</b>で装備を鍛える。材料は用意した。<b>武器をここで鍛える！</b>', snap: (s) => s.gear.weapon, done: (s, g, b) => s.gear.weapon > b, praise: '攻撃力アップ！' },
-  { id: 'armor', title: '防具を鍛える', tab: 'gear', target: '[data-k=gear-armor]:not(:disabled)', when: (s) => s.tut.weapon && s.gear.armor < C.gearCap(s), need: (s) => s.gear.armor === 0, gift: (s) => giftGear(s, 'armor'),
+  { id: 'armor', chain: true, title: '防具を鍛える', tab: 'gear', target: '[data-k=gear-armor]:not(:disabled)', when: (s) => s.tut.weapon && s.gear.armor < C.gearCap(s), need: (s) => s.gear.armor === 0, gift: (s) => giftGear(s, 'armor'),
     text: '次は<b>防具</b>。HPと防御が上がる。<b>ここで鍛える！</b>', snap: (s) => s.gear.armor, done: (s, g, b) => s.gear.armor > b, praise: '守りが固くなった！', back: true },
   { id: 'unequip', title: '守りを備える ①', tab: 'skill', target: (s) => `.equip [data-slot="${C.slotCount(s) - 1}"]`, when: (s) => !!spareGuard(s) && !hasGuard(s) && s.slots.slice(0, C.slotCount(s)).every(Boolean) && s.lv >= 4,
     text: 'ボスの大技には<b class="c-def">守りのスキル</b>が必要。まず<b>ここを押して</b>枠を1つ空けよう。', done: (s) => hasGuard(s) || s.slots.slice(0, C.slotCount(s)).some((x) => !x) },
-  { id: 'equip', title: '守りを備える ②', tab: 'skill', target: (s) => `.skillcard[data-id="${spareGuard(s)}"] [data-k=equip]`, when: (s) => !!spareGuard(s) && !hasGuard(s) && s.slots.slice(0, C.slotCount(s)).some((x) => !x) && s.lv >= 4,
+  { id: 'equip', chain: true, title: '守りを備える ②', tab: 'skill', target: (s) => `.skillcard[data-id="${spareGuard(s)}"] [data-k=equip]`, when: (s) => !!spareGuard(s) && !hasGuard(s) && s.slots.slice(0, C.slotCount(s)).some((x) => !x) && s.lv >= 4,
     text: '<b class="c-def">この守りのスキル</b>を<b>ここで装備！</b>', done: (s) => hasGuard(s), praise: '準備完了！スキルは自由に入れ替えられる', back: true },
   { id: 'burst', title: '魔核解放！', tab: 'battle', target: '#burstbtn', when: (s, g) => g.canBurst(), need: (s) => s.bursts === 0,
     text: '戦うと<b>魔核ゲージ</b>が溜まる。満タンになったら<b>ここを押して</b>力を解き放て！8秒間、大幅に強くなる。', snap: (s) => s.bursts, done: (s, g, b) => s.bursts > b, praise: '解放中は攻撃もスキルの回転も跳ね上がる' },
   { id: 'eat', title: '喰らう', tab: 'battle', target: '#eatbtn', when: (s, g) => !!g.offer && !(g.enemy && g.enemy.charge > 0) && s.tut.cast, need: (s) => s.eats === 0,
     text: '倒した敵の力は<b>ここを押すと喰らえる</b>。少し成長し、運が良いと大成長やスキルも！押さなくても戦いは進むよ。', snap: (s) => s.eats, done: (s, g, b) => s.eats > b, praise: '喰らうほど強くなる' },
-  { id: 'path', title: '分かれ道', tab: 'battle', target: '#roads', when: (s, g) => g.pathPending() && s.path.t > 0 && !!q('#roads:not([hidden])'),
-    text: '次の区へ向かう道を<b>1つ選ぼう</b>。道の効果と加護が、区の終わりまで続く。', done: (s, g) => !g.pathPending() },
-  { id: 'evolve', title: 'スキル進化', tab: 'skill', target: '[data-k=evolve]', when: (s) => Object.keys(s.skills).some((id) => C.canEvolve(s, id)), need: (s) => s.evolutions === 0,
+  { id: 'evolve', notice: true, label: 'スキル進化', title: 'スキル進化', tab: 'skill', target: '[data-k=evolve]', when: (s) => Object.keys(s.skills).some((id) => C.canEvolve(s, id)), need: (s) => s.evolutions === 0,
     text: '条件を満たしたスキルは<b>進化</b>できる。階級が上がり、新しい効果が加わる。<b>ここで進化！</b>', snap: (s) => s.evolutions, done: (s, g, b) => s.evolutions > b },
-  { id: 'fuse1', title: 'スキル融合 ①', tab: 'skill', target: '[data-k=fusetab]', when: (s) => s.unlocked >= 2 && !!C.suggestFusion(s), need: (s) => s.fusions === 0,
+  { id: 'fuse1', notice: true, label: 'スキル融合', also: ['fuse2', 'fuse3'], title: 'スキル融合 ①', tab: 'skill', target: '[data-k=fusetab]', when: (s) => C.has(s, 'fuse') && !!C.suggestFusion(s), need: (s) => s.fusions === 0,
     text: '2つのスキルを合わせて、新しいスキルを生み出せる。<b>ここで融合の画面へ。</b>', done: () => !!q('[data-k=suggest]') },
-  { id: 'fuse2', title: 'スキル融合 ②', tab: 'skill', view: 'fuse', target: '[data-k=suggest]', when: (s) => s.tut.fuse1 && !!C.suggestFusion(s), need: (s) => s.fusions === 0,
+  { id: 'fuse2', chain: true, title: 'スキル融合 ②', tab: 'skill', view: 'fuse', target: '[data-k=suggest]', when: (s) => s.tut.fuse1 && !!C.suggestFusion(s), need: (s) => s.fusions === 0,
     text: 'まずは<b>おすすめ</b>を選んでみよう。', done: () => !!q('[data-k=fuse]') },
-  { id: 'fuse3', title: 'スキル融合 ③', tab: 'skill', view: 'fuse', target: '[data-k=fuse]:not(:disabled)', when: (s) => s.tut.fuse2 && !!q('[data-k=fuse]:not(:disabled)'), need: (s) => s.fusions === 0,
+  { id: 'fuse3', chain: true, title: 'スキル融合 ③', tab: 'skill', view: 'fuse', target: '[data-k=fuse]:not(:disabled)', when: (s) => s.tut.fuse2 && !!q('[data-k=fuse]:not(:disabled)'), need: (s) => s.fusions === 0,
     text: '素材のスキルは失われない。<b>ここで融合！</b>', snap: (s) => s.fusions, done: (s, g, b) => s.fusions > b },
-  { id: 'craft', title: '核具を作る', tab: 'gear', target: '[data-k=craft]:not(:disabled)', when: (s) => C.RELICS.some((r) => C.canCraft(s, r.id)), need: (s) => Object.keys(s.relics).length === 0,
+  { id: 'craft', notice: true, label: '核具の製作', title: '核具を作る', tab: 'gear', target: '[data-k=craft]:not(:disabled)', when: (s) => C.RELICS.some((r) => C.canCraft(s, r.id)), need: (s) => Object.keys(s.relics).length === 0,
     text: '素材から、特別な効果を持つ<b>核具</b>を作れる。<b>ここで製作！</b>', snap: (s) => Object.keys(s.relics).length, done: (s, g, b) => Object.keys(s.relics).length > b, praise: '装着した。装備タブで付け替えできる', back: true },
-  { id: 'awaken', title: '覚醒の時', tab: 'grow', target: '#awakebox', when: (s) => C.canAwaken(s), need: (s) => s.awaken.n === 0,
+  { id: 'awaken', notice: true, label: '覚醒', title: '覚醒の時', tab: 'grow', target: '#awakebox', when: (s) => C.canAwaken(s), need: (s) => s.awaken.n === 0,
     text: '魔核が目覚めようとしている。<b>3つの道から1つ</b>を選んで覚醒せよ！', snap: (s) => s.awaken.n, done: (s, g, b) => s.awaken.n > b },
   { id: 'types', title: 'スキルは色で見分ける', tab: 'battle', target: '#skills', ok: true, when: (s) => s.tut.cast && s.totalKills >= 3 && Object.keys(s.skills).length > 2, need: (s) => s.totalKills < 40,
     text: '敵を倒すと力を喰らって新スキルを習得。<br><b class="c-atk">赤＝攻撃</b>　<b class="c-def">青＝防御</b>　<b class="c-heal">緑＝回復</b><br><b class="c-sup">黄＝補助</b>　<b class="c-sp">紫＝特殊</b>' },
@@ -58,19 +56,21 @@ const STEPS = [
     text: '各地は3つの区に分かれ、区の終わりに<b>番人</b>がいる。負けても失うものはない。' },
   { id: 'auto', title: 'おまかせ戦闘', tab: 'battle', target: '#autobtn', ok: true, when: (s) => s.tut.cast && s.totalKills >= 8, need: (s) => !s.autoSkill && s.totalKills < 60,
     text: 'ここを<b>ON</b>にするとスキルを自動で使う。使うかどうかは自由。' },
-  { id: 'boss', title: 'ボスに挑む！', tab: 'battle', target: '#bossbtn:not(:disabled)', when: (s, g) => g.bossReady() && !g.bossMode, need: (s) => s.bossWins === 0,
+  { id: 'boss', urgent: true, title: 'ボスに挑む！', tab: 'battle', target: '#bossbtn:not(:disabled)', when: (s, g) => g.bossReady() && !g.bossMode, need: (s) => s.bossWins === 0,
     text: '討伐完了！<b>ここを押して</b>ボスに挑もう。', done: (s, g) => g.bossMode },
-  { id: 'parry', title: '大技を見切れ！', tab: 'battle', target: '#parrybtn', when: (s, g) => g.canParry() && g.enemy.charge <= g.parryWindow() * .85, need: (s) => s.parries === 0,
+  { id: 'parry', urgent: true, title: '大技を見切れ！', tab: 'battle', target: '#parrybtn', when: (s, g) => g.canParry() && g.enemy.charge <= g.parryWindow() * .85, need: (s) => s.parries === 0,
     text: '敵の大技の直前、<b>今ここを押せば</b>攻撃を打ち消して大反撃！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0), praise: '見事！ゲージが残りわずかになったら押そう' },
-  { id: 'charge', title: '守りで防ぐ', tab: 'battle', target: '#skills .skill.guard.ready', when: (s, g) => s.tut.parry && g.bossMode && g.enemy && g.enemy.charge > 0,
+  { id: 'charge', urgent: true, title: '守りで防ぐ', tab: 'battle', target: '#skills .skill.guard.ready', when: (s, g) => (!C.has(s, 'parry') || s.tut.parry) && g.bossMode && g.enemy && g.enemy.charge > 0,
     text: '赤いゲージは<b>大技の予告</b>。<b>今すぐここを押して</b>防げ！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0) || g.hero.shield > 0, praise: '守りやひるみのスキルでも大技を防げる' },
   { id: 'mission', title: '報酬を受け取る', tab: 'world', target: '#missions .quest.ready button', when: (s) => s.beaten[0] && Object.keys(C.MISSIONS).some((k) => C.mission(s, k).ready), need: (s) => s.unlocked <= 1,
     text: '<b>使命</b>を達成すると報酬がもらえる。<b>ここで受け取ろう！</b>', snap: (s) => Object.values(s.missions).reduce((a, b) => a + b, 0), done: (s, g, b) => Object.values(s.missions).reduce((a, c) => a + c, 0) > b },
-  { id: 'travel', title: '次の土地へ', tab: 'world', target: '.item.area[data-area="1"] button.primary', when: (s) => s.tut.mission && s.area === 0 && s.unlocked >= 1, need: (s) => s.unlocked <= 1,
+  { id: 'travel', chain: true, title: '次の土地へ', tab: 'world', target: '.item.area[data-area="1"] button.primary', when: (s) => s.tut.mission && s.area === 0 && s.unlocked >= 1, need: (s) => s.unlocked <= 1,
     text: '新しい土地が解放された。<b>ここを押して</b>先へ進もう！', done: (s) => s.area > 0 },
 ];
 
-let cur = null, layer = null, base = 0, shownTab = '', missing = 0, replay = false;
+/* 案内が続けて出ないように、次の案内まで間をあける */
+const GAP = 60000;
+let lastEnd = -GAP, cur = null, layer = null, base = 0, shownTab = '', missing = 0, replay = false;
 function clear() { if (layer) layer.root.remove(); layer = null; missing = 0; }
 function build(ctx) {
   const root = el('div', 'tut'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', cur.title);
@@ -100,7 +100,7 @@ function place(target) {
   Object.assign(layer.tip.style, above ? { top: 'auto', bottom: Math.min(H - y + gap, H - layer.tip.offsetHeight - 8) + 'px' } : { bottom: 'auto', top: Math.min(y2 + gap, H - layer.tip.offsetHeight - 8) + 'px' });
 }
 function finish(ctx, success) {
-  const step = cur; ctx.state.tut[step.id] = 1; cur = null; clear(); ctx.save();
+  const step = cur; ctx.state.tut[step.id] = 1; if (!success && step.also) step.also.forEach((id) => (ctx.state.tut[id] = 1)); cur = null; clear(); lastEnd = performance.now(); ctx.save();
   if (success && step.praise) ctx.praise(step.praise);
   if (success && step.back) ctx.go('battle');
   ctx.refresh();
@@ -109,7 +109,10 @@ const T = {
   get paused() { return !!(cur && layer && !layer.root.hidden); },
   get current() { return cur && cur.id; },
   reset() { cur = null; clear(); },
-  replay() { replay = true; T.reset(); },
+  replay() { replay = true; lastEnd = -GAP; T.reset(); },
+  /* 通知で知らせる案内のうち、いま見られるもの（一度に1つ） */
+  pending(s, g) { if (s.tutOff || cur) return null; return STEPS.find((x) => x.notice && !s.tut[x.id] && (replay || !x.need || x.need(s)) && x.when(s, g)) || null; },
+  begin(id, s) { const x = STEPS.find((y) => y.id === id); if (!x) return; clear(); cur = x; base = x.snap ? x.snap(s) : 0; },
   /* ctx: {state, game, tab, busy, save, refresh, go, praise, prepare} */
   update(ctx) {
     const s = ctx.state, g = ctx.game;
@@ -121,6 +124,7 @@ const T = {
       for (const x of STEPS) {
         if (s.tut[x.id] || !x.when(s, g)) continue;
         if (!replay && x.need && !x.need(s)) { s.tut[x.id] = 1; continue; }
+        if (x.notice || (!x.urgent && !x.chain && performance.now() - lastEnd < GAP)) continue;
         if (x.tab === 'battle' && (x.id === 'charge' || x.id === 'parry' || x.id === 'eat' || x.id === 'burst') && (!q(x.target) || q(x.target).hidden)) continue;
         cur = x; break;
       }

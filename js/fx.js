@@ -41,7 +41,6 @@ const SFX = {
   parrymiss: () => tone('sawtooth', 220, 90, .2, .22),
   eat: () => { tone('sine', 420, 110, .16, .35); tone('sine', 180, 520, .14, .25, .13); noise(900, 120, .2, .25, 0, 'bandpass'); },
   eatgood: () => arp([659, 880, 1109, 1319], .06, .2, .2), eatgreat: () => { tone('sine', 110, 40, .8, .6, .2); arp([523, 784, 1047, 1319, 1568, 2093, 2637], .07, .24, .2); noise(8000, 2000, 1, .2, .25, 'highpass'); },
-  path: () => { arp([330, 494, 659], .09, .2); noise(300, 2000, .5, .2, 0, 'bandpass'); },
   evolve: () => { tone('sawtooth', 80, 640, .7, .25); arp([392, 523, 659, 784, 1047, 1319, 1568], .09, .22, .5); tone('sine', 130, 35, .9, .7, .55); noise(4000, 60, 1, .6, .55); },
   awaken: () => { tone('sawtooth', 40, 400, 1.1, .35); noise(100, 5000, 1.1, .35, 0, 'bandpass'); tone('sine', 110, 20, 1.8, .9, 1.1); noise(2500, 30, 2, .9, 1.1); arp([262, 330, 392, 523, 659, 784, 1047, 1319, 1568, 2093], .08, .24, 1.2); },
   none: () => { noise(8000, 1200, .22, .45, 0, 'highpass'); tone('sawtooth', 500, 60, .25, .22); },
@@ -64,8 +63,6 @@ function stage2Event(e) {
   if (e.t === 'eat') { SFX.eat(); if (e.tier >= 3) { SFX.eatgreat(); buzz([50, 40, 50, 40, 150]); quake(32, e.c); } else if (e.tier >= 1) { SFX.eatgood(); buzz(30 * e.tier); quake(8 + e.tier * 8, e.tier > 1 ? e.c : null); }
     for (let i = 0; i < 24 + e.tier * 22; i++) absorb.push({ x: FX + R(-120, 120), y: FY + R(-90, 120), t: -R(0, .25), c: e.c });
     say(e.name, e.c, 1.5 + e.tier * .3, 40 + e.tier * 14); texts.push({ s: e.gains.join('　'), c: '#fff', t: 0, d: 1.8 + e.tier * .4, y: 305, z: e.gains.join('').length > 22 ? 22 : 27 }); texts = texts.slice(-4); }
-  if (e.t === 'path') { SFX.path(); list.push({ k: 'column', c: '#ffe29a', t: 0, d: .9 }); say(`${window.CORE.ROADS[e.id].n}へ`, window.CORE.ROADS[e.id].c, 1.8); }
-  if (e.t === 'pathoffer') SFX.path();
 }
 function celebrate(kind) { SFX[kind === 'awaken' ? 'awaken' : 'evolve'](); buzz(kind === 'awaken' ? [100, 60, 100, 60, 300] : [60, 40, 120]); quake(kind === 'awaken' ? 50 : 30, '#fff'); }
 function skill(sk) {
@@ -212,7 +209,7 @@ function render(g, game, t, dt) {
     const names = { burn: '燃焼', poison: '毒', stun: 'ひるみ', weak: '衰弱', break: '防御崩し' };
     text(g, Object.keys(e.st).map((k) => names[k]).join(' '), 24, 94, 22, '#ffd08a', null, 'left');
     text(g, `HP ${fmt(Math.max(0, e.hp))}`, 696, 42, 22, '#ddd', null, 'right');
-    if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, '大技 ！ 見切るか盾で防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
+    if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, window.CORE.has(game.s, 'parry') ? '大技 ！ 見切るか盾で防げ' : '大技 ！ 盾かひるみで防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
     const an = game.analysis(); if (an) text(g, `解析${an}：与ダメ+${an * 10}% 被ダメ-${an * 6}%`, 24, e.boss ? 156 : 122, 21, '#8ff0ff', null, 'left');
     if (e.life) text(g, `逃走まで ${Math.ceil(e.life - e.age)}秒`, 360, 140, 24, '#ffe27a');
   }

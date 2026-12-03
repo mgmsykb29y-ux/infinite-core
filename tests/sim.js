@@ -3,7 +3,7 @@
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
 const C = require('../js/stage2.js'), D = require('../js/data3.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-/* lazy: 魔核解放・喰らう・分かれ道・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
+/* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
 function run(seed, { casual = false, lazy = false, idle = false, hours = 30 } = {}) {
   const s = C.newState(0); s.autoSkill = true; s.autoStat = true; const g = new C.Game(s, rnd(seed));
@@ -15,7 +15,6 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30 } = 
     const noact = lazy || idle;
     if (!noact && g.canBurst() && (!casual || g.rng() < .02)) g.unleash();
     if (!noact && g.offer && g.offer.t < g.offer.max - .8 && g.rng() < (casual ? .04 : .5)) g.eat();
-    if (!noact && g.pathPending() && g.rng() < .05) g.choose(casual ? Math.floor(g.rng() * 3) : 0);
     if (!noact && g.canParry() && e.charge <= .9 && g.rng() < (casual ? .05 : .4)) g.parry();
     for (const v of g.events) {
       if (v.t === 'spawn') born = t;
