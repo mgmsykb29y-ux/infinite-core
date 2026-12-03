@@ -36,6 +36,10 @@ const STEPS = [
     text: '<b class="c-def">この守りのスキル</b>を<b>ここで装備！</b>', done: (s) => hasGuard(s), praise: '準備完了！スキルは自由に入れ替えられる', back: true },
   { id: 'burst', title: '魔核解放！', tab: 'battle', target: '#burstbtn', when: (s, g) => g.canBurst(), need: (s) => s.bursts === 0,
     text: '戦うと<b>魔核ゲージ</b>が溜まる。満タンになったら<b>ここを押して</b>力を解き放て！8秒間、大幅に強くなる。', snap: (s) => s.bursts, done: (s, g, b) => s.bursts > b, praise: '解放中は攻撃もスキルの回転も跳ね上がる' },
+  { id: 'core', urgent: true, title: '弱点コアが光った！', tab: 'battle', target: '#corebtn', when: (s, g) => !!g.core, need: (s) => s.cores === 0,
+    text: '敵の<b>弱点コア</b>だ。<b>ここを押して砕け！</b>体勢が崩れて追撃できる。逃しても損はない。', done: (s, g) => !g.core, snap: (s) => s.cores },
+  { id: 'rush', urgent: true, title: '追撃のしかた', tab: 'battle', target: '#stage', ok: true, when: (s, g) => !!g.rush && g.rush.phase === 'slash' && !g.rush.auto, need: (s) => s.finishes === 0,
+    text: '「次へ」の後、画面を<b>なぞって斬りまくれ</b>！<br>最後に出る<b>縮む輪が内側の丸に重なった時</b>に押すと<b>連携フィニッシュ</b>。<br>手間なら下の「追撃：オート」でおまかせもできる（成果は控えめ）。' },
   { id: 'eat', title: '喰らう', tab: 'battle', target: '#eatbtn', when: (s, g) => !!g.offer && !(g.enemy && g.enemy.charge > 0) && s.tut.cast, need: (s) => s.eats === 0,
     text: '倒した敵の力は<b>ここを押すと喰らえる</b>。少し成長し、運が良いと大成長やスキルも！押さなくても戦いは進むよ。', snap: (s) => s.eats, done: (s, g, b) => s.eats > b, praise: '喰らうほど強くなる' },
   { id: 'evolve', notice: true, label: 'スキル進化', title: 'スキル進化', tab: 'skill', target: '[data-k=evolve]', when: (s) => Object.keys(s.skills).some((id) => C.canEvolve(s, id)), need: (s) => s.evolutions === 0,
@@ -123,7 +127,7 @@ const T = {
     if (s.tutOff) return T.reset();
     if (ctx.busy) { if (layer) layer.root.hidden = true; return; }
     /* 大技の案内は割り込ませる */
-    for (const id of ['parry', 'charge']) { const u = STEPS.find((x) => x.id === id); if (!s.tut[id] && cur !== u && (replay || !u.need || u.need(s)) && u.when(s, g) && q(u.target) && !q(u.target).hidden) { cur = null; clear(); cur = u; base = u.snap ? u.snap(s) : 0; break; } }
+    for (const id of ['parry', 'charge', 'core', 'rush']) { const u = STEPS.find((x) => x.id === id); if (!s.tut[id] && cur !== u && (replay || !u.need || u.need(s)) && u.when(s, g) && q(u.target) && !q(u.target).hidden) { cur = null; clear(); cur = u; base = u.snap ? u.snap(s) : 0; break; } }
     if (!cur) {
       for (const x of STEPS) {
         if (s.tut[x.id] || !x.when(s, g)) continue;

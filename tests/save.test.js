@@ -1,4 +1,4 @@
-const C = require('../js/stage3.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage4.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -57,3 +57,26 @@ const g3 = new C.Game(r3, (() => { let x = 7; return () => { x = (x * 1664525 + 
 for (let k = 0; k < C.KEN.length; k += 1) { r3.kenOn = [0, 1, 2, 3, 4].map((j) => C.KEN[(k + j) % 20].id); if (k % 3 === 0) g3.startTrial(k % 10); else if (k % 3 === 1) g3.setArea(D.MAIN + (k % 6)) || g3.setArea(50); else g3.setArea(D.ENDLESS);
   for (let t = 0; t < 600; t++) { g3.tick(.1); g3.unleash(); g3.parry(); g3.events.length = 0; } for (const v of [g3.hero.hp, r3.gold, r3.exp, r3.lv]) A.ok(Number.isFinite(v), 'nan ' + r3.kenOn); }
 console.log('第3段階OK');
+
+/* ---- 弱点コアと追撃 ---- */
+{
+  let seed = 5; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const run = (g, sec, f) => { for (let i = 0; i < sec * 20; i++) { g.tick(.05); f && f(); } };
+  const young = new C.Game(C.newState(0), rng); run(young, 90); A.ok(!young.core && young.s.cores === 0, '解放前はコアが出ない');
+  const make = (area) => { const s = C.newState(0); s.lv = 60; s.unlocked = area; for (let i = 0; i < area; i++) s.beaten[i] = true; s.autoSkill = false; const g = new C.Game(s, rng); g.setArea(area); return g; };
+  const wait = (g) => { for (let i = 0; i < 2000 && !g.core; i++) { g.hero.hp = C.heroStats(g.s).hp; g.tick(.05); } A.ok(g.core, 'コアが出る'); A.ok(!g.offer || g.offer.big); };
+  let g = make(4); wait(g); A.ok(g.breakCore()); A.ok(!g.core && g.rush && g.s.cores === 1);
+  let n = 0; for (let i = 0; i < 300 && g.rush.phase === 'slash'; i++) { if (g.slash()) n++; g.slash(); g.tick(.05); }
+  A.ok(n > 10 && n <= C.RUSH.max, '斬撃は速さに上限がある ' + n);
+  A.equal(g.rush.phase, 'finish'); A.ok(!g.finish(), '直後の押し間違いは無視');
+  while (g.rush && g.rush.t > .35) g.tick(.05);
+  const before = g.s.finishes; if (g.enemy && !g.enemy.done) { A.ok(g.finish()); A.equal(g.s.finishes, before + 1); A.ok(!g.rush); }
+  /* 追撃中のボスは締めまで倒れず、締めで倒せる */
+  g = make(4); g.s.region[4] = 2; g.s.progress[4] = g.need(); A.ok(g.challenge()); wait(g); g.breakCore(); const boss = g.enemy; boss.hp = 5; g.slash(); A.ok(!boss.done && boss.hp === 1); while (g.rush && g.rush.phase === 'slash') g.tick(.05); while (g.rush && g.rush.t > .4) g.tick(.05); g.finish(); A.ok(boss.done && g.s.beaten[4]);
+  /* 放置（追撃オート）でも最後まで進み、無視してもコアは消えるだけ */
+  g = make(4); g.s.settings.autoRush = true; run(g, 200, () => { g.hero.hp = C.heroStats(g.s).hp; }); A.ok(g.s.cores >= 3, 'オート追撃 ' + g.s.cores); A.equal(g.s.finishes, 0);
+  g = make(4); let fades = 0; run(g, 200, () => { g.hero.hp = C.heroStats(g.s).hp; fades += g.events.splice(0).filter((e) => e.t === 'corefade').length; }); A.ok(fades >= 3 && !g.rush && g.s.cores === 0);
+  g.core = { t: 3, max: 6, x: 0, y: 0 }; g.setArea(3); A.ok(!g.core);
+  g.s.cores = 7; g.s.finishes = 2; g.s.settings.mini = false; const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual([back.cores, back.finishes, back.settings.mini], [7, 2, false]);
+  console.log('追撃OK');
+}

@@ -154,7 +154,7 @@ function story() {
 }
 
 /* ---- 各タブ ---- */
-function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
+function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
 let worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
 function chapterChips(maxArea) {
   const a = D.AREAS[state.area < D.MAIN ? state.area : Math.min(state.unlocked, D.MAIN - 1)], top = D.AREAS[Math.min(maxArea, D.MAIN - 1)].ch;
@@ -210,17 +210,57 @@ function pRelic(p) {
   if (locked) p.append(el('p', 'sub', `先の土地で、あと${locked}種類の核具が作れるようになります。`));
 }
 /* ---- 戦闘中の操作ボタン ---- */
+/* 画面上の位置 ⇔ 戦闘の絵の中の位置 */
+let mini = false;
+function fit() { const cv = $('#cv'), w = cv.clientWidth, h = cv.clientHeight, k = Math.min(w / cv.width, h / cv.height) || 1; return { k, ox: (w - cv.width * k) / 2, oy: (h - cv.height * k) / 2 }; }
+function toScreen(x, y) { const f = fit(), [cx, cy] = F.toCanvas(x, y, mini); return [f.ox + cx * f.k, f.oy + cy * f.k]; }
+function toWorld(ev) { const f = fit(), r = $('#cv').getBoundingClientRect(); return F.toWorld((ev.clientX - r.left - f.ox) / f.k, (ev.clientY - r.top - f.oy) / f.k, mini); }
+function setMini() {
+  mini = tab !== 'battle' && state.settings.mini !== false;
+  document.body.classList.toggle('mini', mini);
+  const cv = $('#cv'), h = mini ? F.MH : F.H; if (cv.height !== h) cv.height = h;
+}
+function updateRush() {
+  const g = game, c = g.core, r = g.rush, cb = $('#corebtn'), box = $('#rush'), fb = $('#finishbtn');
+  cb.hidden = !c;
+  if (c) { const [x, y] = toScreen(F.FX + c.x * 95, F.FY + c.y * 70); const st = $('#stage'); cb.style.left = Math.max(34, Math.min(st.clientWidth - 34, x)) + 'px'; cb.style.top = Math.max(34, Math.min(st.clientHeight - 34, y)) + 'px'; cb.style.setProperty('--p', (c.t / c.max) * 100 + '%'); }
+  box.hidden = !r;
+  if (r) {
+    const head = $('#rushhead'), slashing = r.phase === 'slash';
+    head.children[0].textContent = slashing ? (r.auto ? '追撃中（オート）' : 'なぞって斬れ！') : '締めの一撃！';
+    head.children[1].textContent = `${r.n} 斬`; head.children[2].style.width = Math.max(0, r.t / (slashing ? r.max : C.RUSH.finish)) * 100 + '%';
+    fb.hidden = slashing;
+    if (!slashing) { const now = g.finishGrade() === 2; fb.classList.toggle('now', now); fb.lastElementChild.textContent = r.auto ? 'おまかせ' : now ? '今！' : '待て'; fb.firstElementChild.style.transform = `scale(${1 + Math.max(0, r.t - C.RUSH.perfect[0] - .15) * 1.15})`; }
+  }
+  const ab = $('#rushbtn'), has = C.has(state, 'core'); ab.hidden = !has; ab.parentElement.classList.toggle('three', has); ab.textContent = '追撃：' + (state.settings.autoRush ? 'オート' : '手動'); ab.setAttribute('aria-pressed', !!state.settings.autoRush);
+}
+function bindRush() {
+  let last = null;
+  const box = $('#rush');
+  const cut = (ev, angle) => { const [x, y] = toWorld(ev); F.aim(x, y, angle); if (game.slash()) drain(); };
+  box.onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); try { box.setPointerCapture(ev.pointerId); } catch (e) {} last = [ev.clientX, ev.clientY]; cut(ev, null); };
+  box.onpointermove = (ev) => { if (!last) return; const dx = ev.clientX - last[0], dy = ev.clientY - last[1]; if (Math.hypot(dx, dy) < 30) return; last = [ev.clientX, ev.clientY]; cut(ev, Math.atan2(dy, dx)); };
+  box.onpointerup = box.onpointercancel = () => (last = null);
+  $('#finishbtn').onpointerdown = (ev) => { ev.preventDefault(); ev.stopPropagation(); F.unlock(); game.finish(); drain(); updateStage(); };
+  $('#finishbtn').onclick = (ev) => { if (ev.detail === 0) { game.finish(); drain(); } };
+  $('#corebtn').onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); game.breakCore(); drain(); updateStage(); };
+  $('#corebtn').onclick = (ev) => { if (ev.detail === 0) { game.breakCore(); drain(); } };
+  $('#rushbtn').onclick = () => { F.unlock(); F.SFX.tap(); state.settings.autoRush = !state.settings.autoRush; save(); updateRush(); };
+  $('#cv').onclick = () => { if (mini) setTab('battle'); };
+  document.addEventListener('keydown', (ev) => { if (ev.code !== 'Space' || /TEXTAREA|INPUT|BUTTON/.test(ev.target.tagName)) return; ev.preventDefault(); if (game.core) game.breakCore(); else if (game.rush) { if (game.rush.phase === 'slash') game.slash(); else game.finish(); } drain(); });
+}
 function updateStage() {
   const s = state, h = game.hero, e = game.enemy;
+  updateRush();
   const bb = $('#burstbtn'); bb.hidden = !C.has(s, 'burst');
   const full = s.burst >= 100, on = h.burstT > 0;
   bb.style.setProperty('--p', (on ? (h.burstT / (game.burstMax || 8)) * 100 : s.burst) + '%'); bb.classList.toggle('ready', full && !on); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? Math.ceil(h.burstT) + '秒' : full ? '押せ！' : Math.floor(s.burst) + '%';
   const pb = $('#parrybtn'), charging = !!(C.has(s, 'parry') && e && !e.done && e.charge > 0 && h.hp > 0);
-  pb.hidden = !charging;
+  pb.hidden = !charging || !!game.rush;
   if (charging) { const now = !e.parryLock && e.charge <= game.parryWindow(); pb.className = e.parryLock ? 'locked' : now ? 'now' : ''; pb.firstElementChild.textContent = e.parryLock ? '早すぎた' : now ? '今だ！見切れ！' : '見切り…待て'; pb.lastElementChild.textContent = e.parryLock ? '盾スキルで防ごう' : now ? '押す！' : 'ゲージが残りわずかで押す'; pb.style.setProperty('--p', (e.charge / e.chargeT) * 100 + '%'); pb.style.setProperty('--w', (game.parryWindow() / e.chargeT) * 100 + '%'); }
-  const eb = $('#eatbtn'), f = game.offer; eb.hidden = !f || charging;
+  const eb = $('#eatbtn'), f = game.offer; eb.hidden = !f || charging || !!game.rush;
   if (f) { eb.classList.toggle('big', f.big); eb.children[1].textContent = f.name + 'の力'; eb.lastElementChild.style.width = Math.max(0, (f.t / f.max) * 100) + '%'; }
-  const chip = $('#newchip'), n = T.pending(s, game); chip.hidden = !n || charging; if (n) chip.textContent = `！新要素「${n.label}」 案内を見る`;
+  const chip = $('#newchip'), n = T.pending(s, game); chip.hidden = !n || charging || mini || !!game.core || !!game.rush; if (n) chip.textContent = `！新要素「${n.label}」 案内を見る`;
 }
 function renderPanel() {
   dirty = false; if (tab === 'battle') return;
@@ -425,12 +465,12 @@ function pSys(p) {
   p.append(r3);
   p.append(el('h2', '', '演出と音'));
   const s = state.settings, r4 = el('div', 'row');
-  r4.append(btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }));
+  r4.append(btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
   const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
   p.append(r4, el('p', 'sub', '音量'), vol);
   p.append(el('h2', '', '案内（チュートリアル）'));
   const r5 = el('div', 'row'); r5.append(btn('最初から案内を見る', () => { state.tut = {}; state.tutOff = false; T.replay(); setTab('battle'); }, 'primary'), btn(state.tutOff ? '案内 OFF' : '案内 ON', () => { state.tutOff = !state.tutOff; T.reset(); })); p.append(r5);
-  p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>攻撃で魔核ゲージが溜まったら「魔核解放」。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
+  p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>攻撃で魔核ゲージが溜まったら「魔核解放」。時々光る「弱点コア」を押して砕くと体勢が崩れ、画面をなぞって追撃、縮む輪に合わせて押すと連携フィニッシュ（オートにもできます）。<br>ほかの画面では上のミニ窓で戦闘が続き、窓を押すと戦闘画面へ戻ります。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
   p.append(el('h2', '', '最初からやり直す'));
   const del = el('button', 'danger', 'データを消去'); del.onclick = () => modal('本当に消去しますか？', '<p>現在の冒険をすべて消して最初から始めます。直前のデータは「直前に戻す」に残ります。</p>', [{ n: '消去する', cls: 'danger', f: () => { store.set(PREV, JSON.stringify(state)); start(C.newState(Date.now())); save(); autoBackup(); setTab('battle'); story(); } }, { n: 'やめる' }]); p.append(del);
   p.append(el('p', 'sub', `無窮の魔核 v${D.VERSION}`));
@@ -457,7 +497,7 @@ function boot() {
   A.coreIcon($('#logo').getContext('2d'), 96);
   const press = (sel, fn) => { $(sel).onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); fn(); drain(); updateStage(); }; $(sel).onclick = (ev) => { if (ev.detail === 0) { fn(); drain(); } }; };
   press('#burstbtn', () => { if (!game.unleash()) toast(state.burst >= 100 ? '敵がいる時に解放できます' : '戦うとゲージが溜まります'); });
-  press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat());
+  press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush();
   $('#newchip').onclick = () => { F.unlock(); F.SFX.tap(); const n = T.pending(state, game); if (n) T.begin(n.id, state, game); };
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { F.unlock(); F.SFX.tap(); setTab(b.dataset.t); const n = T.pending(state, game); if (n && n.tab === b.dataset.t) T.begin(n.id, state, game); }));
   $('#bossbtn').onclick = () => { F.unlock(); if (game.bossMode) game.retreat(); else if (game.challenge()) { F.reset(); F.SFX.warn(); F.say(C.isEndless(state) ? '階層の主、出現' : D.AREAS[state.area].boss.n, '#ff6a7a', 1.6, 46); } drain(); };
@@ -486,7 +526,7 @@ function boot() {
     if (Date.now() - state.lastSeen > 90000 && !frozen) welcome();
     const paused = !$('#modal').hidden || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
-    if (tab === 'battle') { F.render(g, game, t, dt); updateStage(); }
+    if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
     if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }

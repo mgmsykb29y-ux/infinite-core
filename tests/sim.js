@@ -1,7 +1,7 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage3.js'), D = require('../js/data4.js');
+const C = require('../js/stage4.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
@@ -17,6 +17,8 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
     if (!noact && g.canBurst() && (!casual || g.rng() < .02)) g.unleash();
     if (!noact && g.offer && g.offer.t < g.offer.max - .8 && g.rng() < (casual ? .04 : .5)) g.eat();
     if (!noact && g.canParry() && e.charge <= .9 && g.rng() < (casual ? .05 : .4)) g.parry();
+    if (!noact && g.core && g.rng() < (casual ? .05 : .2)) g.breakCore();
+    if (!noact && g.rush) { if (g.rush.phase === 'slash') { if (g.rng() < (casual ? .5 : .8)) g.slash(); } else if (g.rush.t < (casual ? .85 : .45) && g.rng() < (casual ? .5 : .9)) g.finish(); }
     for (const v of g.events) {
       if (v.t === 'spawn') born = t;
       if (v.t === 'win' && !v.boss && !v.elite) fight.push(t - born);

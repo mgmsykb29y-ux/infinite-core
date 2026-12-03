@@ -166,11 +166,11 @@ function fuse(s, a, b, ev) {
 
 /* ---------- 新要素の解放：制覇したエリア数に応じて1つずつ ---------- */
 const UNLOCKS = [
-  { k: 'eat', area: 2, n: '喰らう' }, { k: 'burst', area: 4, n: '魔核解放' }, { k: 'parry', area: 5, n: '見切り' }, { k: 'evolve', area: 6, n: 'スキル進化' },
+  { k: 'eat', area: 2, n: '喰らう' }, { k: 'core', area: 3, n: '弱点コアと追撃' }, { k: 'burst', area: 4, n: '魔核解放' }, { k: 'parry', area: 5, n: '見切り' }, { k: 'evolve', area: 6, n: 'スキル進化' },
   { k: 'craft', area: 8, n: '核具の製作' }, { k: 'fuse', area: 10, n: 'スキル融合' }, { k: 'awaken', area: 12, n: '覚醒' },
 ];
 /* 前の版ですでに使った要素は、使えるままにする */
-const USED = { eat: (s) => s.eats, burst: (s) => s.bursts, parry: (s) => s.parries, evolve: (s) => s.evolutions, craft: (s) => Object.keys(s.relics || {}).length, fuse: (s) => s.fusions, awaken: (s) => s.awaken && s.awaken.n };
+const USED = { eat: (s) => s.eats, core: (s) => s.cores, burst: (s) => s.bursts, parry: (s) => s.parries, evolve: (s) => s.evolutions, craft: (s) => Object.keys(s.relics || {}).length, fuse: (s) => s.fusions, awaken: (s) => s.awaken && s.awaken.n };
 const has = (s, k) => s.unlocked >= UNLOCKS.find((u) => u.k === k).area || USED[k](s) > 0;
 
 /* ---------- 能力への反映 ---------- */

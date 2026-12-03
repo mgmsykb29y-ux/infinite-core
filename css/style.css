@@ -172,3 +172,33 @@ button.evolve{background:linear-gradient(#7a2aa8,#3a1058);border-color:#ff9af2;c
 #newchip{position:absolute;left:6px;bottom:6px;max-width:52%;font-size:11.5px;font-weight:700;line-height:1.35;padding:6px 9px;border:2px solid #6fe8ff;color:#fff;background:#0c3040f0;border-radius:10px;animation:glow 1s ease-in-out infinite alternate}
 #tabs button.notice{position:relative;box-shadow:0 0 12px #6fe8ff;border-color:#6fe8ff}#tabs button.notice::before{content:"！";position:absolute;left:1px;top:-7px;width:16px;height:16px;line-height:16px;border-radius:50%;background:#6fe8ff;color:#04202a;font-size:11px;font-weight:700}
 #burstbtn[hidden]{display:none}
+/* ---- 追撃 ---- */
+.actions.three{grid-template-columns:1fr 1fr 1.2fr}.actions.three button{font-size:12px;padding:7px 2px}
+#rushbtn[hidden],#rush[hidden],#corebtn[hidden],#finishbtn[hidden]{display:none}
+#corebtn{position:absolute;width:68px;height:68px;margin:-34px 0 0 -34px;padding:0;border:0;border-radius:50%;z-index:3;background:conic-gradient(#ffe66a var(--p,100%),#0006 0);animation:corepulse .4s ease-in-out infinite alternate}
+#corebtn::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle,#fff 8%,#ff6bd5 34%,#3a0830 72%)}
+#corebtn i{position:absolute;left:23px;top:23px;width:22px;height:22px;background:#fff;transform:rotate(45deg);box-shadow:0 0 14px 6px #ffd1f4}
+#corebtn span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 4px #000,0 0 8px #ff3dbb}
+@keyframes corepulse{from{box-shadow:0 0 8px #ff6bd5;filter:brightness(1)}to{box-shadow:0 0 28px #ffe66a;filter:brightness(1.35)}}
+#rush{position:absolute;inset:0;z-index:2;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;box-shadow:inset 0 0 40px #7fe8ff77}
+#rushhead{position:absolute;left:10px;right:10px;top:22%;text-align:center;pointer-events:none;text-shadow:0 0 6px #000,0 0 3px #000}
+#rushhead b{display:block;font-size:20px;color:#fff;letter-spacing:.08em}#rushhead small{font-size:13px;color:#ffe66a}
+#rushhead i{display:block;height:5px;margin:3px auto 0;background:#7fe8ff;border-radius:3px;max-width:100%}
+#finishbtn{position:absolute;left:50%;top:62%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:4px solid #fff;background:#3a1440ee;padding:0}
+#finishbtn i{position:absolute;inset:-4px;border-radius:50%;border:4px solid #ffe66a;pointer-events:none}
+#finishbtn b{font-size:20px;color:#fff}
+#finishbtn.now{background:#a86a00;box-shadow:0 0 36px #ffe66a}
+#burstbtn{z-index:4}
+/* ---- ミニ戦闘窓 ---- */
+body.mini:not([data-tab=battle]) #battle{display:flex;flex:none;margin-bottom:4px}
+body.mini:not([data-tab=battle]) #battle>:not(#stage){display:none}
+body.mini:not([data-tab=battle]) #stage{flex:none;height:clamp(112px,21vh,170px);border-color:#4a3560}
+body.mini #cv{cursor:pointer}
+body.mini #goalbox small{display:none}
+body.mini #burstbtn{width:52px;height:52px;right:4px;bottom:4px}body.mini #burstbtn b{font-size:10px}body.mini #burstbtn small{font-size:9px}
+body.mini #parrybtn{width:150px;padding:4px 4px 10px;bottom:4px}body.mini #parrybtn b{font-size:13px}body.mini #parrybtn small{display:none}
+body.mini #eatbtn{width:110px;bottom:4px;padding:2px 3px 7px}body.mini #eatbtn b{font-size:13px}body.mini #eatbtn small{display:none}
+body.mini #corebtn{width:52px;height:52px;margin:-26px 0 0 -26px}body.mini #corebtn i{left:17px;top:17px;width:18px;height:18px}body.mini #corebtn span{display:none}
+body.mini #rushhead{top:2px}body.mini #rushhead b{font-size:13px}body.mini #rushhead small{font-size:11px}
+body.mini #finishbtn{width:66px;height:66px;margin:-33px 0 0 -33px;top:60%}body.mini #finishbtn b{font-size:14px}
+@media (prefers-reduced-motion:reduce){#corebtn{animation:none}}

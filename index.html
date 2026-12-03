@@ -31,13 +31,15 @@
   <main>
     <section id="battle">
       <div id="stage"><canvas id="cv" aria-label="戦闘画面"></canvas>
+        <div id="rush" hidden><div id="rushhead"><b></b><small></small><i></i></div><button id="finishbtn" hidden><i></i><b></b></button></div>
+        <button id="corebtn" hidden aria-label="弱点コアを砕く"><i></i><span>砕け！</span></button>
         <button id="newchip" hidden></button>
         <button id="parrybtn" hidden><b></b><small></small></button>
         <button id="eatbtn" hidden><b>喰らう</b><small></small><i></i></button>
         <button id="burstbtn" hidden><b>魔核<br>解放</b><small></small></button>
       </div>
       <div class="meter hp"><i id="hpfill"></i><i id="shfill"></i><span id="hptext"></span></div>
-      <div class="actions"><button id="autobtn" aria-pressed="false">オート発動</button><button id="bossbtn" disabled>ボス</button></div>
+      <div class="actions"><button id="autobtn" aria-pressed="false">オート発動</button><button id="rushbtn" aria-pressed="false" hidden>追撃：手動</button><button id="bossbtn" disabled>ボス</button></div>
       <div id="skills"></div>
     </section>
     <section id="panel"></section>
@@ -55,6 +57,7 @@
 <script src="js/core.js"></script>
 <script src="js/stage2.js"></script>
 <script src="js/stage3.js"></script>
+<script src="js/stage4.js"></script>
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>
 <script src="js/art3.js"></script>
