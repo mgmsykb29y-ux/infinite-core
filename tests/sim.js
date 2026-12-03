@@ -1,10 +1,11 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage10.js'), D = require('../js/data4.js');
+const C = require('../js/stage11.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
+const ALLOW = (typeof process !== 'undefined' && process.env.ALLOW) || '';
 function run(seed, { casual = false, lazy = false, idle = false, hours = 30, from = null, extras = true, snap = null, until = 0, carry = null } = {}) {
   const s = from ? C.importSave(from, 0) : C.newState(0); s.autoSkill = true; s.autoStat = true; const g = new C.Game(s, rnd(seed));
   if (from) g.setArea(s.area === D.ENDLESS ? D.BASE : s.area);
@@ -17,11 +18,11 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
     const e = g.enemy;
     if (e && e.charge > 0 && e.charge < 2.2 && (!casual || g.rng() < .04)) for (let i = 0; i < 6; i++) { const k = C.SKILL[s.slots[i]]; if (k && (k.shield || (k.st && k.st[0] === 'stun')) && g.canUse(i)) { g.use(i); break; } }
     const noact = lazy || idle;
-    if (!noact && g.canBurst() && (!casual || g.rng() < .02)) g.unleash();
-    if (!noact && g.offer && g.offer.t < g.offer.max - .8 && g.rng() < (casual ? .04 : .5)) g.eat();
-    if (!noact && g.canParry() && e.charge <= .9 && g.rng() < (casual ? .05 : .4)) g.parry();
-    if (!noact && g.core && g.rng() < (casual ? .05 : .2)) g.breakCore();
-    if (!noact && g.rush) { if (g.rush.phase === 'slash') { if (g.rng() < (casual ? .5 : .8)) g.slash(); } else if (g.rush.t < (casual ? .85 : .45) && g.rng() < (casual ? .5 : .9)) g.finish(); }
+    if ((!noact || ALLOW.includes('burst')) && g.canBurst() && (!casual || g.rng() < .02)) g.unleash();
+    if ((!noact || ALLOW.includes('eat')) && g.offer && g.offer.t < g.offer.max - .8 && g.rng() < (casual ? .04 : .5)) g.eat();
+    if ((!noact || ALLOW.includes('parry')) && g.canParry() && e.charge <= .9 && g.rng() < (casual ? .05 : .4)) g.parry();
+    if ((!noact || ALLOW.includes('core')) && g.core && g.rng() < (casual ? .05 : .2)) g.breakCore();
+    if ((!noact || ALLOW.includes('rush')) && g.rush) { if (g.rush.phase === 'slash') { if (g.rng() < (casual ? .5 : .8)) g.slash(); } else if (g.rush.t < (casual ? .85 : .45) && g.rng() < (casual ? .5 : .9)) g.finish(); }
     if (!lazy && Math.round(t * 10) % 600 === 0) { if (C.has(s, 'stance') && s.stance !== 'auto') C.setStance(s, 'auto'); if (C.has(s, 'line') && !s.line) C.chooseLine(s, ['ryu', 'ma', 'ten'][seed % 3]); }
     for (const v of g.events) {
       if (v.t === 'spawn') born = t;
@@ -73,6 +74,7 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
     if (done && t > done + 600) break;
   }
   out.push(`終了 Lv${s.lv} 到達エリア${s.unlocked} 回廊${s.endless + 1}層 敗北${s.deaths} 装備${JSON.stringify(s.gear)} 踏破=${done ? (done / 60).toFixed(0) + '分' : '未'}`);
+  out.save = C.exportSave(s); out.carry = { t, cool, side, hunt }; out.ended = s.unlocked;
   return out;
 }
 if (require.main === module) for (const [name, seed, casual] of [['expert', 1, false], ['casual', 2, true], ['idle', 4, true], ['lazy', 3, true]]) { if (process.argv[2] && process.argv[2] !== name) continue; console.log('=== ' + name); console.log(run(seed, { casual, lazy: name === 'lazy', idle: name === 'idle' }).filter((x, i, a) => i % 4 === 3 || i > a.length - 5 || i < 2).join('\n')); }

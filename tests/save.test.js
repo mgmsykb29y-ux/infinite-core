@@ -1,4 +1,4 @@
-const C = require('../js/stage10.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage11.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -207,4 +207,15 @@ console.log('第3段階OK');
   { const t = C.newState(0); t.unlocked = 20; t.lv = 200; for (let i = 0; i < 20; i++) t.beaten[i] = true; let n = 0; const h = new C.Game(t, () => .013); h.setArea(0); for (let i = 0; i < 40 && !h.enemy; i++) h.tick(.1); A.ok(h.enemy.mutant, '変異個体'); h.enemy.hp = 1; h.hit(1e12, 'none'); A.equal(t.mutcore, 1); t.mutcore = 5; A.ok(C.trade(t, 'items')); A.equal(t.mutcore, 3); }
   s.tale.choices.c3 = 2; const back = C.importSave(C.exportSave(s), 0); A.equal(back.name, 'アキ'); A.equal(back.tale.ending, 'home'); A.equal(back.tale.choices.c3, 2); A.equal(back.settings.bgm, true);
   console.log('v4.5 OK 場面', C.STORY.SCENES.length, '欠片', C.STORY.FRAGS.length);
+}
+
+/* v5.0：放置報酬は実際の戦いで測る */
+{
+  const assert = require('assert'), C = require('../js/stage11.js');
+  const s = C.newState(0); s.lv = 40; s.autoStat = true; s.pts = 200; C.spreadStats(s);
+  const before = JSON.stringify(s.skills), h8 = JSON.parse(JSON.stringify(s));
+  const a = C.offline(s, 3600e3), b = C.offline(h8, 8 * 3600e3);
+  assert(a.kills > 30, '1時間で撃破がある'); assert(b.kills > a.kills && b.kills < a.kills * 3, '長時間はゆるやか');
+  assert(before === JSON.stringify(h8.skills) || b.kills > 0);
+  console.log('v5.0 OK 放置 1時間', a.kills, '8時間', b.kills);
 }

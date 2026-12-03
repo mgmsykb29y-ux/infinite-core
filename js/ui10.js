@@ -61,12 +61,15 @@ X.prologue = function () {
 X.nextScene = function () { const { state } = K(), sc = C.unread(state)[0]; if (sc) play(sc); };
 
 /* ---------- 記録：物語の読み返し ---------- */
-let showFrag = false;
+let showFrag = false, showTales = false;
 X.tales = function (p) {
   const { el, btn, state, toast, save } = K(), list = C.scenes(state);
   p.append(el('h2', '', `物語 <small>${state.name ? `名前：${state.name}` : '名前未定'}</small>`));
+  const un = list.filter((x) => !state.tale.read[x.id]);
+  p.append(btn(`物語の読み返し（${list.length}話${un.length ? `・未読${un.length}` : ''}）　${showTales ? '▲' : '▼'}`, () => { showTales = !showTales; }, 'wide'));
+  p.querySelector('button:last-child').dataset.k = 'talelist';
   const row = el('div', 'tales');
-  for (const sc of list) { const x = btn(`${sc.title}${state.tale.read[sc.id] ? '' : ' <i>未読</i>'}`, () => { play(sc); return false; }, 'wide'); x.dataset.scene = sc.id; row.append(x); }
+  for (const sc of showTales ? list : un.slice(0, 1)) { const x = btn(`${sc.title}${state.tale.read[sc.id] ? '' : ' <i>未読</i>'}`, () => { play(sc); return false; }, 'wide'); x.dataset.scene = sc.id; row.append(x); }
   p.append(row);
   if (C.canEnd(state)) {
     p.append(el('p', 'sub', `結末を選び直す（見た結末 ${Object.keys(state.tale.endings).length}/3）`));

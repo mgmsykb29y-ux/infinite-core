@@ -367,7 +367,11 @@ function offline(s, now) {
   const ttk = st.hp / dps;
   const safety = Math.min(1, h.hp / Math.max(1, incoming * ttk * 1.2));
   const rate = (cleared(s, 'abyss') ? .65 : OFFLINE_RATE) * boost.rate;
-  const kills = Math.floor((sec / (ttk + 4)) * rate * safety);
+  /* 通常攻撃だけの見積もりは実際より大幅に弱いため、実際の戦い方で測れるならそれを使う */
+  const pace = hooks.pace && hooks.pace(s);
+  /* 実測を使うときは、最初の1時間より後は少しずつしか増えない */
+  const span = Math.min(sec, 3600) + Math.max(0, sec - 3600) * .15;
+  const kills = Math.floor(pace === undefined || pace === null ? (sec / (ttk + 4)) * rate * safety : span * pace * rate);
   const res = { sec, capped: sec >= boost.cap, capHours: boost.cap / 3600, kills, exp: 0, gold: Math.floor(kills * st.gold), mats: Math.floor(kills * .25), area: endless ? -1 : ai, up: 0 };
   s.gold += res.gold;
   if (endless) s.mats = s.mats.map((m) => m + Math.floor(res.mats / s.mats.length)); else s.mats[ai] += res.mats;

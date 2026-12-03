@@ -159,6 +159,7 @@ function story() {
 
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
+let allMissions = false, allSkills = false, allMats = false, allRelics = false;
 let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
 function chapterChips(maxArea) {
   const a = D.AREAS[state.area < D.MAIN ? state.area : Math.min(state.unlocked, D.MAIN - 1)], top = D.AREAS[Math.min(maxArea, D.MAIN - 1)].ch;
@@ -201,16 +202,19 @@ function pRelic(p) {
   if (!C.has(state, 'craft')) return;
   const slots = C.relicSlots(state);
   p.append(el('h2', '', `核具の製作 <small>装着 ${state.worn.length}/${slots}　作った数 ${Object.keys(state.relics).length}/${C.RELICS.length}</small>`), el('p', 'sub', `素材から特別な効果の核具を作ります。装着枠は ${slots < 2 ? '10エリア解放で2つ' : slots < 3 ? '24エリア解放で3つ' : '最大の3つ'}${slots < 3 ? 'になります' : ''}。`));
-  let locked = 0;
+  let locked = 0, rest = 0, near = 0;
   const list = C.RELICS.slice().sort((a, b) => state.worn.includes(b.id) - state.worn.includes(a.id) || !!state.relics[a.id] - !!state.relics[b.id] || b.area - a.area);
   for (const r of list) {
     const have = state.relics[r.id], on = state.worn.includes(r.id);
     if (!have && state.unlocked < r.area) { locked++; continue; }
+    /* 装着中・今作れるもの以外は、3つまで見せてたたむ */
+    if (!allRelics && !on && !C.canCraft(state, r.id) && ++near > 3) { rest++; continue; }
     const cost = C.relicCost(r), it = el('article', 'item relic' + (on ? ' on' : ''), `<header><b>${r.n}</b><em>${on ? '装着中' : have ? '所持' : ''}</em></header><p class="num">${r.d}</p>` + (have ? '' : `<p class="cost"><span class="${state.gold >= cost.gold ? 'ok' : 'ng'}">魔晶 ${fmt(cost.gold)}</span><span class="${state.mats[cost.mat] >= cost.n ? 'ok' : 'ng'}">${D.AREAS[cost.mat].mat} ${fmt(state.mats[cost.mat])}/${cost.n}</span></p>`));
     if (have) it.append(btn(on ? '外す' : '装着する', () => { if (!C.wear(state, r.id)) { toast('装着枠がいっぱいです。先に外してください'); return false; } }));
     else { const b = btn('製作する', () => { if (!C.craft(state, r.id)) return false; F.celebrate('evolve'); toast(`「${r.n}」を作った`); }, 'primary', !C.canCraft(state, r.id)); b.dataset.k = 'craft'; it.append(b); }
     p.append(it);
   }
+  if (rest || allRelics) p.append(btn(allRelics ? '▲ たたむ' : `▼ ほかの核具 ${rest}件`, () => { allRelics = !allRelics; }, 'wide'));
   if (locked) p.append(el('p', 'sub', `先の土地で、あと${locked}種類の核具が作れるようになります。`));
 }
 /* ---- 戦闘中の操作ボタン ---- */
@@ -352,7 +356,10 @@ function pSkill(p) {
   const order = Object.keys(D.ELEMENTS);
   const list = ids.filter((id) => (skillFilter === 'all' || C.SKILL[id].el === skillFilter) && (typeFilter === 'all' || C.SKILL[id].type === typeFilter));
   if (skillSort === 'rank') list.sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank); if (skillSort === 'lv') list.sort((a, b) => state.skills[b].lv - state.skills[a].lv); if (skillSort === 'el') list.sort((a, b) => order.indexOf(C.SKILL[a].el) - order.indexOf(C.SKILL[b].el));
-  for (const id of list) {
+  /* 数が多いので、最初は装備中・進化できるもの・上から12個 */
+  const third1 = list.find((id) => C.thirdInfo(state, id));
+  const keep = list.filter((id, i) => allSkills || i < 12 || id === third1 || state.slots.includes(id) || C.canEvolve(state, id));
+  for (const id of keep) {
     const k = C.SKILL[id], me = state.skills[id], pw = C.skillPower(state, id), pl = C.proLevel(me.pro), on = state.slots.indexOf(id);
     const sup = 1 + (pw - 1) * .35;
     const fx = [k.pow ? `威力 ${Math.round(k.pow * pw * 100)}%${k.hits ? ' ×' + k.hits + '回' : ''}` : '', k.heal ? `回復 最大HPの${Math.round(Math.min(.9, k.heal * sup) * 100)}%` : '', k.shield ? `盾 最大HPの${Math.round(Math.min(1.2, k.shield * sup) * 100)}%` : '', k.atkUp ? `攻撃+${Math.round(k.atkUp[0] * sup * 100)}%(${k.atkUp[1]}秒)` : '', window.UIX.fxWords(k), `再使用 ${C.cooldown(state, id)}秒`].filter(Boolean).join('／');
@@ -368,8 +375,9 @@ function pSkill(p) {
       c.append(el('p', 'cost', `進化：${mk(me.lv >= q.lv, 'Lv' + q.lv)}${mk(pl >= q.pro, '熟練度' + q.pro)}${mk(state.gold >= q.gold, '魔晶' + fmt(q.gold))}${mk(state.mats[q.mat] >= q.n, m + q.n)}`));
       if (ready) { const ev = btn('進化させる！', () => { const nid = C.evolve(state, id, (x) => game.emit(x)); if (!nid) return false; F.celebrate('evolve'); drain(); modal('スキルが進化した', skillCard(nid), [{ n: '手に入れた' }], 'shine'); }, 'evolve'); ev.dataset.k = 'evolve'; row.append(ev); }
     }
-    c.append(row); window.UIX.third(c, id); window.UIX.mark(c, id); p.append(c);
+    c.append(row); const folds = el('div', 'folds'); window.UIX.third(folds, id); window.UIX.mark(folds, id); window.UIX.cond(folds, id); c.append(folds); p.append(c);
   }
+  if (list.length > keep.length || allSkills) p.append(btn(allSkills ? '▲ たたむ' : `▼ ほか${list.length - keep.length}個のスキルを見る`, () => { allSkills = !allSkills; }, 'wide'));
 }
 function pGrow(p) {
   const st = C.heroStats(state), R = D.rankup(state.lv);
@@ -407,24 +415,30 @@ function pGear(p) {
     x.dataset.k = 'gear-' + k; it.append(x); p.append(it);
   }
   pRelic(p);
-  p.append(el('h2', '', '素材'), el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
+  p.append(btn(`素材の一覧　${allMats ? '▲' : '▼'}`, () => { allMats = !allMats; }, 'wide'));
+  if (allMats) p.append(el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
 }
 function pWorld(p) {
   const ws = [['map', '地図']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.open(state)) ws.push(['trial', '試練'], ['hidden', '秘境']);
+  ws.push(['road', '道しるべ']);
   if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
   if (ws.length > 1) segment(p, ws, worldView, (v) => (worldView = v));
+  if (worldView === 'road') return window.UIX.road(p);
   if (worldView === 'bounty') return window.UIX.bounty(p);
   if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';
-  for (const k in C.MISSIONS) {
-    const m = C.mission(state, k); if (!m.show) continue;
+  /* 受け取れるものはすべて、ほかは達成が近い順に3つまで */
+  const all = Object.keys(C.MISSIONS).map((k) => [k, C.mission(state, k)]).filter((x) => x[1].show).sort((a, b) => b[1].ready - a[1].ready || b[1].val / b[1].goal - a[1].val / a[1].goal);
+  const limit = Math.max(3, all.filter((x) => x[1].ready).length), shown = allMissions ? all : all.slice(0, limit);
+  for (const [k, m] of shown) {
     const it = el('article', 'item quest' + (m.ready ? ' ready' : ''), `<header><b>${m.n}</b><em>${m.done ? '完了' : fmt(m.val) + '/' + fmt(m.goal)}</em></header><div class="meter mile"><i style="width:${(m.val / m.goal) * 100}%"></i></div><p class="sub">報酬：${m.gold ? `魔晶${fmt(m.gold)}・ポイント${m.pts}・${D.AREAS[m.ai].mat}${m.mats}` : ''}</p>`);
     it.querySelector('p.sub').insertAdjacentHTML('beforeend', '　' + window.UIX.itemTags(m.item));
     if (m.ready) it.append(btn('報酬を受け取る', () => { if (!C.claim(state, k)) return false; F.SFX.learn(); toast(Object.keys(m.item).length ? `使命達成！ ${C.rewardText(m.item)}も手に入れた` : '使命達成！報酬を受け取った'); }, 'primary'));
     ms.append(it);
   }
   p.append(ms);
+  if (all.length > limit) p.append(btn(allMissions ? '▲ たたむ' : `▼ ほかの使命 ${all.length - limit}件`, () => { allMissions = !allMissions; }, 'wide'));
   window.UIX.quests(p);
   window.UIX.nameless(p);
   p.append(el('h2', '', `世界 <small>制覇 ${state.beaten.slice(0, D.MAIN).filter(Boolean).length}/${C.open(state) ? D.MAIN : D.BASE}</small>`));
@@ -466,6 +480,12 @@ function pBook(p) {
   p.append(grid);
 }
 function pSys(p) {
+  window.UIX.tales(p);
+  p.append(el('h2', '', '演出と音'));
+  const s = state.settings, r4 = el('div', 'row');
+  r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
+  const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
+  p.append(r4, el('p', 'sub', '音量'), vol);
   p.append(el('h2', '', 'セーブとバックアップ'), el('p', 'sub', saveOk ? '10秒ごとに自動保存、10分ごとに予備セーブも作ります。端末の故障やブラウザのデータ削除に備えて、ときどき書き出してください。' : '⚠ この環境では端末に保存できません。下の書き出しを使ってください。'));
   const box = el('textarea'); box.id = 'backup'; box.rows = 4; box.placeholder = 'ここにバックアップ文字列を貼り付けて「読み込む」'; box.setAttribute('aria-label', 'バックアップ文字列');
   const r1 = el('div', 'row');
@@ -484,12 +504,6 @@ function pSys(p) {
   const r3 = el('div', 'row');
   for (const [k, n] of [[AUTO, '予備セーブから戻す'], [PREV, '直前に戻す']]) { const raw = store.get(k); const b = el('button', '', n); b.disabled = !raw; b.onclick = () => { try { restore(C.exportSave(JSON.parse(raw))); } catch (e) { toast('読み込めませんでした'); } }; r3.append(b); }
   p.append(r3);
-  window.UIX.tales(p);
-  p.append(el('h2', '', '演出と音'));
-  const s = state.settings, r4 = el('div', 'row');
-  r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
-  const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
-  p.append(r4, el('p', 'sub', '音量'), vol);
   p.append(el('h2', '', '案内（チュートリアル）'));
   const r5 = el('div', 'row'); r5.append(btn('最初から案内を見る', () => { state.tut = {}; state.tutOff = false; T.replay(); setTab('battle'); }, 'primary'), btn(state.tutOff ? '案内 OFF' : '案内 ON', () => { state.tutOff = !state.tutOff; T.reset(); })); p.append(r5);
   p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>攻撃で魔核ゲージが溜まったら「魔核解放」。時々光る「弱点コア」を押して砕くと体勢が崩れ、画面をなぞって追撃、縮む輪に合わせて押すと連携フィニッシュ（オートにもできます）。<br>ほかの画面では上のミニ窓で戦闘が続き、窓を押すと戦闘画面へ戻ります。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
@@ -508,7 +522,7 @@ function welcome() {
   if (!r) return;
   const h = Math.floor(r.sec / 3600), m = Math.floor((r.sec % 3600) / 60);
   F.SFX.level(); dirty = true; buildSkillBar();
-  modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? '（上限の${r.capHours}時間）' : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
+  modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? `（上限の${r.capHours}時間）` : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p class="sub">今の装備と技で実際に戦わせて計算します（遊んでいる時のおよそ半分。1時間を超えた分はゆるやかに増えます）</p><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
 }
 
 window.UIK = { el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };

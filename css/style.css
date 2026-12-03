@@ -258,3 +258,10 @@ body:not([data-tab=battle]) #talechip{display:none}
 .frags li{line-height:1.7;padding:6px 0}
 article.nameless{border-color:#e8ecff66}
 body:not([data-tab=battle]) #taunt{display:none}
+
+.folds{display:flex;flex-wrap:wrap;gap:4px}.folds>div{flex:1 1 96px;margin-top:6px;min-width:0}.folds>div:has(>:nth-child(2)){flex-basis:100%}.folds>p{flex-basis:100%}
+.folds button.markhead,.folds button.thirdhead{width:100%;font-size:11px}
+.cond{text-align:left;font-size:11.5px;line-height:1.6;color:#cfcbe6}.cond p{margin:5px 0}.cond b{color:#ffe9b8}.cond i{font-style:normal;opacity:.65}.cond span{margin-right:4px}
+.cond span.ok{color:#6fe8a0}.cond span.ng{color:#ff9a9a}
+article.road{border-left:3px solid #6f67a8}article.road.next{border-color:#ffd45a}
+.seg{flex-wrap:nowrap}.seg button{min-width:0;padding-left:2px;padding-right:2px}

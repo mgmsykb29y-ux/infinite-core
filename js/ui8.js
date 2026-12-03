@@ -6,20 +6,21 @@ const tags = (r) => Object.entries(r).map(([k, n]) => tag(k, n)).join(' ');
 X.itemTags = tags;
 
 /* ---------- 挑戦使命と隠し使命 ---------- */
-let allQ = false;
+let allQ = false, showH = false;
 X.quests = function (p) {
   const { el, btn, state, toast } = K(), list = C.QUESTS.map((q) => C.quest(state, q)), done = list.filter((q) => q.done).length;
   p.append(el('h2', '', `挑戦使命 <small>達成 ${done}/${list.length}　道具がまとめて手に入る</small>`));
   const open = list.filter((q) => !q.done && state.unlocked >= q.from).sort((a, b) => b.ready - a.ready || b.v / b.goal - a.v / a.goal);
-  for (const q of allQ ? open : open.slice(0, 4)) {
+  for (const q of allQ ? open : open.slice(0, Math.max(2, open.filter((q) => q.ready).length))) {
     const it = el('article', 'item quest challenge' + (q.ready ? ' ready' : ''), `<header><b>${q.n}</b><em>${fmt(q.v)}/${fmt(q.goal)}</em></header><div class="meter mile"><i style="width:${(q.v / q.goal) * 100}%"></i></div><p class="sub">報酬：${tags(q.r)}</p>`);
     if (q.ready) { const b = btn('報酬を受け取る', () => { if (!C.claimQuest(state, q.id)) return false; F.SFX.learn(); toast(`受け取った：${C.rewardText(q.r)}`); }, 'primary'); b.dataset.k = 'quest'; it.append(b); }
     p.append(it);
   }
-  if (open.length > 4) p.append(btn(allQ ? '▲ たたむ' : `▼ ほか${open.length - 4}件を見る`, () => { allQ = !allQ; }, 'wide'));
+  const cut = Math.max(2, open.filter((q) => q.ready).length);
+  if (open.length > cut) p.append(btn(allQ ? '▲ たたむ' : `▼ ほか${open.length - cut}件を見る`, () => { allQ = !allQ; }, 'wide'));
   const found = C.HIDDEN.filter((h) => state.secretQ[h.id]).length;
-  p.append(el('h2', '', `隠し使命 <small>発見 ${found}/${C.HIDDEN.length}　達成すると隠しスキル</small>`));
-  p.append(el('ul', 'secrets', C.HIDDEN.map((h) => (state.secretQ[h.id] ? `<li class="found">★ ${h.how} → 「${C.SKILL[h.skill].n}」</li>` : `<li>？？？ ― ${h.hint}</li>`)).join('')));
+  p.append(btn(`隠し使命　発見 ${found}/${C.HIDDEN.length}　${showH ? '▲' : '▼'}`, () => { showH = !showH; }, 'wide'));
+  if (showH) p.append(el('p', 'sub', '達成すると隠しスキルが手に入ります。'), el('ul', 'secrets', C.HIDDEN.map((h) => (state.secretQ[h.id] ? `<li class="found">★ ${h.how} → 「${C.SKILL[h.skill].n}」</li>` : `<li>？？？ ― ${h.hint}</li>`)).join('')));
 };
 
 /* ---------- 道具 ---------- */
@@ -84,7 +85,7 @@ X.dex = function (p) {
     c.onclick = () => {
       F.unlock(); F.SFX.tap(); if (!show) { modal('？？？', `<p class="sub">${x.where}の方で見つかる力です。</p>`); return; }
       const e1 = !/^aw/.test(x.id) && C.ensure(x.id + '+'), e2 = e1 && C.ensure(x.id + '++');
-      modal(k.n, `<p>${typeTag(k.type)} ${rankTag(k.rank)} ${elTag(k.el)}</p><p>${k.d}</p><p class="num">${[k.pow ? `基礎威力${Math.round(k.pow * 100)}%${k.hits ? '×' + k.hits : ''}` : '', k.heal ? `回復${Math.round(k.heal * 100)}%` : '', k.shield ? `盾${Math.round(k.shield * 100)}%` : '', `再使用${k.cd}秒`, X.fxWords(k)].filter(Boolean).join('　')}</p><p class="sub">入手：${x.where}${x.owned ? '（習得済み）' : ''}</p>${e1 ? `<p class="sub">進化：${e1.n}${e2 ? ' → ' + e2.n : ''}</p>` : ''}${x.fuse.length ? `<p class="sub">秘伝：${x.fuse.join('・')}</p>` : ''}`);
+      modal(k.n, `<p>${typeTag(k.type)} ${rankTag(k.rank)} ${elTag(k.el)}</p><p>${k.d}</p><p class="num">${[k.pow ? `基礎威力${Math.round(k.pow * 100)}%${k.hits ? '×' + k.hits : ''}` : '', k.heal ? `回復${Math.round(k.heal * 100)}%` : '', k.shield ? `盾${Math.round(k.shield * 100)}%` : '', `再使用${k.cd}秒`, X.fxWords(k)].filter(Boolean).join('　')}</p><p class="sub">入手：${x.where}${x.owned ? '（習得済み）' : ''}</p><div class="cond">${X.condHtml(x.id)}</div>`);
     };
     box.append(c);
   }
