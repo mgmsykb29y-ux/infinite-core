@@ -94,7 +94,7 @@ function text(g, s, x, y, size, col, glow, align = 'center') { g.font = `900 ${s
 const bgCache = {};
 function background(area) {
   if (bgCache[area]) return bgCache[area];
-  const D = window.DATA, endless = area >= D.AREAS.length, a = endless ? { sky: ['#05030f', '#2a0a3c'], fog: '#c07bff' } : D.AREAS[area];
+  const D = window.DATA, endless = area >= D.AREAS.length, a = endless ? { sky: ['#05030f', '#2a0a3c'], fog: '#c07bff', id: 'endless' } : D.AREAS[area];
   const cv = document.createElement('canvas'); cv.width = W + 120; cv.height = H + 120; const g = cv.getContext('2d'); g.translate(60, 60);
   let q = g.createLinearGradient(0, 0, 0, 600); q.addColorStop(0, a.sky[0]); q.addColorStop(1, a.sky[1]); g.fillStyle = q; g.fillRect(-60, -60, W + 120, H + 120);
   window.ART.glowDot(g, FX, 220, 420, a.fog, .25);
@@ -106,9 +106,9 @@ function background(area) {
     else if (kind === 'pillar') { g.lineTo(x + w * .25, base); g.lineTo(x + w * .25, base - h - 40); g.lineTo(x + w * .65, base - h - 40 - rnd(i) * 30); g.lineTo(x + w * .65, base); g.lineTo(x + w, base); }
     else if (kind === 'castle') { g.lineTo(x, base - h); g.lineTo(x + w * .3, base - h); g.lineTo(x + w * .45, base - h - 70); g.lineTo(x + w * .6, base - h); g.lineTo(x + w * .9, base - h); g.lineTo(x + w * .9, base); }
     else { g.lineTo(x + w * .5, base - h * 1.4); g.lineTo(x + w, base - rnd(i + 2) * 40); } x += w; } g.lineTo(780, H); g.fill(); };
-  const kinds = ['hill', 'tree', 'tomb', 'peak', 'peak', 'pillar', 'castle', 'pillar'], k = endless ? 'peak' : kinds[area];
-  if (area === 0) { g.fillStyle = '#e8f0d8'; g.beginPath(); g.arc(560, 110, 40, 0, TAU); g.fill(); }
-  if (area >= 6) { g.save(); g.shadowColor = a.fog; g.shadowBlur = 50; g.fillStyle = '#030207'; g.beginPath(); g.arc(FX, 230, 150, 0, TAU); g.fill(); g.restore(); }
+  const k = { plain: 'hill', cave: 'peak', forest: 'tree', swamp: 'tree', grave: 'tomb', desert: 'hill', volcano: 'peak', peak: 'peak', abyss: 'pillar', clock: 'castle', castle: 'castle', heaven: 'pillar', hell: 'tomb', star: 'hill', titan: 'pillar', void: 'peak' }[a.id] || 'peak';
+  if (a.id === 'plain') { g.fillStyle = '#e8f0d8'; g.beginPath(); g.arc(560, 110, 40, 0, TAU); g.fill(); }
+  if (['castle', 'heaven', 'hell', 'star', 'void', 'endless'].includes(a.id)) { g.save(); g.shadowColor = a.fog; g.shadowBlur = 50; g.fillStyle = '#030207'; g.beginPath(); g.arc(FX, 230, 150, 0, TAU); g.fill(); g.restore(); }
   for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${rnd(i) * .5})`; g.fillRect(rnd(i + 200) * W, rnd(i + 400) * 280, 2, 2); }
   g.globalAlpha = .55; sil('#0d0a18', 430, 150, k); g.globalAlpha = .9; sil('#080610', 500, 100, k); g.globalAlpha = 1;
   q = g.createLinearGradient(0, 470, 0, H); q.addColorStop(0, '#161020'); q.addColorStop(1, '#040307'); g.fillStyle = q; g.fillRect(-60, 495, W + 120, 330);
@@ -143,13 +143,14 @@ function render(g, game, t, dt) {
   for (let i = 0; i < 26; i++) { const x = (i * 173 + Math.sin(t + i) * 30) % W, y = H - ((t * (16 + (i % 7) * 8) + i * 97) % H); g.fillStyle = i % 3 ? bg.fog : '#f0c46a'; g.globalAlpha = .22 + .25 * Math.sin(t * 3 + i); g.fillRect(x, y, 3, 3); } g.globalAlpha = 1;
   hurtT -= dt; lunge -= dt; heroHurt -= dt;
   const drawFoe = (en, alpha, scale) => {
-    const size = 600 * en.def.art[3] * (en.boss ? .9 : .84), bob = Math.sin(t * (en.boss ? 1.6 : 2.4)) * (en.st.stun ? 0 : 8);
-    const flying = ['bat', 'wisp', 'ghost', 'eye', 'wheel', 'harpy', 'god'].includes(en.def.art[0]);
+    const size = 600 * en.def.art[3] * (en.boss ? .9 : en.elite ? .96 : .84), bob = Math.sin(t * (en.boss ? 1.6 : 2.4)) * (en.st.stun ? 0 : 8);
+    const flying = ['bat', 'wisp', 'ghost', 'eye', 'wheel', 'harpy', 'god', 'crystal', 'jelly', 'book', 'sword', 'phoenix', 'voidling', 'whale', 'reaper'].includes(en.def.art[0]);
     const y = flying ? FY - 10 + bob * 2 : 525 - size * .285 + bob * .4;
     g.save(); g.globalAlpha = alpha; g.translate(FX + (hurtT > 0 ? R(-12, 12) : 0), Math.max(FY - 30, Math.min(FY + 60, y))); g.scale(scale, scale);
+    if (en.elite) A.glowDot(g, 0, 0, 270, '#ff9a20', .4 + .15 * Math.sin(t * 4));
     if (en.def.rare) A.glowDot(g, 0, 0, 260, '#ffe27a', .5 + .3 * Math.sin(t * 6));
     if (en.enraged) A.glowDot(g, 0, 0, 280, '#ff3a10', .45);
-    if (en.charge > 0) { A.glowDot(g, 0, 0, 150 + (3 - en.charge) * 70, '#ff2040', .75); g.translate(R(-5, 5), R(-5, 5)); }
+    if (en.charge > 0) { A.glowDot(g, 0, 0, 150 + (en.chargeT - en.charge) * 60, '#ff2040', .75); g.translate(R(-5, 5), R(-5, 5)); }
     const sp = A.sprite(en.def, en.tint); g.drawImage(sp, -size / 2, -size / 2, size, size);
     if (hurtT > 0 && alpha === 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5; g.drawImage(sp, -size / 2, -size / 2, size, size); }
     g.restore();
@@ -173,15 +174,16 @@ function render(g, game, t, dt) {
   if (e && !e.done) {
     const D = window.DATA, el = D.ELEMENTS[e.def.el];
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, W, e.boss ? 132 : 104);
-    text(g, `${e.boss ? '【BOSS】' : e.def.rare ? '【希少】' : ''}${e.name}  Lv${e.lv}`, 24, 42, 31, e.boss ? '#ffb0b8' : e.def.rare ? '#ffe27a' : '#fff', null, 'left');
-    const known = s.kills[e.def.id] > 0;
+    text(g, `${e.boss ? '【BOSS】' : e.def.rare ? '【希少】' : ''}${e.name}  Lv${e.lv}`, 24, 42, 31, e.boss ? '#ffb0b8' : e.elite ? '#ffc060' : e.def.rare ? '#ffe27a' : '#fff', null, 'left');
+    const known = s.kills[e.def.id] > 0 || e.elite;
     text(g, `${el.n}属性　弱点:${known ? D.WEAK[e.def.el].map((x) => D.ELEMENTS[x].n).join('・') || 'なし' : e.boss ? D.WEAK[e.def.el].map((x) => D.ELEMENTS[x].n).join('・') || 'なし' : '？'}`, 696, 94, 22, el.c, null, 'right');
     bar(g, 24, 55, 672, 18, e.hp / e.max, '#ff7a86', '#8c0f2e');
-    if (e.barrier > 0) bar(g, 24, 75, 672, 5, e.barrier / (e.max * .3), '#e0c8ff', '#7a30d0');
+    if (e.barrier > 0) bar(g, 24, 75, 672, 5, e.barrier / (e.max * .22), '#e0c8ff', '#7a30d0');
     const names = { burn: '燃焼', poison: '毒', stun: 'ひるみ', weak: '衰弱', break: '防御崩し' };
     text(g, Object.keys(e.st).map((k) => names[k]).join(' '), 24, 94, 22, '#ffd08a', null, 'left');
     text(g, `HP ${fmt(Math.max(0, e.hp))}`, 696, 42, 22, '#ddd', null, 'right');
-    if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / 3, '#fff08a', '#ff2a2a'); text(g, '大技 ！ 盾かひるみで防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
+    if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, '大技 ！ 盾かひるみで防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
+    const an = game.analysis(); if (an) text(g, `解析${an}：与ダメ+${an * 10}% 被ダメ-${an * 7}%`, 24, e.boss ? 156 : 122, 21, '#8ff0ff', null, 'left');
     if (e.life) text(g, `逃走まで ${Math.ceil(e.life - e.age)}秒`, 360, 140, 24, '#ffe27a');
   }
   if (banner) { banner.t += dt; const p = banner.t; if (p < .9) { g.save(); g.globalAlpha = Math.min(1, (.9 - p) * 5); const x = W / 2 - (1 - Math.min(1, p * 7)) * 500; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 160, W, 54); g.fillStyle = banner.c; g.fillRect(0, 160, W, 3); g.fillRect(0, 211, W, 3); text(g, banner.n, x, 200, 38, '#fff', banner.c); g.restore(); } else banner = null; }

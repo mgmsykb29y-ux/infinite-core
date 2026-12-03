@@ -1,7 +1,7 @@
 /* ゲームロジック（画面に依存しない） */
 (function (root) {
-const D = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
-const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = .5, BOSS_NEED = 15;
+const D = typeof module !== 'undefined' ? require('./data2.js') : root.DATA;
+const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = .5, REGIONS = 3;
 
 const SKILL = Object.fromEntries(D.SKILLS.map((s) => [s.id, s]));
 const ENEMY = {};
@@ -9,70 +9,109 @@ D.AREAS.forEach((a, ai) => [...a.enemies, a.boss].forEach((e) => (ENEMY[e.id] = 
 ENEMY[D.RARE.id] = { ...D.RARE, area: -1 };
 
 function newState(now) {
-  return { v: 1, created: now, lastSeen: now, maxSeen: now, lv: 1, exp: 0, gold: 0, pts: 0, stat: { str: 0, vit: 0, grd: 0 }, autoStat: false,
+  return { v: 2, created: now, lastSeen: now, maxSeen: now, lv: 1, exp: 0, gold: 0, pts: 0, stat: { str: 0, vit: 0, grd: 0 }, autoStat: false,
     skills: { ember: { lv: 1, pro: 0 }, mend: { lv: 1, pro: 0 } }, slots: ['ember', 'mend', null, null, null, null], autoSkill: false,
-    mats: D.AREAS.map(() => 0), gear: { weapon: 0, armor: 0, charm: 0 }, area: 0, unlocked: 0, progress: D.AREAS.map(() => 0),
-    beaten: D.AREAS.map(() => false), endless: 0, endlessKills: 0, kills: {}, totalKills: 0, bossWins: 0, deaths: 0, pity: {},
-    seenStory: [], settings: { sound: true, shake: true, vol: .6 } };
+    mats: D.AREAS.map(() => 0), gear: { weapon: 0, armor: 0, charm: 0 }, area: 0, unlocked: 0, progress: D.AREAS.map(() => 0), region: D.AREAS.map(() => 0),
+    analysis: {}, beaten: D.AREAS.map(() => false), endless: 0, endlessKills: 0, kills: {}, totalKills: 0, bossWins: 0, eliteWins: 0, upgrades: 0, deaths: 0, pity: {},
+    missions: { kill: 0, learn: 0, up: 0, gear: 0, elite: 0 }, tut: {}, tutOff: false, seenStory: [], settings: { sound: true, shake: true, vol: .6 } };
+}
+/* 旧版（エリア8つ）のセーブを新しい世界に引き継ぐ */
+function migrate(raw, now) {
+  const b = newState(now), idx = (id) => D.AREAS.findIndex((a) => a.id === id), old = D.OLD_ORDER;
+  const s = { ...raw, v: 2, mats: b.mats.slice(), progress: b.progress.slice(), region: b.region.slice(), beaten: b.beaten.slice() };
+  old.forEach((id, k) => { const i = idx(id); s.mats[i] = (raw.mats && raw.mats[k]) || 0; if (raw.beaten && raw.beaten[k]) { s.beaten[i] = true; s.region[i] = REGIONS - 1; } });
+  const u = Math.min(old.length, raw.unlocked || 0);
+  s.unlocked = u < old.length ? idx(old[u]) : idx(old[old.length - 1]) + 1;
+  s.area = Math.min(s.unlocked, raw.area < old.length ? idx(old[raw.area || 0]) : s.unlocked);
+  for (let i = 0; i < s.unlocked; i++) { s.beaten[i] = true; s.region[i] = REGIONS - 1; }
+  s.endless = 0; s.endlessKills = 0; s.seenStory = []; s.tut = {};
+  s.upgrades = Object.values(raw.skills || {}).reduce((n, k) => n + Math.max(0, ((k && k.lv) || 1) - 1), 0);
+  return s;
 }
 /* 読み込んだデータを安全な形に整える */
 function sanitize(raw, now) {
-  if (!raw || typeof raw !== 'object' || raw.v !== 1 || !raw.stat || !raw.skills) throw new Error('このゲームのセーブデータではありません');
+  if (!raw || typeof raw !== 'object' || (raw.v !== 1 && raw.v !== 2) || !raw.stat || !raw.skills) throw new Error('このゲームのセーブデータではありません');
+  if (raw.v === 1) raw = migrate(raw, now);
   const b = newState(now), s = { ...b, ...raw };
   const num = (x, d, max = 1e15) => (Number.isFinite(x) && x >= 0 ? Math.min(x, max) : d);
   s.lv = Math.max(1, Math.floor(num(s.lv, 1, 1e6)));
-  for (const k of ['exp', 'gold', 'pts', 'endless', 'endlessKills', 'totalKills', 'bossWins', 'deaths']) s[k] = Math.floor(num(s[k], 0));
+  for (const k of ['exp', 'gold', 'pts', 'endless', 'endlessKills', 'totalKills', 'bossWins', 'eliteWins', 'upgrades', 'deaths']) s[k] = Math.floor(num(s[k], 0));
   s.stat = { str: num(s.stat.str, 0), vit: num(s.stat.vit, 0), grd: num(s.stat.grd, 0) };
   s.gear = { ...b.gear, ...s.gear }; for (const k in b.gear) s.gear[k] = Math.floor(num(s.gear[k], 0, 1e5));
-  for (const k of ['mats', 'progress', 'beaten']) s[k] = b[k].map((d, i) => (Array.isArray(raw[k]) && raw[k][i] !== undefined ? raw[k][i] : d));
+  for (const k of ['mats', 'progress', 'region', 'beaten']) s[k] = b[k].map((d, i) => (Array.isArray(raw[k]) && raw[k][i] !== undefined ? raw[k][i] : d));
+  s.region = s.region.map((x) => Math.min(REGIONS - 1, Math.floor(num(x, 0))));
   s.skills = Object.fromEntries(Object.entries(s.skills).filter(([k, v]) => SKILL[k] && v).map(([k, v]) => [k, { lv: Math.max(1, Math.floor(num(v.lv, 1, 1e5))), pro: num(v.pro, 0) }]));
   s.slots = b.slots.map((_, i) => (Array.isArray(raw.slots) && s.skills[raw.slots[i]] ? raw.slots[i] : null));
   s.unlocked = Math.min(D.AREAS.length, Math.floor(num(s.unlocked, 0)));
   s.area = Math.min(s.unlocked, Math.floor(num(s.area, 0)));
   s.settings = { ...b.settings, ...(raw.settings || {}) };
+  s.missions = { ...b.missions, ...(raw.missions || {}) }; s.tut = { ...(raw.tut || {}) }; s.analysis = { ...(raw.analysis || {}) };
   s.kills = { ...(raw.kills || {}) }; s.pity = { ...(raw.pity || {}) }; s.seenStory = Array.isArray(raw.seenStory) ? raw.seenStory : [];
   s.lastSeen = num(raw.lastSeen, now); s.maxSeen = num(raw.maxSeen, s.lastSeen);
   return s;
 }
 
 const expNeed = (lv) => Math.floor(22 * Math.pow(lv, 1.55) + 8);
+const cleared = (s, id) => !!s.beaten[D.AREAS.findIndex((a) => a.id === id)];
+const gearMile = (l) => 1 + .1 * Math.floor(l / 10); /* 10段階ごとの節目ボーナス */
 function heroStats(s) {
-  const r = D.rankup(s.lv).cur.m, g = s.gear;
+  const r = D.rankup(s.lv).cur.m * (cleared(s, 'castle') ? 1.1 : 1) * (cleared(s, 'heaven') ? 1.1 : 1) * (cleared(s, 'star') ? 1.1 : 1), g = s.gear;
   return {
-    hp: Math.round((120 + 22 * s.lv + 16 * s.stat.vit) * r * (1 + .08 * g.armor)),
-    atk: Math.round((12 + 3.4 * s.lv + 2.2 * s.stat.str) * r * (1 + .09 * g.weapon)),
-    def: Math.round((4 + 1.6 * s.lv + 1.7 * s.stat.grd) * r * (1 + .07 * g.armor)),
-    spd: Math.max(.6, 1.2 - .012 * Math.min(g.charm, 50)),
-    crit: Math.min(.6, .06 + .008 * g.charm),
+    hp: Math.round((130 + 24 * s.lv + 16 * s.stat.vit) * r * (1 + .06 * g.armor) * gearMile(g.armor)),
+    atk: Math.round((15 + 3.6 * s.lv + 2.2 * s.stat.str) * r * (1 + .065 * g.weapon) * gearMile(g.weapon)),
+    def: Math.round((6 + 1.7 * s.lv + 1.7 * s.stat.grd) * r * (1 + .05 * g.armor) * gearMile(g.armor)),
+    spd: Math.max(.6, 1.1 - .012 * Math.min(g.charm, 42)),
+    crit: Math.min(.6, .08 + .008 * g.charm),
   };
 }
-const slotCount = (s) => 3 + (s.lv >= 8) + (s.beaten[2] ? 1 : 0) + (s.lv >= 45);
-const slotHint = (s) => (s.lv < 8 ? 'Lv8でスキル枠+1' : !s.beaten[2] ? '「嘆きの墓地」制覇でスキル枠+1' : s.lv < 45 ? 'Lv45でスキル枠+1' : '');
+const slotCount = (s) => 3 + (s.lv >= 4) + (cleared(s, 'plain') ? 1 : 0) + (s.lv >= 30);
+const slotHint = (s) => (s.lv < 4 ? 'Lv4でスキル枠+1' : !cleared(s, 'plain') ? '「はじまりの草原」制覇でスキル枠+1' : s.lv < 30 ? 'Lv30でスキル枠+1' : '');
+const LEVEL_GIFTS = { 2: 'coreburst', 6: 'instinct' };
 
 const isEndless = (s) => s.area === D.AREAS.length;
-const endlessLv = (s) => 96 + s.endless * 5;
-function enemyStats(def, lv, boss) {
-  const hp = (14 + 15 * lv + 1.07 * lv * lv) * (1 + lv / 70);
-  const atk = 7 + 3.9 * lv + .075 * lv * lv;
-  return { hp: Math.round(hp * def.hp * (boss ? 13 : 1)), atk: Math.round(atk * def.atk * (boss ? 1.35 : 1)), def: Math.round(2 + 1.35 * lv) * (boss ? 1.25 : 1),
-    exp: Math.round((7 + 4.2 * lv + .1 * lv * lv) * (boss ? 14 : 1)), gold: Math.round((4 + 1.9 * lv) * (boss ? 18 : 1)) };
+const endlessLv = (s) => 126 + s.endless * 4;
+/* 敵の強さは「そのレベルの標準的な主人公」を基準に決める。戦闘の長さが世界のどこでも安定する */
+function refHero(L) {
+  const H = L < 4 ? L : L + 8, r = 1 + Math.min(H, 220) * .0068, g = Math.max(0, L - 4) * .27, mi = 1 + g / 100;
+  return { atk: (15 + 6.5 * H) * r * (1 + .065 * g) * mi, hp: (130 + 38 * H) * r * (1 + .06 * g) * mi, def: (6 + 3 * H) * r * (1 + .05 * g) * mi };
 }
+function enemyStats(def, lv, kind = 'normal', ai = 0) {
+  const h = refHero(lv), dps = h.atk * (1.15 + Math.min(lv, 160) / 19);
+  const secs = kind === 'boss' ? 16 + Math.min(ai, 18) * 6 : kind === 'elite' ? 8 + Math.min(ai, 16) * 1.6 : 1.9 + Math.min(10, lv / 11);
+  const per = h.hp * (kind === 'boss' ? .026 + Math.min(ai, 16) * .0042 : kind === 'elite' ? .034 + Math.min(ai, 16) * .0024 : .026 + Math.min(.036, lv * .00034));
+  const d = per * def.atk, atk = (d + Math.sqrt(d * d + 6 * d * h.def)) / 2; /* 防御で減った後が per になる値 */
+  const base = expNeed(lv) / Math.min(15, 1.05 + lv * .27);
+  const wh = 1 + Math.max(0, Math.min(ai, 16) - 1) * 0.22, wa = 1 + Math.max(0, Math.min(ai, 16) - 3) * 0.085, wb = kind === 'boss' ? 1 + Math.max(0, Math.min(ai, 16) - 2) * 0.055 : 1;
+  const m = kind === 'boss' ? [14, 9, 14] : kind === 'elite' ? [3.5, 3, 4] : [1, 1, 1];
+  return { hp: Math.max(8, Math.round(dps * secs * .82 * def.hp * wh)), atk: Math.round(atk * wa * wb), def: Math.round(h.atk * .14),
+    exp: Math.round(base * m[0]), gold: Math.round((5 + 1.5 * lv) * m[2]) };
+}
+/* 主人公が敵より弱いほど経験値が増え、強くなりすぎると減る */
+function expMod(heroLv, enemyLv) { const d = enemyLv - heroLv; return d > 0 ? Math.min(3, 1 + d * .13) : d < -5 ? Math.max(.2, 1 + (d + 5) * .055) : 1; }
 
 function skillPower(s, id) {
   const k = s.skills[id], sk = SKILL[id];
-  return D.RANKS[sk.rank].m * (1 + .09 * (k.lv - 1)) * (1 + .05 * proLevel(k.pro));
+  return D.RANKS[sk.rank].m * (1 + .1 * (k.lv - 1)) * (1 + .2 * Math.floor(k.lv / 10)) * (1 + .05 * proLevel(k.pro));
 }
 const proLevel = (p) => Math.floor(Math.sqrt(p / 12));
-const upgradeCost = (s, id) => Math.floor(35 * D.RANKS[SKILL[id].rank].m ** 2 * Math.pow(s.skills[id].lv, 1.5));
-function upgradeSkill(s, id) { const c = upgradeCost(s, id); if (!s.skills[id] || s.gold < c) return false; s.gold -= c; s.skills[id].lv++; return true; }
+const upgradeCost = (s, id) => Math.floor(30 * D.RANKS[SKILL[id].rank].m ** 2 * Math.pow(s.skills[id].lv, 1.55));
+/* 強化Lv5ごとに再使用時間が短くなる（最大30%） */
+const cooldown = (s, id) => +(SKILL[id].cd * (1 - Math.min(.3, .05 * Math.floor(((s.skills[id] || {}).lv || 1) / 5)))).toFixed(1);
+/* 強化の上限はエリア制覇と回廊の踏破で伸び続ける */
+const skillCap = (s) => 5 + s.unlocked * 3 + s.endless;
+const gearCap = (s) => 5 + s.unlocked * 4 + s.endless * 2;
+function upgradeSkill(s, id) { if (!s.skills[id] || s.skills[id].lv >= skillCap(s)) return false; const c = upgradeCost(s, id); if (s.gold < c) return false; s.gold -= c; s.skills[id].lv++; s.upgrades++; return true; }
 
-const GEAR = { weapon: { n: '核喰らいの剣', d: '攻撃力 +9%' }, armor: { n: '影纏いの外套', d: 'HP +8% / 防御 +7%' }, charm: { n: '深淵の護符', d: '会心率 +0.8% / 攻撃速度上昇' } };
+const GEAR = { weapon: { n: '核喰らいの剣', d: '攻撃力 +9%', kind: '武器', names: ['錆びた剣', '核喰らいの剣', '血染めの魔剣', '竜断ちの大剣', '神喰らいの刃', '創世の剣'] },
+  armor: { n: '影纏いの外套', d: 'HP +8% / 防御 +7%', kind: '防具', names: ['旅の外套', '影纏いの外套', '魔鋼の鎧衣', '竜鱗の戦衣', '神威の法衣', '虚空の衣'] },
+  charm: { n: '深淵の護符', d: '会心率 +0.8% / 攻撃速度上昇', kind: '護符', names: ['欠けた護符', '深淵の護符', '魔眼の首飾り', '竜心の宝玉', '神核の環', '無窮の印'] } };
+const gearName = (s, k) => { const i = Math.floor(s.gear[k] / 10), n = GEAR[k].names; return i < n.length ? n[i] : n[n.length - 1] + ' ' + (i - n.length + 2) + '式'; };
 const GEAR_OFF = { weapon: 0, armor: 1, charm: 2 };
 function gearCost(s, k) {
-  const l = s.gear[k], tier = Math.min(D.AREAS.length - 1, Math.floor((l + GEAR_OFF[k]) / 4));
-  return { gold: Math.floor(50 * Math.pow(l + 1, 1.7)), mat: tier, n: 3 + Math.floor(l * 1.1) };
+  const l = s.gear[k], tier = Math.min(D.AREAS.length - 1, Math.floor((l + GEAR_OFF[k]) / 3));
+  return { gold: Math.floor(30 * Math.pow(l + 1, 1.7)), mat: tier, n: 3 + Math.floor(l * .6) };
 }
-function upgradeGear(s, k) { const c = gearCost(s, k); if (s.gold < c.gold || s.mats[c.mat] < c.n) return false; s.gold -= c.gold; s.mats[c.mat] -= c.n; s.gear[k]++; return true; }
+function upgradeGear(s, k) { const c = gearCost(s, k); if (s.gear[k] >= gearCap(s) || s.gold < c.gold || s.mats[c.mat] < c.n) return false; s.gold -= c.gold; s.mats[c.mat] -= c.n; s.gear[k]++; return true; }
 
 function addStat(s, k, n) { n = Math.min(n, s.pts); s.pts -= n; s.stat[k] += n; return n; }
 function spreadStats(s) { const n = s.pts; if (!n) return; const a = Math.ceil(n * .45), b = Math.ceil((n - a) * .6); addStat(s, 'str', a); addStat(s, 'vit', b); addStat(s, 'grd', s.pts); }
@@ -82,6 +121,7 @@ function gainExp(s, x, ev) {
   if (up) {
     if (s.autoStat) spreadStats(s);
     ev && ev({ t: 'level', up, lv: s.lv });
+    for (const [lv, id] of Object.entries(LEVEL_GIFTS)) if (s.lv >= +lv && !s.skills[id]) learn(s, id, ev);
     if (D.rankup(s.lv).i > before) ev && ev({ t: 'rankup', n: D.rankup(s.lv).cur.n });
     if (slotCount(s) > slots) ev && ev({ t: 'slot' });
   }
@@ -94,65 +134,92 @@ function learn(s, id, ev) {
   ev && ev({ t: 'learn', id }); return true;
 }
 
+/* 使命：いつでも次の小目標がある。達成数に上限はない */
+const MISSIONS = {
+  kill: { n: '魔物を討て', goal: (t) => 10 + t * 30 + t * t * 5, val: (s) => s.totalKills },
+  learn: { n: '力を喰らえ（スキル習得数）', goal: (t) => 4 + t * 3, val: (s) => Object.keys(s.skills).length, max: () => D.SKILLS.length },
+  up: { n: 'スキルを鍛えよ（強化回数）', goal: (t) => 1 + t * 4 + t * t, val: (s) => s.upgrades },
+  gear: { n: '装備を鍛えよ（合計段階）', goal: (t) => 2 + t * 4, val: (s) => s.gear.weapon + s.gear.armor + s.gear.charm },
+  elite: { n: '番人と主を倒せ', goal: (t) => 1 + t * 3, val: (s) => s.eliteWins + s.bossWins },
+};
+function mission(s, k) {
+  const m = MISSIONS[k], t = s.missions[k] || 0; let goal = m.goal(t); const max = m.max && m.max();
+  if (max) goal = Math.min(goal, max);
+  const done = max && t > 0 && m.goal(t - 1) >= max;
+  const lv = Math.max(1, s.lv), ai = Math.min(D.AREAS.length - 1, s.unlocked);
+  return { k, n: m.n, tier: t + 1, goal, val: Math.min(m.val(s), goal), ready: !done && m.val(s) >= goal, done, gold: Math.round((5 + 1.5 * lv) * (12 + t * 3)), pts: 3 + t, mats: 4 + t, ai };
+}
+function claim(s, k) { const m = mission(s, k); if (!m.ready) return null; s.missions[k] = m.tier; s.gold += m.gold; s.pts += m.pts; s.mats[m.ai] += m.mats; if (s.autoStat) spreadStats(s); return m; }
+
 class Game {
   constructor(state, rng = Math.random) { this.s = state; this.rng = rng; this.events = []; this.cds = {}; this.hero = { hp: heroStats(state).hp, shield: 0, reflect: 0, buffs: {}, timer: .6 }; this.enemy = null; this.wait = .4; this.bossMode = false; }
   emit(e) { this.events.push(e); }
-  bossReady() { const s = this.s; return isEndless(s) ? s.endlessKills >= BOSS_NEED : s.progress[s.area] >= BOSS_NEED; }
+  need() { const s = this.s; return isEndless(s) ? 20 : D.AREAS[s.area].need[s.region[s.area]]; }
+  bossReady() { const s = this.s; return isEndless(s) ? s.endlessKills >= 20 : s.region[s.area] === REGIONS - 1 && s.progress[s.area] >= this.need(); }
+  eliteDue() { const s = this.s; return !isEndless(s) && !s.beaten[s.area] && s.region[s.area] < REGIONS - 1 && s.progress[s.area] >= this.need(); }
   setArea(i) { if (i > this.s.unlocked) return false; this.s.area = i; this.bossMode = false; this.enemy = null; this.wait = .4; this.reset(); return true; }
   reset() { const h = this.hero; h.hp = heroStats(this.s).hp; h.shield = 0; h.reflect = 0; h.buffs = {}; }
   challenge() { if (!this.bossReady() || this.bossMode) return false; this.bossMode = true; this.enemy = null; this.wait = .8; this.reset(); this.cds = {}; return true; }
   retreat() { this.bossMode = false; this.enemy = null; this.wait = .4; this.reset(); }
 
   spawn() {
-    const s = this.s, r = this.rng; let def, lv, tint = 0, prefix = '';
+    const s = this.s, r = this.rng; let def, lv, tint = 0, prefix = '', ai = s.area;
+    const elite = !this.bossMode && this.eliteDue();
     if (isEndless(s)) {
       const pool = D.AREAS.flatMap((a) => a.enemies), bosses = D.AREAS.map((a) => a.boss);
       def = this.bossMode ? bosses[s.endless % bosses.length] : pool[Math.floor(r() * pool.length)];
-      lv = endlessLv(s) + (this.bossMode ? 4 : Math.floor(r() * 4));
+      lv = endlessLv(s) + (this.bossMode ? 3 : Math.floor(r() * 3)); ai = 16;
       tint = 60 + ((s.endless * 47) % 250);
       prefix = ['虚ろなる', '異界の', '深淵の', '星喰いの', '終焉の', '原初の'][s.endless % 6];
     } else {
-      const a = D.AREAS[s.area];
-      def = this.bossMode ? a.boss : a.enemies[Math.floor(r() * a.enemies.length)];
-      /* 最初はスライムかゴブリンから */
-      if (!this.bossMode && s.area === 0 && s.totalKills < 4) def = a.enemies[s.totalKills % 2];
-      lv = a.lv + (this.bossMode ? 5 : Math.min(4, Math.floor(s.progress[s.area] / 3)) + Math.floor(r() * 2));
+      const a = D.AREAS[s.area], rg = s.region[s.area];
+      def = this.bossMode ? a.boss : elite ? a.enemies[(rg * 2 + 1) % 5] : a.enemies[Math.floor(r() * Math.min(5, 3 + rg + (s.beaten[s.area] ? 2 : 0)))];
+      /* 最初はスライムとゴブリンから */
+      if (!this.bossMode && !elite && s.area === 0 && s.totalKills < 6) def = a.enemies[s.totalKills % 2];
+      const next = D.AREAS[s.area + 1] ? D.AREAS[s.area + 1].lv : a.lv + 12, span = next - a.lv;
+      lv = a.lv + Math.round(span * (this.bossMode ? .85 : rg * .28 + (elite ? .2 : r() * .14)));
     }
-    if (!this.bossMode && s.totalKills > 15 && r() < .015) def = D.RARE;
-    const st = enemyStats(def, lv, this.bossMode);
-    if (def === D.RARE) { st.exp *= 8; st.gold *= 12; }
-    if (isEndless(s)) { const k = Math.pow(1 + s.endless / 45, 1.3); st.hp = Math.round(st.hp * k * (this.bossMode ? 1.2 : 1)); st.atk = Math.round(st.atk * Math.pow(1 + s.endless / 70, 1.1)); }
-    this.enemy = { def, lv, boss: this.bossMode, tint, name: (prefix && def !== D.RARE ? prefix : '') + def.n, max: st.hp, hp: st.hp, atk: st.atk, dfn: st.def, exp: st.exp, gold: st.gold,
-      timer: 1.6, st: {}, charge: 0, chargeCd: 7, barrier: 0, barrierCd: 5, enraged: false, age: 0, life: def === D.RARE ? 30 : 0 };
-    this.emit({ t: 'spawn' });
+    if (!this.bossMode && !elite && s.totalKills > 15 && r() < .012) def = D.RARE;
+    const kind = this.bossMode ? 'boss' : elite ? 'elite' : 'normal';
+    const st = enemyStats(def, lv, kind, ai);
+    if (def === D.RARE) { st.hp *= 1; st.exp *= 8; st.gold *= 12; }
+    if (isEndless(s)) { const k = Math.pow(1 + s.endless / 40, 1.35); st.hp = Math.round(st.hp * k); st.atk = Math.round(st.atk * Math.pow(1 + s.endless / 60, 1.15)); }
+    const name = elite ? '番人・' + def.n : (prefix && def !== D.RARE ? prefix : '') + def.n;
+    this.enemy = { def, lv, ai, elite, boss: this.bossMode, tint, name, max: st.hp, hp: st.hp, atk: st.atk, dfn: st.def, exp: st.exp, gold: st.gold,
+      timer: 1.8, st: {}, charge: 0, chargeT: ai < 2 ? 4 : ai < 5 ? 3.5 : 3, chargeCd: ai < 2 ? 9 : 7, barrier: 0, barrierCd: 6, enraged: false, age: 0, life: def === D.RARE ? 30 : 0 };
+    this.emit({ t: 'spawn', elite });
   }
+
+  /* 敗北するほど魔核が敵を解析して有利になる（ボスと番人） */
+  analysis() { const e = this.enemy; return e && (e.boss || e.elite) ? Math.min(6, this.s.analysis[this.key(e)] || 0) : 0; }
+  key(e) { return (isEndless(this.s) ? 'x' + this.s.endless : this.s.area) + (e.boss ? 'b' : 'e' + this.s.region[this.s.area]); }
 
   effAtk() { const b = this.hero.buffs.atk; return heroStats(this.s).atk * (b ? 1 + b.v : 1); }
   mult(el) { const e = this.enemy.def.el; if (el === 'space' || el === 'time') return 1.2; if (D.WEAK[e].includes(el)) return 1.7; if (el !== 'none' && el === e) return .55; return 1; }
   hit(raw, el, o = {}) {
     const e = this.enemy; if (!e || e.hp <= 0) return 0;
-    let dfn = e.dfn * (e.st.break ? .45 : 1); const trait = e.boss && e.def.trait; if (trait === 'armor') dfn *= e.st.break ? 1 : 2.6;
-    const m = this.mult(el), crit = this.rng() < heroStats(this.s).crit;
-    let d = raw * (raw / (raw + dfn * 1.4)) * m * (crit ? 1.8 : 1) * (.92 + this.rng() * .16);
+    let dfn = e.dfn * (e.st.break ? .45 : 1); const trait = e.boss && e.def.trait; if (trait === 'armor') dfn *= e.st.break ? 1 : 2.4;
+    const m = this.mult(el) * (1 + .1 * this.analysis()), crit = this.rng() < heroStats(this.s).crit;
+    let d = raw * (raw / (raw + dfn * 1.4)) * m * (crit ? (cleared(this.s, 'volcano') ? 2.2 : 1.8) : 1) * (.92 + this.rng() * .16);
     if (e.barrier > 0) {
-      const br = d * (m > 1.5 ? 4 : .5); e.barrier -= br; d *= .12;
+      const br = d * (this.mult(el) > 1.5 ? 4 : .6); e.barrier -= br; d *= .12;
       if (e.barrier <= 0) { e.barrier = 0; e.st.stun = { t: 3 }; this.emit({ t: 'break' }); }
     }
     d = Math.max(1, Math.round(d)); e.hp -= d;
-    this.emit({ t: 'dmg', v: d, el, crit, weak: m > 1.5, resist: m < 1, auto: o.auto });
+    this.emit({ t: 'dmg', v: d, el, crit, weak: this.mult(el) > 1.5, resist: this.mult(el) < 1, auto: o.auto });
     if (e.hp <= 0) this.win();
     return d;
   }
   status(type, chance, dur) {
     const e = this.enemy; if (!e || e.hp <= 0 || this.rng() > chance) return;
-    if (type === 'stun') { const d = e.boss ? dur * .8 : dur; e.st.stun = { t: d }; if (e.charge > 0) { e.charge = 0; e.chargeCd = 9; this.emit({ t: 'interrupt' }); } return; }
+    if (type === 'stun') { const d = e.boss ? dur * .8 : dur; e.st.stun = { t: d }; if (e.charge > 0) { e.charge = 0; e.chargeCd = 10; this.emit({ t: 'interrupt' }); } return; }
     e.st[type] = { t: dur, atk: this.effAtk() };
   }
   canUse(i) { const id = this.s.slots[i]; return !!(id && i < slotCount(this.s) && !(this.cds[id] > 0) && this.enemy && this.enemy.hp > 0 && this.hero.hp > 0); }
   use(i) {
     if (!this.canUse(i)) return false;
     const s = this.s, id = s.slots[i], sk = SKILL[id], pw = skillPower(s, id), h = this.hero, st = heroStats(s), target = this.enemy;
-    this.cds[id] = sk.cd; s.skills[id].pro += 1;
+    this.cds[id] = cooldown(s, id); s.skills[id].pro += cleared(s, 'grave') ? 1.5 : 1;
     this.emit({ t: 'skill', id });
     const sup = 1 + (pw - 1) * .35; /* 回復・防御の伸びは控えめ */
     if (sk.heal) { const v = Math.round(st.hp * Math.min(.9, sk.heal * sup)); h.hp = Math.min(st.hp, h.hp + v); this.emit({ t: 'heal', v }); }
@@ -180,36 +247,50 @@ class Game {
   }
   hurt(v, big) {
     const h = this.hero, st = heroStats(this.s), e = this.enemy;
-    let d = Math.max(1, Math.round(v * (v / (v + st.def * 1.5)) * (.9 + this.rng() * .2))), absorbed = 0;
+    let d = Math.max(1, Math.round(v * (v / (v + st.def * 1.5)) * (.9 + this.rng() * .2) * (1 - .07 * this.analysis()))), absorbed = 0;
     if (h.shield > 0) { absorbed = Math.min(h.shield, d); h.shield -= absorbed; d -= absorbed; if (big) { absorbed += Math.round(d * .5); d = Math.round(d * .5); } }
     h.hp -= d; this.emit({ t: 'hurt', v: d, absorbed, big });
     if (absorbed && h.reflect && e) { const r = Math.round(absorbed * h.reflect); e.hp -= r; this.emit({ t: 'dmg', v: r, el: 'ice' }); if (e.hp <= 0) this.win(); }
     if (h.hp <= 0) this.lose();
   }
   lose() {
-    this.hero.hp = 0; this.s.deaths++;
-    this.emit({ t: 'lose', boss: this.bossMode, hint: this.enemy && this.enemy.def.hint });
+    const e = this.enemy, s = this.s; this.hero.hp = 0; s.deaths++;
+    let stacks = 0;
+    if (e && (e.boss || e.elite)) { const k = this.key(e); stacks = s.analysis[k] = Math.min(6, (s.analysis[k] || 0) + 1); }
+    if (e && e.elite) s.progress[s.area] = Math.max(0, this.need() - 4);
+    this.emit({ t: 'lose', boss: this.bossMode, elite: !!(e && e.elite), stacks, hint: e && e.def.hint });
     this.bossMode = false; this.enemy = null; this.wait = 2.5;
   }
   win() {
     const e = this.enemy, s = this.s, r = this.rng; if (!e || e.done) return; e.done = true; e.hp = 0;
-    const ai = isEndless(s) ? Math.floor(r() * D.AREAS.length) : s.area, mats = e.boss ? 8 + Math.floor(r() * 5) : e.def.rare ? 10 : r() < .45 ? 1 : 0;
+    const end = isEndless(s), ai = end ? Math.floor(r() * D.AREAS.length) : s.area;
+    let mats = e.boss ? 14 + Math.floor(r() * 6) : e.elite ? 7 * (cleared(s, 'forest') ? 2 : 1) : e.def.rare ? 10 : r() < .6 ? 1 : 0;
+    const exp = Math.max(1, Math.round(e.exp * expMod(s.lv, e.lv)));
     s.gold += e.gold; s.mats[ai] += mats; s.totalKills++; s.kills[e.def.id] = (s.kills[e.def.id] || 0) + 1;
-    this.emit({ t: 'win', exp: e.exp, gold: e.gold, mats, area: ai, boss: e.boss, rare: !!e.def.rare });
-    gainExp(s, e.exp, (x) => { this.emit(x); if (x.t === 'level') this.hero.hp = heroStats(s).hp; });
-    /* 魔核が敵の力を喰らう（スキル習得）。同じ敵を25体倒すと確定 */
-    const id = e.def.skill;
-    if (e.boss || e.def.rare) learn(s, id, (x) => this.emit(x));
-    else { s.pity[e.def.id] = (s.pity[e.def.id] || 0) + 1; const first = !s.skills[id];
-      if (r() < (first ? .1 : .035) || (first && s.pity[e.def.id] >= 25)) { s.pity[e.def.id] = 0; learn(s, id, (x) => this.emit(x)); } }
+    if (e.boss || e.elite) delete s.analysis[this.key(e)];
+    this.emit({ t: 'win', exp, gold: e.gold, mats, area: ai, boss: e.boss, elite: e.elite, rare: !!e.def.rare });
+    gainExp(s, exp, (x) => { this.emit(x); if (x.t === 'level') this.hero.hp = heroStats(s).hp; });
+    /* 魔核が敵の力を喰らう。序盤ほど手に入りやすく、一定数で必ず習得 */
+    const id = e.def.skill, say = (x) => this.emit(x);
+    if (e.boss || e.def.rare || e.elite) learn(s, id, say);
+    else {
+      s.pity[e.def.id] = (s.pity[e.def.id] || 0) + 1; const first = !s.skills[id], early = !end && s.area < 3;
+      const chance = first ? (early ? .35 : .14) : .035, limit = early ? 5 : 12;
+      if (r() < chance || (first && s.pity[e.def.id] >= limit) || (first && s.totalKills <= 2)) { s.pity[e.def.id] = 0; learn(s, id, say); }
+    }
     if (e.boss) {
       s.bossWins++; this.bossMode = false;
-      if (isEndless(s)) { s.endless++; s.endlessKills = 0; this.emit({ t: 'floor', n: s.endless + 1 }); }
+      if (end) { s.endless++; s.endlessKills = 0; this.emit({ t: 'floor', n: s.endless + 1 }); }
       else if (!s.beaten[s.area]) { s.beaten[s.area] = true; s.unlocked = Math.max(s.unlocked, s.area + 1); this.emit({ t: 'clear', area: s.area }); }
       else s.progress[s.area] = 0;
-    } else if (isEndless(s)) s.endlessKills++;
-    else { s.progress[s.area]++; if (s.progress[s.area] === BOSS_NEED) this.emit({ t: 'bossready' }); }
-    this.wait = e.boss ? 2.4 : .75;
+    } else if (e.elite) {
+      s.eliteWins++; s.region[s.area]++; s.progress[s.area] = 0; this.emit({ t: 'region', n: s.region[s.area] + 1 });
+    } else if (end) s.endlessKills++;
+    else if (s.progress[s.area] < this.need()) {
+      s.progress[s.area]++;
+      if (s.progress[s.area] === this.need()) { if (this.bossReady()) this.emit({ t: 'bossready' }); else if (!s.beaten[s.area]) this.emit({ t: 'eliteready' }); }
+    }
+    this.wait = e.boss ? 2.4 : e.elite ? 1.4 : .55;
   }
 
   tick(dt) {
@@ -220,7 +301,7 @@ class Game {
     if (!this.enemy || this.enemy.done) {
       this.wait -= dt;
       if (this.wait <= 0) { if (h.hp <= 0) this.reset(); this.enemy = null; this.spawn(); }
-      else if (h.hp > 0) h.hp = Math.min(heroStats(s).hp, h.hp + heroStats(s).hp * .22 * dt);
+      else if (h.hp > 0) h.hp = Math.min(heroStats(s).hp, h.hp + heroStats(s).hp * .3 * dt);
       return;
     }
     const e = this.enemy, trait = e.boss && e.def.trait; e.age += dt;
@@ -232,13 +313,13 @@ class Game {
     }
     h.timer -= dt; if (h.timer <= 0) { h.timer = heroStats(s).spd; this.emit({ t: 'swing' }); this.hit(this.effAtk(), 'none', { auto: true }); if (e.done) return; }
     if (s.autoSkill) { this.autoUse(); if (this.enemy !== e || e.done) return; }
-    if ((trait === 'regen' || trait === 'multi' || trait === 'god') && !e.st.burn && !e.st.poison) e.hp = Math.min(e.max, e.hp + e.max * (trait === 'regen' ? .012 : .007) * dt);
-    if ((trait === 'enrage' || trait === 'god') && !e.enraged && e.hp < e.max / 2) { e.enraged = true; e.atk = Math.round(e.atk * 1.3); this.emit({ t: 'enrage' }); }
-    if (trait === 'barrier' && !e.barrier && (e.barrierCd -= dt) <= 0) { e.barrier = e.max * .3; e.barrierCd = 16; this.emit({ t: 'barrier' }); }
+    if ((trait === 'regen' || trait === 'multi' || trait === 'god') && !e.st.burn && !e.st.poison) e.hp = Math.min(e.max, e.hp + e.max * (trait === 'regen' ? .01 : .005) * dt);
+    if ((trait === 'enrage' || trait === 'god') && !e.enraged && e.hp < e.max / 2) { e.enraged = true; e.atk = Math.round(e.atk * 1.25); this.emit({ t: 'enrage' }); }
+    if (trait === 'barrier' && !e.barrier && (e.barrierCd -= dt) <= 0) { e.barrier = e.max * .22; e.barrierCd = 18; this.emit({ t: 'barrier' }); }
     if (e.st.stun) return;
     if (e.boss) {
-      if (e.charge > 0) { e.charge -= dt; if (e.charge <= 0) { e.charge = 0; e.chargeCd = e.enraged ? 7 : 10; this.hurt(e.atk * (trait === 'breath' || trait === 'god' ? 5 : 4) * (e.st.weak ? .65 : 1), true); } return; }
-      if ((e.chargeCd -= dt) <= 0) { e.charge = 3; this.emit({ t: 'charge' }); return; }
+      if (e.charge > 0) { e.charge -= dt; if (e.charge <= 0) { e.charge = 0; e.chargeCd = e.enraged ? 8 : 11; const power = (e.ai === 0 ? 2.4 : Math.min(4.6, 2.8 + e.ai * .16)) + (trait === 'breath' || trait === 'god' ? .6 : 0); this.hurt(e.atk * power * (e.st.weak ? .65 : 1), true); } return; }
+      if ((e.chargeCd -= dt) <= 0) { e.charge = e.chargeT; this.emit({ t: 'charge' }); return; }
     }
     if ((e.timer -= dt) <= 0) {
       e.timer = e.def.spd * (e.enraged ? .8 : 1);
@@ -257,15 +338,18 @@ function offline(s, now) {
   s.lastSeen = now; s.maxSeen = Math.max(s.maxSeen, now);
   if (!(sec >= 60)) return null;
   const endless = isEndless(s), ai = endless ? D.AREAS.length - 1 : s.area, a = D.AREAS[ai];
-  const lv = endless ? endlessLv(s) : a.lv + 2, st = enemyStats({ hp: 1, atk: 1 }, lv, false), h = heroStats(s);
+  const lv = endless ? endlessLv(s) : a.lv + 2, st = enemyStats({ hp: 1, atk: 1 }, lv, 'normal', ai), h = heroStats(s);
   const dps = h.atk * (h.atk / (h.atk + st.def * 1.4)) / h.spd;
   const incoming = st.atk * (st.atk / (st.atk + h.def * 1.5)) / 2.2;
   const ttk = st.hp / dps;
   const safety = Math.min(1, h.hp / Math.max(1, incoming * ttk * 1.2));
-  const kills = Math.floor((sec / (ttk + .9)) * OFFLINE_RATE * safety);
-  const res = { sec, capped: sec >= OFFLINE_CAP, kills, exp: Math.floor(kills * st.exp), gold: Math.floor(kills * st.gold), mats: Math.floor(kills * .2), area: endless ? -1 : ai, up: 0 };
+  const rate = cleared(s, 'abyss') ? .65 : OFFLINE_RATE;
+  const kills = Math.floor((sec / (ttk + 4)) * rate * safety);
+  const res = { sec, capped: sec >= OFFLINE_CAP, kills, exp: 0, gold: Math.floor(kills * st.gold), mats: Math.floor(kills * .25), area: endless ? -1 : ai, up: 0 };
   s.gold += res.gold;
-  if (endless) s.mats = s.mats.map((m) => m + Math.floor(res.mats / s.mats.length)); else s.mats[ai] += res.mats; res.up = gainExp(s, res.exp);
+  if (endless) s.mats = s.mats.map((m) => m + Math.floor(res.mats / s.mats.length)); else s.mats[ai] += res.mats;
+  /* 強くなるほど経験値が減るよう、小分けにして加える */
+  for (let i = 0; i < 40; i++) { const x = Math.floor((kills / 40) * st.exp * expMod(s.lv, lv) * (s.lv >= lv + 10 ? .04 : 1)); res.exp += x; res.up += gainExp(s, x); }
   return res;
 }
 
@@ -284,7 +368,7 @@ function importSave(text, now) {
   return s;
 }
 
-const C = { Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, BOSS_NEED, OFFLINE_CAP };
+const C = { Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
 root.CORE = C;
 if (typeof module !== 'undefined') module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

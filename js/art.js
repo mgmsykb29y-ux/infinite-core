@@ -118,7 +118,8 @@ function drawBody(c, def) {
   const dark = ['goblin', 'skeleton', 'shroom'].includes(kind) ? body : q;
   const solid = ['goblin', 'orc', 'skeleton', 'zombie', 'imp', 'serpent', 'spider', 'lizard', 'wolf', 'hydra', 'wyvern', 'kraken', 'crab', 'plant'].includes(kind) ? body : q;
   const a = SHAPES[kind](c, kind === 'goblin' || kind === 'skeleton' ? dark : solid, rim, has);
-  const w = ['club', 'axe', 'sword', 'spear', 'staff', 'bow', 'fork'].find(has);
+  a.kind = kind; if (window.ARTX) window.ARTX(c, a, has, rim);
+  const w = !['bot', 'sword'].includes(kind) || has('sword') && kind !== 'sword' ? ['club', 'axe', 'sword', 'spear', 'staff', 'bow', 'fork'].find(has) : null;
   if (w) weapon(c, w, a.hand[0], a.hand[1], rim);
   if (has('crown')) crown(c, a.head[0], a.head[1] + 4, 34);
   if (has('horns') && !['angel'].includes(kind)) horns(c, a.head[0], a.head[1] + 22, .75, rim);
@@ -176,5 +177,5 @@ function coreIcon(c, S) {
   glowDot(c, 128, 128, 120, '#2ff0ff', .7); c.strokeStyle = '#8ff8ff'; c.lineWidth = 5; c.save(); c.translate(128, 128); for (const a of [.5, -.5]) { c.save(); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 108, 38, 0, 0, TAU); c.stroke(); c.restore(); } c.restore();
   const V = [128, 40, 182, 96, 166, 174, 128, 216, 90, 174, 74, 96]; poly(c, V); const q = c.createLinearGradient(70, 40, 190, 220); q.addColorStop(0, '#dffcff'); q.addColorStop(.5, '#1787b8'); q.addColorStop(1, '#2a0f5e'); c.fillStyle = q; c.fill(); c.stroke(); c.lineWidth = 2; for (let i = 0; i < 12; i += 2) line(c, [128, 122, (128 + V[i]) / 2, (122 + V[i + 1]) / 2, V[i], V[i + 1]], '#8ff8ff', 2); eye(c, 128, 124, 13, 26, '#ff5ad0'); c.restore();
 }
-window.ART = { sprite, hero, glowDot, coreIcon, drawBody, SHAPES };
+window.ART = { sprite, hero, glowDot, coreIcon, drawBody, SHAPES, h: { path, poly, paint, shape, pg, oval, eye, glowDot, line, tube, mix, both, batWing, featherWing, crown, horns } };
 })();

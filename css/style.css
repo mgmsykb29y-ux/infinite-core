@@ -23,7 +23,7 @@ button.danger{border-color:#c0364a;color:#ff9aa8}
 #shfill{background:#5fd8ff88;top:auto;height:6px}
 .hp span{position:relative;display:block;text-align:center;font-size:12px;line-height:18px;text-shadow:0 1px 3px #000,0 0 3px #000}
 #goalbox{display:block;text-align:left;padding:4px 10px;border-color:#4a3560;flex:none}
-#goalbox span{font-size:11px;color:var(--sub);margin-right:8px}
+#areaname{font-size:11px;color:var(--sub);margin-right:8px}
 #goalbox b{font-size:13px;color:var(--gold)}
 #goalbox small{display:block;font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:5px}
@@ -42,7 +42,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:5px}
 .skill i{position:absolute;left:0;right:0;bottom:0;background:#000c;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px;overflow:hidden;pointer-events:none}
 .skill.ready{background:#221a33}
 .skill.locked,.skill.empty{border-style:dashed;opacity:.6}
-#tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:5px 0 6px;flex:none}
+#tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:5px 0 6px;flex:none}
 #tabs button{font-size:12.5px;padding:10px 0;position:relative}
 #tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold);background:#2a1c38}
 #tabs .dot::after{content:"";position:absolute;right:5px;top:4px;width:8px;height:8px;border-radius:50%;background:#ff4d6a}
@@ -88,3 +88,40 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 #toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000e;border:1px solid var(--gold);border-radius:99px;padding:7px 16px;font-size:12.5px;max-width:92vw;width:max-content;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.card,.get strong,#bossbtn.glow{animation:none}}
+
+/* ---- 色分け：タブ ---- */
+#tabs [data-t=battle]{--t:#ff6b6b}#tabs [data-t=skill]{--t:#c58bff}#tabs [data-t=grow]{--t:#6fe08a}#tabs [data-t=gear]{--t:#ffa24a}#tabs [data-t=world]{--t:#5fb4ff}#tabs [data-t=book]{--t:#4fe0d0}#tabs [data-t=sys]{--t:#b8bccb}
+#tabs button{color:var(--t);border-color:color-mix(in srgb,var(--t) 40%,#171020);border-top:3px solid var(--t);font-size:12px}
+#tabs button[aria-selected=true]{color:#fff;border-color:var(--t);background:color-mix(in srgb,var(--t) 38%,#171020);box-shadow:0 0 10px color-mix(in srgb,var(--t) 60%,transparent)}
+body{--tab:#ff6b6b}body[data-tab=skill]{--tab:#c58bff}body[data-tab=grow]{--tab:#6fe08a}body[data-tab=gear]{--tab:#ffa24a}body[data-tab=world]{--tab:#5fb4ff}body[data-tab=book]{--tab:#4fe0d0}body[data-tab=sys]{--tab:#b8bccb}
+#panel h2{color:var(--tab);border-left:4px solid var(--tab);padding:3px 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--tab) 20%,transparent),transparent)}
+/* ---- 色分け：スキルの種類 ---- */
+.t-atk{--k:#ff5d5d}.t-def{--k:#4aa8ff}.t-heal{--k:#4fe08a}.t-sup{--k:#ffcc3d}.t-sp{--k:#c07bff}.t-all{--k:#e8e0f5}
+.c-atk{color:#ff7d7d}.c-def{color:#6fbcff}.c-heal{color:#6fe8a0}.c-sup{color:#ffd45a}.c-sp{color:#d09bff}
+.skill:not(.locked):not(.empty){border:2px solid var(--k);background:linear-gradient(color-mix(in srgb,var(--k) 14%,#15101f),color-mix(in srgb,var(--k) 42%,#15101f));box-shadow:none}
+.skill small{color:#fff}.skill small em{font-style:normal;background:#000a;border:1px solid var(--e);color:var(--e);border-radius:4px;padding:0 4px;margin-right:4px}
+.skill:not(.ready):not(.locked):not(.empty){filter:saturate(.55)}
+.type{display:inline-block;font-size:10px;border-radius:4px;padding:0 6px;background:var(--k,#888);color:#0b0812;font-weight:700;white-space:nowrap}
+.skillcard{border-color:color-mix(in srgb,var(--k) 55%,#15101f);border-left:5px solid var(--k);background:linear-gradient(100deg,color-mix(in srgb,var(--k) 16%,#15101f),#15101f 60%)}
+.skillcard h4{font-size:15px;margin-top:3px}
+.equip .filled{border:2px solid var(--k);background:color-mix(in srgb,var(--k) 28%,#15101f)}
+.chips{display:flex;gap:4px;margin-bottom:6px}.chip{flex:1;font-size:12px;padding:6px 0;border-color:var(--k);color:var(--k)}.chip[aria-pressed=true]{background:var(--k);color:#0b0812;border-color:var(--k);font-weight:700}
+/* ---- 色分け：能力・装備・章 ---- */
+.alloc{border-left:4px solid var(--s);padding:3px 0 3px 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--s) 16%,transparent),transparent 60%)}.alloc b{color:var(--s)}
+.s-str{--s:#ff6b6b}.s-vit{--s:#5fe08a}.s-grd{--s:#5fb4ff}
+.item.gear{border:1px solid var(--k);border-left:5px solid var(--k);background:linear-gradient(160deg,color-mix(in srgb,var(--k) 20%,#15101f),#15101f 65%)}.g-weapon{--k:#ff6b5d}.g-armor{--k:#4aa8ff}.g-charm{--k:#d07bff}
+.cost{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}.cost .ok{color:#7dffa0}.cost .ng{color:#ff8a8a}
+.mile{height:6px;margin:5px 0}.mile i{background:var(--k,var(--tab))}
+.chapter{font-size:12.5px;margin:12px 0 5px;color:var(--ch);border-bottom:1px solid var(--ch)}
+.ch0{--ch:#8fe07a}.ch1{--ch:#ff9a5a}.ch2{--ch:#ff6bb0}.ch3{--ch:#8fd0ff}
+.item.area{border-left:5px solid var(--ch)}.item.area.here{border-color:var(--gold);border-left-color:var(--ch)}
+.item.quest{--k:#ffd45a;border-left:4px solid var(--k)}.item.quest.ready{border-color:var(--gold);box-shadow:0 0 12px #f0c46a66}
+.gain{color:#8ff0ff!important}.unlock{list-style:none;font-size:13px;color:#8ff0ff;text-align:left;border:1px dashed #3a8090;border-radius:8px;padding:8px 10px}
+#pips{display:flex;gap:4px;margin:3px 0 1px}#pips[hidden]{display:none}#pips span{flex:1;height:6px;background:#000;border:1px solid var(--line);border-radius:99px;overflow:hidden}#pips i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a3a,#ffe27a)}
+/* ---- 案内 ---- */
+.tip{position:fixed;left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 20px));z-index:8;background:#101c30f5;border:2px solid #6fe8ff;border-radius:12px;padding:9px 12px;box-shadow:0 4px 24px #000c,0 0 18px #3ad0ff55}
+.tip[hidden]{display:none}.tip.top{top:calc(8px + env(safe-area-inset-top))}.tip.bottom{bottom:calc(62px + env(safe-area-inset-bottom))}
+.tip h3{font-size:13px;color:#6fe8ff}.tip p{font-size:13px;margin:3px 0 7px}.tiprow{display:flex;gap:8px;justify-content:space-between}.tiprow button{font-size:12px;padding:6px 12px}.tiprow .quiet{border-color:transparent;background:none;color:var(--sub)}
+.coach{outline:3px solid #6fe8ff!important;outline-offset:2px;animation:coach .7s ease-in-out infinite alternate!important}
+@keyframes coach{from{box-shadow:0 0 4px #6fe8ff}to{box-shadow:0 0 22px #6fe8ff,0 0 8px #fff}}
+@media (prefers-reduced-motion:reduce){.coach{animation:none!important}}
