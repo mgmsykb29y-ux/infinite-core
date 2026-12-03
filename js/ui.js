@@ -111,7 +111,7 @@ function drain() {
   const evs = game.events.splice(0);
   let winEnemy = game.enemy;
   for (const e of evs) {
-    F.event(e);
+    F.event(e); window.UIX.event(e);
     if (e.t === 'spawn') winEnemy = game.enemy;
     if (e.t === 'win' && winEnemy) { F.kill(winEnemy, e.boss || e.elite, e.rare); if (e.boss || e.elite) toast(`+${fmt(e.exp)}経験値　+${fmt(e.gold)}魔晶　素材+${e.mats}`); dirty = true; }
     if (e.t === 'level' && performance.now() - lastLevelFx > 700) { lastLevelFx = performance.now(); F.levelUp(e.lv); dirty = true; }
@@ -155,7 +155,7 @@ function story() {
 
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
-let worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
+let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
 function chapterChips(maxArea) {
   const a = D.AREAS[state.area < D.MAIN ? state.area : Math.min(state.unlocked, D.MAIN - 1)], top = D.AREAS[Math.min(maxArea, D.MAIN - 1)].ch;
   if (chapterView === null || chapterView > top) chapterView = a.ch;
@@ -254,7 +254,7 @@ function bindRush() {
 }
 function updateStage() {
   const s = state, h = game.hero, e = game.enemy;
-  updateRush();
+  updateRush(); window.UIX.stage();
   const bb = $('#burstbtn'); bb.hidden = !C.has(s, 'burst');
   const full = s.burst >= 100, on = h.burstT > 0;
   bb.style.setProperty('--p', (on ? (h.burstT / (game.burstMax || 8)) * 100 : s.burst) + '%'); bb.classList.toggle('ready', full && !on); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? Math.ceil(h.burstT) + '秒' : full ? '押せ！' : Math.floor(s.burst) + '%';
@@ -380,6 +380,7 @@ function pGrow(p) {
   }
   const row = el('div', 'row'), a = btn('おまかせで割り振る', () => C.spreadStats(state), 'primary', !state.pts), b = btn('自動割り振り ' + (state.autoStat ? 'ON' : 'OFF'), () => { state.autoStat = !state.autoStat; if (state.autoStat) C.spreadStats(state); });
   a.dataset.k = 'spread'; b.dataset.k = 'autostat'; b.setAttribute('aria-pressed', state.autoStat); row.append(a, b); p.append(row);
+  window.UIX.lineage(p);
   pAwaken(p);
   p.append(el('h2', '', '属性の熟練 <small>使うほど、その属性が強くなる</small>'));
   const learned = Object.keys(D.ELEMENTS).filter((k) => k !== 'none' && state.elem[k]);
@@ -431,6 +432,8 @@ function pWorld(p) {
   p.append(c);
 }
 function pBook(p) {
+  if (C.has(state, 'dex')) segment(p, [['foe', '魔物'], ['dex', 'スキル']], bookView, (v) => (bookView = v)); else bookView = 'foe';
+  if (bookView === 'dex') return window.UIX.dex(p);
   const all = [...D.AREAS.flatMap((a) => [...a.enemies, a.boss]), D.RARE], seen = all.filter((e) => state.kills[e.id]).length;
   p.append(el('h2', '', `魔物図鑑 <small>${seen}/${all.length}種</small>`), el('p', 'sub', `総討伐 ${fmt(state.totalKills)}　ボス撃破 ${fmt(state.bossWins)}。同じ魔物を倒し続けると、その力は必ず習得できます（序盤は5体、以降は12体）。`));
   const top = D.AREAS[Math.min(state.unlocked, D.MAIN - 1)].ch, hid = Object.keys(state.found).length > 0;
@@ -492,6 +495,8 @@ function welcome() {
   modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? '（上限の${r.capHours}時間）' : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
 }
 
+window.UIK = { el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
+
 /* ---- 起動とループ ---- */
 function boot() {
   const fresh = !store.get(KEY) && !store.get(AUTO);
@@ -500,7 +505,7 @@ function boot() {
   A.coreIcon($('#logo').getContext('2d'), 96);
   const press = (sel, fn) => { $(sel).onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); fn(); drain(); updateStage(); }; $(sel).onclick = (ev) => { if (ev.detail === 0) { fn(); drain(); } }; };
   press('#burstbtn', () => { if (!game.unleash()) toast(state.burst >= 100 ? '敵がいる時に解放できます' : '戦うとゲージが溜まります'); });
-  press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush();
+  press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush(); window.UIX.bind();
   $('#newchip').onclick = () => { F.unlock(); F.SFX.tap(); const n = T.pending(state, game); if (n) T.begin(n.id, state, game); };
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { F.unlock(); F.SFX.tap(); setTab(b.dataset.t); const n = T.pending(state, game); if (n && n.tab === b.dataset.t) T.begin(n.id, state, game); }));
   $('#bossbtn').onclick = () => { F.unlock(); if (game.bossMode) game.retreat(); else if (game.challenge()) { F.reset(); F.SFX.warn(); F.say(C.isEndless(state) ? '階層の主、出現' : D.AREAS[state.area].boss.n, '#ff6a7a', 1.6, 46); } drain(); };
@@ -530,7 +535,7 @@ function boot() {
     const paused = !$('#modal').hidden || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }

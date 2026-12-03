@@ -15,6 +15,8 @@ const o = {};
 for (const k of ['tick', 'win', 'lose', 'setArea', 'retreat', 'challenge', 'startTrial']) o[k] = P[k];
 const alive = (g) => !!(g.enemy && !g.enemy.done && g.enemy.hp > 0 && g.hero.hp > 0);
 const big = (e) => e.boss || e.elite;
+P.rushMax = function () { return RUSH.max; };
+P.rushGap = function () { return RUSH.gap; };
 P.coreDelay = function (boss) { return boss ? 20 + this.rng() * 8 : 30 + this.rng() * 10; };
 P.resetRush = function () { this.core = null; this.rush = null; this.coreT = null; };
 function calm(e) { e.charge = 0; e.chargeCd = Math.max(e.chargeCd, 7); }
@@ -29,7 +31,7 @@ P.breakCore = function (auto = false) {
 P.slash = function (auto = false) {
   const r = this.rush; if (!r || r.phase !== 'slash' || !alive(this)) return false;
   if (!auto) r.auto = false; /* 一度でも自分で斬れば、締めも自分の手に戻る */
-  if (r.since < RUSH.gap || r.n >= RUSH.max) return false;
+  if (r.since < this.rushGap() || r.n >= this.rushMax()) return false;
   r.since = 0; r.n++; const e = this.enemy;
   this.emit({ t: 'slash', n: r.n, auto });
   this.hit(this.effAtk() * RUSH.slash[big(e) ? 1 : 0], 'none', { auto: true });

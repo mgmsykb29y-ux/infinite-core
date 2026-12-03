@@ -1,4 +1,4 @@
-const C = require('../js/stage4.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage5.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -17,7 +17,7 @@ A.equal(C.offline(o, 1000), null); const g0 = o.gold; C.offline(o, 62000); A.equ
 const ids = [...D.AREAS.flatMap((a) => [...a.enemies, a.boss]), D.RARE];
 A.equal(D.AREAS.length, 70); A.equal(D.BASE, 48); A.equal(D.MAIN, 64); A.equal(new Set(ids.map((e) => e.id)).size, ids.length); A.equal(new Set(ids.map((e) => e.art.join())).size, ids.length);
 ids.forEach((e) => A.ok(C.SKILL[e.skill], e.skill)); A.equal(new Set(D.SKILLS.map((k) => k.id)).size, D.SKILLS.length);
-const reachable = new Set([...ids.map((e) => e.skill), 'ember', 'mend', 'coreburst', 'instinct', 'aw1', 'aw2', 'aw3', 'aw4', 'aw5', 'aw6']);
+const reachable = new Set([...Object.keys(C.SOURCES || {}), ...ids.map((e) => e.skill), 'ember', 'mend', 'coreburst', 'instinct', 'aw1', 'aw2', 'aw3', 'aw4', 'aw5', 'aw6']);
 console.log('入手経路のないスキル:', D.SKILLS.filter((k) => !reachable.has(k.id)).map((k) => k.n).join('、') || 'なし');
 console.log('OK 敵', ids.length, 'スキル', D.SKILLS.length);
 
@@ -79,4 +79,20 @@ console.log('第3段階OK');
   g.core = { t: 3, max: 6, x: 0, y: 0 }; g.setArea(3); A.ok(!g.core);
   g.s.cores = 7; g.s.finishes = 2; g.s.settings.mini = false; const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual([back.cores, back.finishes, back.settings.mini], [7, 2, false]);
   console.log('追撃OK');
+}
+
+/* ---- 中盤の新要素①：構え・系譜・図鑑 ---- */
+{
+  let seed = 9; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const make = (n) => { const s = C.newState(0); s.lv = 200; s.unlocked = n; for (let i = 0; i < n; i++) s.beaten[i] = true; s.gold = 1e12; const g = new C.Game(s, rng); g.setArea(n); g.tick(1); g.tick(1); return g; };
+  let g = make(11); A.ok(!C.setStance(g.s, 'mou') && !C.chooseLine(g.s, 'ryu') && !C.has(g.s, 'dex'), '解放前は使えない');
+  g = make(30); const base = g.effAtk(), hp = C.heroStats(g.s).hp;
+  A.ok(C.setStance(g.s, 'mou')); A.ok(g.effAtk() > base * 1.29); C.setStance(g.s, 'auto'); A.ok(g.effAtk() > base * 1.1 && g.effAtk() < base * 1.29, 'おまかせは控えめ');
+  C.setStance(g.s, 'jin'); A.equal(g.rushMax(), C.RUSH.max + 12); C.setStance(g.s, 'none'); A.equal(g.effAtk(), base);
+  A.ok(C.chooseLine(g.s, 'ryu')); A.ok(C.heroStats(g.s).hp > hp * 1.19); A.ok(g.s.skills.ln_ryu1 && g.s.skills.ln_ryu2 && !g.s.skills.ln_ryu3);
+  g.s.unlocked = 42; for (let i = 0; i < 50; i++) g.tick(.1); A.ok(g.s.skills.ln_ryu3, '段階が上がるとスキルを得る');
+  const gold = g.s.gold; A.ok(C.chooseLine(g.s, 'ten') && g.s.gold < gold && g.s.skills.ln_ryu3 && g.s.skills.ln_ten3);
+  const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual([back.line, back.stance, back.lineStage], ['ten', 'none', 3]); A.ok(back.skills.ln_ten3);
+  const d = C.dex(g.s); A.ok(d.length === D.SKILLS.length && d.every((x) => x.src), '全スキルに入手先がある');
+  console.log('中盤①OK', 'スキル', D.SKILLS.length);
 }
