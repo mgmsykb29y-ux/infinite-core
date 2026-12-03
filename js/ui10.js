@@ -27,7 +27,17 @@ function play(scene, { done, ending } = {}) {
   const queue = C.storyLines(state, scene.lines).slice();
   run = { done, queue, mood: ending ? 'ending' : 'story' };
   let phase = 'lines';
-  const add = (l) => { const p = h('p', l[0] ? (l[0] === '魔核' ? 'core' : 'talk') : 'tell', `${l[0] ? `<b>${l[0]}</b>` : ''}${l[1]}`); log.append(p); log.scrollTop = log.scrollHeight; };
+  let typing = null;
+  const finish = () => { if (!typing) return false; clearInterval(typing.timer); typing.span.textContent = typing.text; typing = null; log.scrollTop = log.scrollHeight; return true; };
+  /* 本文は1文字ずつ。途中で押すとその行を最後まで出す */
+  const add = (l, slow) => {
+    finish();
+    const p = h('p', l[0] ? (l[0] === '魔核' ? 'core' : 'talk') : 'tell', l[0] ? `<b>${l[0]}</b>` : ''), span = h('span'); p.append(span); log.append(p);
+    if (!slow || l[1].includes('<') || state.settings.typing === false) { span.innerHTML = l[1]; log.scrollTop = log.scrollHeight; return; }
+    if (l[0] === '魔核') F.SFX.pulse(); else if (/鈴/.test(l[1]) && /鳴|音/.test(l[1])) F.SFX.bell(); else F.SFX.page();
+    const t = { span, text: l[1], i: 0 }; typing = t;
+    t.timer = setInterval(() => { if (typing !== t || !span.isConnected) return clearInterval(t.timer); span.textContent = t.text.slice(0, (t.i += 1)); log.scrollTop = log.scrollHeight; if (t.i >= t.text.length) finish(); }, 28);
+  };
   const button = (label, fn, key, cls = '') => { const x = h('button', cls, label); x.dataset.k = key; x.onclick = (ev) => { ev.stopPropagation(); F.unlock(); F.SFX.tap(); fn(); }; foot.append(x); };
   function after() {
     foot.innerHTML = '';
@@ -42,11 +52,11 @@ function play(scene, { done, ending } = {}) {
     if (scene.id === 'c12') return endings(foot, button);
     button('閉じる', close, 'sclose', 'primary');
   }
-  function step() { if (queue.length) { add(queue.shift()); if (!queue.length) after(); } }
-  b.onclick = (ev) => { if (!ev.target.closest('button') && queue.length) { F.unlock(); B.unlock(); step(); } };
-  skip.onclick = (ev) => { ev.stopPropagation(); F.SFX.tap(); if (!queue.length) return; while (queue.length > 1) add(queue.shift()); step(); };
+  function step() { if (queue.length) { add(queue.shift(), true); if (!queue.length) after(); } }
+  b.onclick = (ev) => { if (ev.target.closest('button')) return; F.unlock(); B.unlock(); if (!finish() && queue.length) step(); };
+  skip.onclick = (ev) => { ev.stopPropagation(); F.SFX.tap(); finish(); if (!queue.length) return; while (queue.length > 1) add(queue.shift()); add(queue.shift()); after(); };
   foot.append(h('p', 'stap', 'タップで進む'));
-  step(); if (queue.length) step();
+  add(queue.shift()); if (queue.length) step(); else after();
 }
 function endings(foot, button) {
   const { state } = K(); foot.append(h('p', 'sq', 'あなたは――'));
@@ -54,6 +64,7 @@ function endings(foot, button) {
   button('まだ決めない', close, 'sclose');
 }
 
+X.play = play;
 X.prologue = function () {
   const { state } = K(); if (!state.seenStory.includes('plain')) state.seenStory.push('plain');
   askName(() => play(C.SCENE.p));
@@ -121,7 +132,7 @@ X.event = function (e) {
   if (e.t === 'spawn') {
     const en = game.enemy; if (bubble) bubble.hidden = true;
     if (en && en.nameless) taunt('……おまえは、だれだ。');
-    else if (en && en.boss && !en.bounty && !game.trial && state.area < D.BASE) taunt(C.named(state, C.STORY.TAUNT[state.area]));
+    else if (en && en.boss && !en.bounty && en.lord === undefined && !game.trial && state.area < D.BASE) taunt(C.named(state, C.STORY.TAUNT[state.area]));
   }
   if (e.t === 'clear' && C.STORY.FRAGS[(e.area - 1) / 2]) toast(`記憶の欠片「${C.STORY.FRAGS[(e.area - 1) / 2][0]}」を思い出した`);
   if (e.t === 'mutant') { F.say('変異個体！', '#7dffc0', 1.6, 40); F.SFX.warn(); }

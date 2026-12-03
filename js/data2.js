@@ -55,7 +55,7 @@ const NEW = {
       E('mimic', '宝箱もどき', 'earth', 'lure', ['mimic', '#8a5418', '#ffd24a', .88], { hp: 1.25 }),
       E('rockworm', '岩喰い虫', 'earth', 'burrow', ['worm', '#8a7560', '#e8d2b0', .88], { hp: 1.15 }),
       E('shardling', '水晶の浮遊体', 'light', 'shard', ['crystal', '#8a3ac0', '#f0b0ff', .82]),
-      E('miner', '灯り持ちの坑夫鬼', 'fire', 'ember', ['goblin', '#8c2f2a', '#ff9070', .85, 'helmet', 'pick'])],
+      E('miner', '鉱石背負いの坑夫鬼', 'fire', 'ember', ['goblin', '#8c2f2a', '#ff9070', .85, 'helmet', 'pick'])],
     boss: E('centiworm', '岩殻の大長虫', 'earth', 'burrow', ['worm', '#4a3a66', '#c8a8ff', 1.3, 'crown', 'spikes'], { trait: 'armor', hint: '硬い岩殻を持つ。風・水が弱点。防御を崩す技も有効' }) },
   swamp: { n: '瘴気の湿原', sky: ['#0c140a', '#27331a'], fog: '#c4e84a', mat: '瘴気の雫',
     story: '湿原の底には、天から落ちた何かの骨が眠る。毒はその骨から滲み出ている。',

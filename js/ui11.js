@@ -12,9 +12,12 @@ function steps(s) {
   const list = C.UNLOCKS.map((u) => ({ area: u.area, n: u.n, d: WHAT[u.k] || '', done: C.has(s, u.k) }));
   const add = (area, n, d, done) => list.push({ area, n, d, done: done === undefined ? s.unlocked >= area : done });
   add(1, '核具の装着枠1', '装着枠は10制覇で2、24制覇で3になる'); add(C.MUTANT_AREA + 1, '変異個体', '制覇した土地にまれに現れ、変異核を落とす');
+  add(C.NORMAL_FROM, '敵の固有能力と階級', '10エリア以降の魔物は能力を持つ。敵の名前の下に表示される');
+  add(0, '称号', '成長タブで獲得状況を確認し、1つだけ装着できる');
+  add(48, '回廊の主', '無限回廊の10層ごとに限定の主と記録');
   add(30, '系譜の第2段階', '姿と力がさらに変わる'); add(42, '系譜の第3段階', '最後の姿へ');
   add(48, '第3段階の試練と結末', '上位世界16エリア、試練、権能、そして物語の結末');
-  add(64, '無限回廊の深部へ', 'すべての地を制覇した先');
+  add(64, '根源の先', '上位世界をすべて越える');
   return list.sort((a, b) => a.area - b.area);
 }
 X.road = function (p) {

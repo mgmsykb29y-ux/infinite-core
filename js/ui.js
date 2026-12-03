@@ -392,6 +392,7 @@ function pGrow(p) {
   }
   const row = el('div', 'row'), a = btn('おまかせで割り振る', () => C.spreadStats(state), 'primary', !state.pts), b = btn('自動割り振り ' + (state.autoStat ? 'ON' : 'OFF'), () => { state.autoStat = !state.autoStat; if (state.autoStat) C.spreadStats(state); });
   a.dataset.k = 'spread'; b.dataset.k = 'autostat'; b.setAttribute('aria-pressed', state.autoStat); row.append(a, b); p.append(row);
+  window.UIX.titles(p);
   window.UIX.lineage(p);
   pAwaken(p);
   p.append(el('h2', '', '属性の熟練 <small>使うほど、その属性が強くなる</small>'));
@@ -420,10 +421,12 @@ function pGear(p) {
 }
 function pWorld(p) {
   const ws = [['map', '地図']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.open(state)) ws.push(['trial', '試練'], ['hidden', '秘境']);
+  if (state.unlocked >= D.BASE) ws.push(['corr', '回廊']);
   ws.push(['road', '道しるべ']);
   if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
   if (ws.length > 1) segment(p, ws, worldView, (v) => (worldView = v));
   if (worldView === 'road') return window.UIX.road(p);
+  if (worldView === 'corr') return window.UIX.corridor(p);
   if (worldView === 'bounty') return window.UIX.bounty(p);
   if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
@@ -452,7 +455,7 @@ function pWorld(p) {
     const head = el('div', 'ahead'); head.append(thumb(a.boss, 64, !open));
     head.append(el('div', '', `<b>${open ? a.n : '？？？'}</b><p class="sub">敵Lv ${a.lv}〜　${state.beaten[i] ? '★制覇済み' : open ? `第${state.region[i] + 1}区 ${state.progress[i]}/${a.need[state.region[i]]}` : `「${D.AREAS[i - 1].n}」制覇で解放`}</p><p class="sub">${open ? `ボス：${a.boss.n}　素材：${a.mat}` : ''}</p>${D.UNLOCK[a.id] && !state.beaten[i] ? `<p class="sub gain">制覇特典：${D.UNLOCK[a.id]}</p>` : ''}`));
     c.append(head);
-    if (open) { const t = el('div', 'thumbs'); a.enemies.forEach((e) => t.append(thumb(e, 44, !state.kills[e.id]))); c.append(t); c.append(btn(state.area === i ? '現在地' : 'ここで戦う', () => { game.setArea(i); F.reset(); setTab('battle'); story(); }, 'primary', state.area === i)); }
+    if (open) { c.insertAdjacentHTML('beforeend', window.UIX.bossLine(i)); const t = el('div', 'thumbs'); a.enemies.forEach((e) => t.append(thumb(e, 44, !state.kills[e.id]))); c.append(t); c.append(btn(state.area === i ? '現在地' : 'ここで戦う', () => { game.setArea(i); F.reset(); setTab('battle'); story(); }, 'primary', state.area === i)); }
     p.append(c);
   });
   const open = state.unlocked >= D.BASE;
@@ -486,6 +489,7 @@ function pSys(p) {
   r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
   const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
   p.append(r4, el('p', 'sub', '音量'), vol);
+  window.UIX.autoOps(p);
   p.append(el('h2', '', 'セーブとバックアップ'), el('p', 'sub', saveOk ? '10秒ごとに自動保存、10分ごとに予備セーブも作ります。端末の故障やブラウザのデータ削除に備えて、ときどき書き出してください。' : '⚠ この環境では端末に保存できません。下の書き出しを使ってください。'));
   const box = el('textarea'); box.id = 'backup'; box.rows = 4; box.placeholder = 'ここにバックアップ文字列を貼り付けて「読み込む」'; box.setAttribute('aria-label', 'バックアップ文字列');
   const r1 = el('div', 'row');

@@ -265,3 +265,6 @@ body:not([data-tab=battle]) #taunt{display:none}
 .cond span.ok{color:#6fe8a0}.cond span.ng{color:#ff9a9a}
 article.road{border-left:3px solid #6f67a8}article.road.next{border-color:#ffd45a}
 .seg{flex-wrap:nowrap}.seg button{min-width:0;padding-left:2px;padding-right:2px}
+.boss-info{font-size:11px;text-align:left;color:#f0c0dc}article.title.on{border-color:#ffd45a}article.lord .ahead>div{min-width:0}
+.story-typing{white-space:pre-wrap}
+.seg button{white-space:nowrap;font-size:clamp(11px,3.2vw,15px);letter-spacing:0}

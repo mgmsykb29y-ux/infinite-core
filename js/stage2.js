@@ -124,7 +124,7 @@ function fusedDef(id) {
 /* 隠し融合。階級の上がり方は通常と同じで、効果が特別 */
 const H = (id, a, b, n, el, type, cd, o, d, hint, awk = 0) => ({ id, a, b, n, el, type, cd, o, d, hint, awk });
 const SECRET = [
-  H('h1', 'ember', 'mend', '再誕の灯', 'fire', 'heal', 15, { heal: .5, atkUp: [.5, 9] }, '回復しながら闘志を燃やす', '最初から持っていた二つの力'),
+  H('h1', 'ember', 'mend', '再誕の兆し', 'fire', 'heal', 15, { heal: .5, atkUp: [.5, 9] }, '回復しながら闘志を燃やす', '最初から持っていた二つの力'),
   H('h2', 'slimeguard', 'rush', '乱打する粘壁', 'water', 'def', 11, { shield: .5, pow: 1.3, hits: 3 }, '守りながら殴り返す', '草原の守りと小鬼の手数'),
   H('h3', 'sonic', 'web', '無音の檻', 'wind', 'sp', 11, { pow: 4, st: ['stun', 1, 4] }, '長く確実に動きを止める', '音と糸、どちらも敵を止める'),
   H('h4', 'spore', 'wisp', '腐炎の宴', 'poison', 'atk', 10, { pow: 4, st: ['burn', 1, 14], st2: ['poison', 1, 14] }, '燃焼と猛毒を同時に刻む', '胞子は炎でよく燃える'),

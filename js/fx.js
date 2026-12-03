@@ -33,6 +33,9 @@ function tone(type, f0, f1, dur, vol = .3, at = 0) { if (!ok()) return; const t 
 function noise(f0, f1, dur, vol = .4, at = 0, type = 'lowpass') { if (!ok()) return; const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); master.gain.value = opts.vol; s.buffer = nbuf; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f); f.connect(v); v.connect(master); s.start(t); s.stop(t + dur + .02); }
 const arp = (fs, step = .08, vol = .18, at = 0) => fs.forEach((f, i) => { tone('triangle', f, f, .4, vol, at + i * step); tone('square', f * 2, f * 2, .15, vol * .15, at + i * step); });
 const SFX = {
+  bell: () => { tone('sine', 2093, 2093, 1.1, .12); tone('sine', 3136, 3120, .7, .06, .01); tone('triangle', 4186, 4160, .35, .03, .02); },
+  pulse: () => { tone('sine', 70, 38, .22, .4); tone('sine', 62, 34, .26, .3, .24); },
+  page: () => noise(3200, 900, .16, .1, 0, 'bandpass'),
   tap: () => tone('triangle', 700, 1000, .07, .15),
   swing: () => { noise(5000, 800, .09, .16, 0, 'bandpass'); tone('triangle', 210, 70, .1, .15); },
   crit: () => { noise(7000, 900, .18, .35, 0, 'bandpass'); tone('square', 900, 120, .16, .18); },
@@ -144,6 +147,8 @@ function event(e) {
   if (e.t === 'shield') { SFX.shield(); list.push({ k: 'guard', c: '#7fe8ff', t: 0, d: .7 }); }
   if (e.t === 'charge') { SFX.warn(); say('敵が大技を溜めている！', '#ff4455', 2.6); }
   if (e.t === 'interrupt') { say('大技を阻止！', '#7fffd0', 1.6); quake(20, '#7fffd0'); SFX.boom(); }
+  if (e.t === 'sig') { say(e.text, '#ffb0d0', 1.6, 32); SFX.dark(); }
+  if (e.t === 'lord') { say('回廊の主', '#d0a0ff', 1.8, 44); SFX.warn(); }
   if (e.t === 'barrier') { say('黒い障壁が展開された', '#c9a0ff', 2); SFX.dark(); }
   if (e.t === 'break') { say('障壁破壊！', '#ffe27a', 1.8); quake(30, '#fff'); burst(FX, FY, '#d8c0ff', 120, 650, { sh: 1 }); SFX.ice(); }
   if (e.t === 'enrage') { say('敵が激昂した！', '#ff6a2a', 2); quake(24, '#ff3300'); SFX.earth(); }
@@ -282,7 +287,9 @@ function render(g, game, t, rdt, mini) {
     text(g, Object.keys(e.st).map((k) => names[k]).join(' '), 24, 94, 22, '#ffd08a', null, 'left');
     text(g, `HP ${fmt(Math.max(0, e.hp))}`, 696, 42, 22, '#ddd', null, 'right');
     if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, window.CORE.has(game.s, 'parry') ? '大技 ！ 見切るか盾で防げ' : '大技 ！ 盾かひるみで防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
-    const an = game.analysis(); if (an) text(g, `解析${an}：与ダメ+${an * 10}% 被ダメ-${an * 6}%`, 24, e.boss ? 156 : 122, 21, '#8ff0ff', null, 'left');
+    const info = abilLine(e), ay = e.boss ? 132 : 104;
+    if (info) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, ay, W, 30); text(g, info, 24, ay + 22, info.length > 34 ? 18 : 21, e.boss ? '#ffc8e0' : '#ffe0b0', null, 'left'); }
+    const an = game.analysis(); if (an) text(g, `解析${an}：与ダメ+${an * 10}% 被ダメ-${an * 6}%`, 24, (e.boss ? 156 : 122) + (info ? 30 : 0), 21, '#8ff0ff', null, 'left');
     if (e.life) text(g, `逃走まで ${Math.ceil(e.life - e.age)}秒`, 360, 140, 24, '#ffe27a');
   }
   if (banner) { banner.t += dt; const p = banner.t; if (p < .9) { g.save(); g.globalAlpha = Math.min(1, (.9 - p) * 5); const x = W / 2 - (1 - Math.min(1, p * 7)) * 500; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 160, W, 54); g.fillStyle = banner.c; g.fillRect(0, 160, W, 3); g.fillRect(0, 211, W, 3); text(g, banner.n, x, 200, 38, '#fff', banner.c); g.restore(); } else banner = null; }
@@ -290,6 +297,13 @@ function render(g, game, t, rdt, mini) {
   for (const x of texts) { g.globalAlpha = Math.min(1, (x.d - x.t) * 3); text(g, x.s, 360, x.y + (x.y === 250 ? 30 : -x.t * 25), x.z * (1 + Math.max(0, .15 - x.t) * 4), x.c, x.c); g.globalAlpha = 1; }
   comboT -= dt; if (comboT <= 0) combo = 0;
   if (combo > 2) text(g, combo + ' HIT', 700, 650, 32 + Math.min(18, combo), '#ffe27a', '#ff6a00', 'right');
+}
+function abilLine(e) {
+  const C = window.CORE, E = window.DATA.ELEMENTS, res = e.res ? `　耐性:${E[e.res].n}${e.sres ? '・' + C.STN[e.sres] : ''}` : '';
+  if (e.lord !== undefined) return `回廊の主　能力:${e.sig.length}種（${e.def.hint}）`;
+  if (e.abil) return `【${e.walker ? '回廊' : e.elite ? '番人級' : C.RANKN[e.rank] || '回廊級'}】${e.abil.map((a) => C.MOB[a][0]).join('・')}${res}`;
+  if (e.boss && e.res) return `${e.sig ? `能力:${e.sigName}` : '主'}${res}`;
+  return '';
 }
 function miniHud(g, game, dt) {
   const e = game.enemy, max = window.CORE.heroStats(game.s).hp, h = game.hero;

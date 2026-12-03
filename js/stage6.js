@@ -45,7 +45,7 @@ const BOUNTY = [
   B('b12', '剥奪の騎士', 'dark', 'knight', 0, ['strip', 'rage'], 1, ['強奪剣', 'atk', 10, '弱った敵ほど深く斬る', { pow: 11, exec: .9 }]),
   B('b13', '血宴の公爵', 'dark', 'succubus', 345, ['vamp', 'hasty'], 1, ['血宴', 'atk', 13, '命を啜る宴', { pow: 3.2, hits: 5, drain: .55 }]),
   B('b14', '三叉の蛇王', 'water', 'hydra', 180, ['triple', 'regen'], 1, ['三叉の毒潮', 'atk', 11, '毒の潮が三度打ち寄せる', { pow: 5, hits: 3, el2: 'poison', st: ['poison', 1, 12] }]),
-  B('b15', '大呪詛師ウル', 'dark', 'lantern', 130, ['curse', 'miasma'], 1, ['呪詛返し', 'sp', 14, '呪いをそのまま敵へ返す', { pow: 12, st: ['weak', 1, 14], st2: ['poison', 1, 14] }]),
+  B('b15', '大呪詛師ウル', 'dark', 'geode', 130, ['curse', 'miasma'], 1, ['呪詛返し', 'sp', 14, '呪いをそのまま敵へ返す', { pow: 12, st: ['weak', 1, 14], st2: ['poison', 1, 14] }]),
   B('b16', '城壁巨像', 'earth', 'golem', 30, ['wall', 'hasty'], .8, ['城砕き', 'atk', 14, '守りを崩してから砕く一撃', { pow: 16, st: ['break', 1, 12], shieldPow: .6 }]),
   B('b17', '雷鳴の闘士', 'thunder', 'bull', 52, ['opening', 'hasty'], .65, ['後の先・雷', 'atk', 8, '盾を構えながらの雷撃', { pow: 10, shield: .3, shieldPow: .5 }]),
   B('b18', '虚空鯨ヌル', 'space', 'whale', 260, ['shift', 'hard'], .8, ['虚空の大渦', 'atk', 17, '空ごと飲み込む大渦', { pow: 2.2, hits: 10, st: ['weak', 1, 10] }]),
@@ -89,7 +89,7 @@ set('疾風の年輪', ['def', 'atk'], ['年輪の腕輪', '韋駄天の羽'], {
 set('裁きの天秤', ['art', 'art'], ['古樹の分銅', '封蝋の指輪'], { status: .25 }, { skill: .12 }, { status: .4, boss: .15 }, [H(8), H(9)]);
 set('飢えた核', ['art', 'atk'], ['蟲核の耳飾り', '剥奪者の紋章'], { gain: .2 }, { boss: .12 }, { gain: .3, burst: .35 }, [H(10), H(11)]);
 set('血の晩餐', ['atk', 'def'], ['公爵の杯', '蛇王の鱗帯'], { crit: .06 }, { hp: .15 }, { drain: .025, low: .3 }, [H(12), H(13)]);
-set('呪われた城', ['art', 'def'], ['呪詛の灯', '巨像の礎石'], { status: .25 }, { def: .22 }, { ward: .3, boss: .15 }, [H(14), H(15)]);
+set('呪われた城', ['art', 'def'], ['呪詛の釘', '巨像の礎石'], { status: .25 }, { def: .22 }, { ward: .3, boss: .15 }, [H(14), H(15)]);
 set('雷鯨の唄', ['atk', 'art'], ['雷闘士の帯', '虚空の鯨骨'], { critdmg: .25 }, { elem: .15 }, { full: .3, elem: .15 }, [H(16), H(17)]);
 set('白夜の将', ['atk', 'art'], ['灼熱の軍配', '梟の眼晶'], { atk: .12 }, { crit: .07 }, { critdmg: .5, rushdmg: .3 }, [H(18), H(19)]);
 set('墓と星', ['atk', 'def'], ['墓守の柄', '星砂の護符'], { low: .2 }, { hp: .18 }, { second: .35, low: .3 }, [H(20), H(21)]);

@@ -1,13 +1,13 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage11.js'), D = require('../js/data4.js');
+const C = require('../js/stage12.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
 const ALLOW = (typeof process !== 'undefined' && process.env.ALLOW) || '';
 function run(seed, { casual = false, lazy = false, idle = false, hours = 30, from = null, extras = true, snap = null, until = 0, carry = null } = {}) {
-  const s = from ? C.importSave(from, 0) : C.newState(0); s.autoSkill = true; s.autoStat = true; const g = new C.Game(s, rnd(seed));
+  const s = from ? C.importSave(from, 0) : C.newState(0); s.autoSkill = true; s.autoStat = true; if (typeof process !== 'undefined' && process.env.AUTO) s.settings.autoBurst = s.settings.autoEat = true; const g = new C.Game(s, rnd(seed));
   if (from) g.setArea(s.area === D.ENDLESS ? D.BASE : s.area);
   let hunt = 0, side = 0, t = 0, cool = 0, lastClear = 0, fails = 0, elosses = 0, fight = [], born = 0; const out = []; let done = null;
   if (carry) { t = lastClear = carry.t; cool = carry.cool; side = carry.side; hunt = carry.hunt; }
