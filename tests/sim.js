@@ -1,7 +1,7 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage13.js'), D = require('../js/data4.js');
+const C = require('../js/stage14.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
@@ -23,7 +23,7 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
     if ((!noact || ALLOW.includes('parry')) && g.canParry() && e.charge <= .9 && g.rng() < (casual ? .05 : .4)) g.parry();
     if ((!noact || ALLOW.includes('core')) && g.core && g.rng() < (casual ? .05 : .2)) g.breakCore();
     if ((!noact || ALLOW.includes('rush')) && g.rush) { if (g.rush.phase === 'slash') { if (g.rng() < (casual ? .5 : .8)) g.slash(); } else if (g.rush.t < (casual ? .85 : .45) && g.rng() < (casual ? .5 : .9)) g.finish(); }
-    if (!lazy && Math.round(t * 10) % 600 === 0) { if (C.has(s, 'stance') && s.stance !== 'auto') C.setStance(s, 'auto'); if (C.has(s, 'line') && !s.line) C.chooseLine(s, ['ryu', 'ma', 'ten'][seed % 3]); }
+    if (!lazy && Math.round(t * 10) % 600 === 0) { if (C.has(s, 'line') && !s.line) C.chooseLine(s, ['ryu', 'ma', 'ten'][seed % 3]); }
     for (const v of g.events) {
       if (v.t === 'spawn') born = t;
       if (v.t === 'win' && !v.boss && !v.elite) fight.push(t - born);
@@ -62,7 +62,6 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
         const top = pick.slice().sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank).slice(0, 4); f: for (const a of top) for (const b of top) { if (a === b) continue; const f = C.fusion(s, a, b); if (f && f.ok && f.cost.gold < s.gold * .4) { C.fuse(s, a, b); break f; } }
         for (const id of pick) { const q = s.skills[id] && C.thirdInfo(s, id); if (q && !q.now) { const c = q.list.find((x) => x.ok); if (c && q.need.gold < s.gold * .6) { C.third(s, id, c.x); break; } } }
         if (C.canAwaken(s)) C.awaken(s, ['power', 'guard', 'hunger'][s.awaken.n % 3]);
-        for (const r of C.RELICS) if (C.canCraft(s, r.id) && C.relicCost(r).gold < s.gold * .5) { C.craft(s, r.id); if (!s.worn.includes(r.id)) { if (s.worn.length >= C.relicSlots(s)) s.worn.shift(); C.wear(s, r.id); } break; }
       }
       for (const id of pick) if (s.skills[id] && C.upgradeCost(s, id) < s.gold * .3) C.upgradeSkill(s, id);
       if (!lazy && C.has(s, 'mark') && !process.env.NOMARK && Math.round(t * 10) % 600 === 0) {

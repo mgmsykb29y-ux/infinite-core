@@ -1,4 +1,4 @@
-/* 中盤の新要素①：スキル図鑑・構え・異形の系譜。画面に依存しない */
+/* 中盤の新要素①：スキル図鑑・異形の系譜。画面に依存しない */
 (function (root) {
 const node = typeof module !== 'undefined';
 const C = node ? require('./stage4.js') : root.CORE, D = node ? require('./data4.js') : root.DATA;
@@ -8,27 +8,8 @@ const { SKILL, Game, hooks } = C, P = Game.prototype;
 const SOURCES = {};
 function addSkill(id, n, el, rank, type, cd, o, d, source) { const k = { id, n, el, rank, type, cd, d, ...o }; D.SKILLS.push(k); SKILL[id] = k; SOURCES[id] = source; return k; }
 
-C.UNLOCKS.push({ k: 'dex', area: 12, n: 'スキル図鑑' }, { k: 'stance', area: 16, n: '構え' }, { k: 'line', area: 20, n: '異形の系譜' });
+C.UNLOCKS.push({ k: 'dex', area: 12, n: 'スキル図鑑' }, { k: 'line', area: 20, n: '異形の系譜' });
 
-/* ---------- 構え ---------- */
-const STANCES = {
-  none: { n: '自然体', c: '#cfd3e6', d: '偏りのない戦い方' },
-  mou: { n: '猛攻', c: '#ff6a5a', d: '攻撃+30%／被ダメージ+25%', atk: 1.3, hurt: 1.25 },
-  shu: { n: '守勢', c: '#5fb0ff', d: '被ダメージ-30%／見切りやすい／攻撃-15%', atk: .85, hurt: .7, win: .35 },
-  jin: { n: '迅雷', c: '#ffe34d', d: '再使用が25%速い／追撃の斬数アップ／攻撃-10%', atk: .9, cd: 1.25, rush: 12 },
-};
-const ORDER = ['none', 'mou', 'shu', 'jin', 'auto'];
-const AUTO_RATE = .6; /* おまかせは手で切り替えるより控えめ */
-function stanceOf(g) {
-  const s = g.s; if (!C.has(s, 'stance')) return ['none', 0];
-  if (s.stance !== 'auto') return [s.stance, 1];
-  const e = g.enemy, h = g.hero;
-  const k = g.rush ? 'jin' : (e && e.charge > 0) || h.hp < C.heroStats(s).hp * .45 ? 'shu' : 'mou';
-  return [k, AUTO_RATE];
-}
-function setStance(s, id) { if (!C.has(s, 'stance') || !ORDER.includes(id)) return false; s.stance = id; s.stances++; return true; }
-const nextStance = (s) => setStance(s, ORDER[(ORDER.indexOf(s.stance) + 1) % ORDER.length]);
-const sfx = (g, key, base) => { const [k, w] = stanceOf(g), v = STANCES[k][key]; return v === undefined ? base : base + (v - base) * w; };
 
 /* ---------- 異形の系譜（分岐進化） ---------- */
 const LINE_AT = [20, 30, 42];
@@ -81,11 +62,9 @@ function dex(s) {
 
 /* ---------- 保存 ---------- */
 const prevExtra = hooks.extra, prevClean = hooks.sanitize, prevStats = hooks.stats;
-hooks.extra = () => ({ ...prevExtra(), stance: 'none', stances: 0, line: '', lineStage: 0 });
+hooks.extra = () => ({ ...prevExtra(), line: '', lineStage: 0 });
 hooks.sanitize = (raw, s) => {
   prevClean(raw, s);
-  s.stance = ORDER.includes(raw.stance) ? raw.stance : 'none';
-  s.stances = Number.isFinite(raw.stances) && raw.stances > 0 ? Math.floor(Math.min(raw.stances, 1e12)) : 0;
   s.line = LINES[raw.line] ? raw.line : ''; s.lineStage = s.line ? Math.min(3, Math.max(0, Math.floor(raw.lineStage) || 0)) : 0;
 };
 hooks.stats = (s, st) => {
@@ -96,13 +75,7 @@ hooks.stats = (s, st) => {
 
 /* ---------- 戦闘 ---------- */
 const o = {};
-for (const k of ['use', 'hit', 'hurt', 'tick', 'effAtk', 'cdRate', 'parryWindow', 'rushMax', 'rushGap']) o[k] = P[k];
-P.effAtk = function () { return o.effAtk.call(this) * sfx(this, 'atk', 1); };
-P.cdRate = function () { return o.cdRate.call(this) * sfx(this, 'cd', 1); };
-P.parryWindow = function () { return o.parryWindow.call(this) + sfx(this, 'win', 0); };
-P.rushMax = function () { return o.rushMax.call(this) + Math.round(sfx(this, 'rush', 0)); };
-P.rushGap = function () { return o.rushGap.call(this) * (stanceOf(this)[0] === 'jin' ? .82 : 1); };
-P.hurt = function (v, big) { return o.hurt.call(this, v * sfx(this, 'hurt', 1), big); };
+for (const k of ['use', 'hit', 'tick']) o[k] = P[k];
 P.hit = function (raw, el, opt = {}) {
   const e = this.enemy, s = this.s; if (!e || e.hp <= 0) return 0;
   if (opt.swing) raw *= 1 + lv(s, 'swing');
@@ -139,6 +112,6 @@ P.tick = function (dt) {
   return o.tick.call(this, dt);
 };
 
-Object.assign(C, { SOURCES, addSkill, STANCES, stanceOf, setStance, nextStance, LINES, LINE_AT, lineStageOf: stage, lineCost, chooseLine, dex });
+Object.assign(C, { SOURCES, addSkill, LINES, LINE_AT, lineStageOf: stage, lineCost, chooseLine, dex });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

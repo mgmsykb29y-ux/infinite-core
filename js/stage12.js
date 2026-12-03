@@ -91,10 +91,10 @@ const lordFloor = (i) => (i + 1) * 10;
 const canLord = (s, i) => !!LORDS[i] && s.unlocked >= D.BASE && s.endless + 1 > lordFloor(i);
 const lordCount = (s) => LORDS.filter((x) => s.lords[x.i]).length;
 const CTRADES = [
-  { id: 'items', n: '回廊の荷', d: '経験の書と魔晶袋を2つずつ', cost: 3, can: () => true, get: (s) => { for (const k of ['exp', 'gold']) s.items[k] = Math.min(999, (s.items[k] || 0) + 2); } },
-  { id: 'shards', n: '回廊の遺片', d: '遺片+8', cost: 4, can: (s) => C.has(s, 'regalia'), get: (s) => { s.shards += 8; } },
-  { id: 'mark', n: '回廊の刻印', d: '刻印を1つ入手（または強化）', cost: 6, can: (s) => C.has(s, 'mark') && C.MARKS.some((m) => (s.marks.have[m.id] || 0) < C.MARKMAX), get: (s, ev) => C.giveMark(s, ev) },
-  { id: 'pts', n: '回廊の記憶', d: '能力ポイント+60', cost: 5, can: () => true, get: (s) => { s.pts += 60; if (s.autoStat) C.spreadStats(s); } },
+  { id: 'items', n: '異界の荷', d: '経験の書と魔晶袋を2つずつ', cost: 3, can: () => true, get: (s) => { for (const k of ['exp', 'gold']) s.items[k] = Math.min(999, (s.items[k] || 0) + 2); } },
+  { id: 'shards', n: '異界の遺片', d: '遺片+8', cost: 4, can: (s) => C.has(s, 'regalia'), get: (s) => { s.shards += 8; } },
+  { id: 'mark', n: '異界の刻印', d: '刻印を1つ入手（または強化）', cost: 6, can: (s) => C.has(s, 'mark') && C.MARKS.some((m) => (s.marks.have[m.id] || 0) < C.MARKMAX), get: (s, ev) => C.giveMark(s, ev) },
+  { id: 'pts', n: '異界の記憶', d: '能力ポイント+60', cost: 5, can: (s) => s.unlocked >= D.BASE, get: (s) => { s.pts += 60; if (s.autoStat) C.spreadStats(s); } },
 ];
 function ctrade(s, id, ev) { const t = CTRADES.find((x) => x.id === id); if (!t || s.proof < t.cost || !t.can(s)) return false; s.proof -= t.cost; t.get(s, ev); return true; }
 

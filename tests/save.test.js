@@ -1,4 +1,4 @@
-const C = require('../js/stage13.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage14.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -31,12 +31,12 @@ const f1 = C.fuse(g, 'ember', 'rush'); A.ok(f1); A.equal(C.SKILL[f1].rank, 1); A
 const sec = C.fuse(g, 'ember', 'mend'); A.ok(sec.startsWith('fy|'));
 const ev1 = C.evolve(g, 'fang'); A.equal(ev1, 'fang+'); A.ok(!g.skills.fang); C.learn(g, 'fang'); A.ok(!g.skills.fang, '進化元は復活しない');
 g.skills['fang+'].lv = 40; g.skills['fang+'].pro = 999; A.equal(C.evolve(g, 'fang+'), 'fang++'); A.equal(C.evolveNeed(g, 'fang++'), null);
-A.ok(C.awaken(g, 'power')); A.ok(g.skills.aw1); A.ok(C.craft(g, 'wolfring')); g.burst = 55; g.elem.fire = 100;
+A.ok(C.awaken(g, 'power')); A.ok(g.skills.aw1); g.burst = 55; g.elem.fire = 100;
 const back = C.importSave(C.exportSave(g), 10);
 for (const id of [f1, sec, 'fang++', 'aw1']) A.ok(back.skills[id] && C.SKILL[id], id);
-A.equal(back.awaken.n, 1); A.deepEqual(back.worn, ['wolfring']); A.equal(back.burst, 55); A.equal(back.evolved.fang, 'fang+');
+A.equal(back.awaken.n, 1); A.deepEqual(back.worn, []); A.equal(back.burst, 55); A.equal(back.evolved.fang, 'fang+');
 /* 別の起動でも融合スキルを復元できる */
-require('child_process').execFileSync(process.execPath, ['-e', `const C=require(${JSON.stringify(require.resolve('../js/stage13.js'))});const s=C.importSave(${JSON.stringify(C.exportSave(g))},0);if(!s.skills[${JSON.stringify(f1)}]||!s.skills['fang++']||!s.skills[${JSON.stringify(sec)}])process.exit(1)`]);
+require('child_process').execFileSync(process.execPath, ['-e', `const C=require(${JSON.stringify(require.resolve('../js/stage14.js'))});const s=C.importSave(${JSON.stringify(C.exportSave(g))},0);if(!s.skills[${JSON.stringify(f1)}]||!s.skills['fang++']||!s.skills[${JSON.stringify(sec)}])process.exit(1)`]);
 /* 16エリア版のセーブ（無限回廊にいた）は、続きの新しい土地へ */
 const v16 = C.newState(0); const raw = JSON.parse(JSON.stringify(v16)); for (const k of ['burst', 'relics', 'worn', 'awaken', 'elem', 'evolved']) delete raw[k]; for (const k of ['mats', 'progress', 'region', 'beaten']) raw[k] = raw[k].slice(0, 16); raw.beaten.fill(true); raw.unlocked = 16; raw.area = 16; raw.endless = 3;
 const u = C.sanitize(raw, 0); A.equal(D.AREAS[u.area].id, 'rift'); A.equal(u.beaten.length, 70); A.equal(u.awaken.n, 0);
@@ -85,14 +85,12 @@ console.log('第3段階OK');
 {
   let seed = 9; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const make = (n) => { const s = C.newState(0); s.lv = 200; s.unlocked = n; for (let i = 0; i < n; i++) s.beaten[i] = true; s.gold = 1e12; const g = new C.Game(s, rng); g.setArea(n); g.tick(1); g.tick(1); return g; };
-  let g = make(11); A.ok(!C.setStance(g.s, 'mou') && !C.chooseLine(g.s, 'ryu') , '解放前は使えない');
-  g = make(30); const base = g.effAtk(), hp = C.heroStats(g.s).hp;
-  A.ok(C.setStance(g.s, 'mou')); A.ok(g.effAtk() > base * 1.29); C.setStance(g.s, 'auto'); A.ok(g.effAtk() > base * 1.1 && g.effAtk() < base * 1.29, 'おまかせは控えめ');
-  C.setStance(g.s, 'jin'); A.equal(g.rushMax(), C.RUSH.max + 12); C.setStance(g.s, 'none'); A.equal(g.effAtk(), base);
+  let g = make(11); A.ok(!C.chooseLine(g.s, 'ryu') , '解放前は使えない');
+  g = make(30); const hp = C.heroStats(g.s).hp;
   A.ok(C.chooseLine(g.s, 'ryu')); A.ok(C.heroStats(g.s).hp > hp * 1.19); A.ok(g.s.skills.ln_ryu1 && g.s.skills.ln_ryu2 && !g.s.skills.ln_ryu3);
   g.s.unlocked = 42; for (let i = 0; i < 50; i++) g.tick(.1); A.ok(g.s.skills.ln_ryu3, '段階が上がるとスキルを得る');
   const gold = g.s.gold; A.ok(C.chooseLine(g.s, 'ten') && g.s.gold < gold && g.s.skills.ln_ryu3 && g.s.skills.ln_ten3);
-  const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual([back.line, back.stance, back.lineStage], ['ten', 'none', 3]); A.ok(back.skills.ln_ten3);
+  const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual([back.line, back.lineStage], ['ten', 3]); A.ok(back.skills.ln_ten3);
   const d = C.dex(g.s); A.ok(d.length === D.SKILLS.length && d.every((x) => x.src), '全スキルに入手先がある');
   console.log('中盤①OK', 'スキル', D.SKILLS.length);
 }
@@ -149,8 +147,7 @@ console.log('第3段階OK');
   s.missions.kill = 4; s.totalKills = 500; A.ok(C.claim(s, 'kill')); A.equal(Object.keys(s.items).length, 1, '使命で道具が手に入る'); s.items = { exp: 1 };
   const lv = s.lv, ex = s.exp; A.ok(g.useItem('exp') && (s.lv > lv || s.exp > ex) && !s.items.exp && !g.useItem('exp'));
   s.eliteWins = 1; A.ok(C.claimQuest(s, 'q01') && !C.claimQuest(s, 'q01')); A.ok(!C.claimQuest(s, 'q30'));
-  C.give(s, 'smith'); const w = s.gear.weapon + s.gear.armor + s.gear.charm; A.ok(g.useItem('smith')); A.equal(s.gear.weapon + s.gear.armor + s.gear.charm, w + 1);
-  C.give(s, 'hunt'); g.useItem('hunt'); A.equal(s.boost, 300); C.give(s, 'shard'); A.ok(!g.canItem('shard'));
+  C.give(s, 'hunt'); g.useItem('hunt'); A.equal(s.boost, 300); A.ok(!C.ITEMS.some((x) => x.id === 'shard'));
   A.equal(C.HIDDEN.length, 10); A.ok(C.HIDDEN.every((h) => C.SKILL[h.skill].hidden)); s.deaths = 20; C.findHidden(s); A.ok(s.skills.hs_rise && s.secretQ.rise); A.ok(!s.skills.hs_gold); s.kills.goldslime = 5; for (let i = 0; i < 30; i++) g.tick(.1); A.ok(s.skills.hs_gold);
   /* 主を瀕死で倒すと記録される */
   const t = new C.Game(C.newState(0), rng); t.s.bossWins = 1; t.tick(1); t.s.progress[0] = 999; t.s.region[0] = 2; A.ok(t.challenge()); t.tick(1); t.tick(.1); t.hero.hp = 1; t.enemy.hp = 1; t.hit(1e9, 'none'); A.ok(t.s.feats.brink === 1 && t.s.feats.bare === 1); A.ok(Object.keys(t.s.items).length > 0, '主は2回に1回、道具を落とす');
@@ -204,14 +201,14 @@ console.log('第3段階OK');
   g.enemy.hp = 1; g.hit(1e12, 'none'); A.ok(s.tale.nameless && s.skills.nm_call); A.equal(C.scenes(s).length, 23);
   g.startNameless(); g.setArea(0); A.ok(!g.nameless);
   { const t = C.newState(0); t.unlocked = 20; t.beaten[0] = true; const h = new C.Game(t, () => .001); for (let i = 0; i < 40 && !h.enemy; i++) h.tick(.1); A.ok(!h.enemy.def.rare); }
-  { const t = C.newState(0); t.unlocked = 20; t.lv = 200; for (let i = 0; i < 20; i++) t.beaten[i] = true; let n = 0; const h = new C.Game(t, () => .013); h.setArea(0); for (let i = 0; i < 40 && !h.enemy; i++) h.tick(.1); A.ok(h.enemy.mutant, '変異個体'); h.enemy.hp = 1; h.hit(1e12, 'none'); A.equal(t.mutcore, 1); t.mutcore = 5; A.ok(C.trade(t, 'items')); A.equal(t.mutcore, 3); }
+  { const t = C.newState(0); t.miles = { 7: 1, 15: 1 }; t.unlocked = 20; t.lv = 200; for (let i = 0; i < 20; i++) t.beaten[i] = true; let n = 0; const h = new C.Game(t, () => .013); h.setArea(0); for (let i = 0; i < 40 && !h.enemy; i++) h.tick(.1); A.ok(h.enemy.mutant, '変異個体'); h.enemy.hp = 1; h.hit(1e12, 'none'); A.deepEqual([t.mutcore, t.proof], [0, 1]); t.proof = 5; A.ok(C.ctrade(t, 'items')); A.equal(t.proof, 2); }
   s.tale.choices.c3 = 2; const back = C.importSave(C.exportSave(s), 0); A.equal(back.name, 'アキ'); A.equal(back.tale.ending, 'home'); A.equal(back.tale.choices.c3, 2); A.equal(back.settings.bgm, true);
   console.log('v4.5 OK 場面', C.STORY.SCENES.length, '欠片', C.STORY.FRAGS.length);
 }
 
 /* v5.0：放置報酬は実際の戦いで測る */
 {
-  const assert = require('assert'), C = require('../js/stage13.js');
+  const assert = require('assert'), C = require('../js/stage14.js');
   const s = C.newState(0); s.lv = 40; s.autoStat = true; s.pts = 200; C.spreadStats(s);
   const before = JSON.stringify(s.skills), h8 = JSON.parse(JSON.stringify(s));
   const a = C.offline(s, 3600e3), b = C.offline(h8, 8 * 3600e3);
@@ -222,10 +219,10 @@ console.log('第3段階OK');
 
 /* v6.0：敵の能力・主の専用能力・回廊の主・称号・おまかせ */
 {
-  const A = require('assert'), C = require('../js/stage13.js'), D = require('../js/data4.js');
+  const A = require('assert'), C = require('../js/stage14.js'), D = require('../js/data4.js');
   const sigs = D.AREAS.map((a, i) => C.bossInfo(i)); A.ok(sigs.every((b) => b && b.ward), '主は全員に耐性');
   const named = sigs.slice(4).map((b) => b.n); A.equal(new Set(named).size, named.length, '能力名は重複しない');
-  let s = C.newState(0); s.lv = 495; s.unlocked = 48; for (let i = 0; i < 48; i++) s.beaten[i] = true;
+  let s = C.newState(0); s.lv = 495; s.unlocked = 48; for (let i = 0; i < 48; i++) s.beaten[i] = true; for (const a of C.MILE) s.miles[a] = 1;
   let n = 0; const rng = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
   let g = new C.Game(s, rng); g.setArea(12); g.tick(1); A.ok(g.enemy.abil.length >= 1); g.setArea(3); g.tick(1); A.ok(!g.enemy.abil);
   s.area = D.ENDLESS; s.endless = 9; s.endlessKills = 20; g = new C.Game(s, rng); g.setArea(D.ENDLESS); s.endlessKills = 20; A.ok(g.challenge()); g.tick(1); A.equal(g.enemy.lord, 0);
@@ -242,11 +239,11 @@ console.log('第3段階OK');
 
 /* v7.0：融合の固有効果と触媒、作り直し、主の武具、戦闘道具、再戦と追想戦、特殊個体 */
 {
-  const A = require('assert'), C = require('../js/stage13.js'), D = require('../js/data4.js');
+  const A = require('assert'), C = require('../js/stage14.js'), D = require('../js/data4.js');
   const els = Object.keys(D.ELEMENTS); let n = 0;
   for (let i = 0; i < els.length; i++) for (let j = i; j < els.length; j++) { const k = C.ensure(`fx|${els[i]}|${els[j]}|atk|atk.atk|5|-`); A.ok(k && k.fxs.length && k.react, `固有効果 ${els[i]}+${els[j]}`); n++; }
   for (let h = 1; h <= 27; h++) if (C.SECRET.some((x) => x.id === 'h' + h)) A.ok(C.ensure(`fy|h${h}|5|-`).fxs.length);
-  A.strictEqual(C.CREST.length, D.AREAS.length); A.strictEqual(C.PAST.length, D.AREAS.length); A.strictEqual(C.BITEMS.length, 12);
+  A.strictEqual(C.CREST.length, D.AREAS.length); A.strictEqual(C.PAST.length, D.AREAS.length); A.strictEqual(C.BITEMS.length, 6);
   A.ok(!C.ensure('fz|fire|ice|atk|atk.atk|1').fxs, '以前の融合技は変わらない');
 
   const s = C.newState(0); s.unlocked = 30; s.gold = 1e12; s.mats = s.mats.map(() => 1e6); s.beaten = s.beaten.map((v, i) => i < 30); s.bmat = { 6: 20, 1: 20, 5: 20 };
@@ -259,10 +256,10 @@ console.log('第3段階OK');
 
   A.ok(C.forgeCrest(s, 6)); A.strictEqual(s.crestOn, 6); const atk = C.heroStats(s).atk; s.stones = 100; for (let i = 0; i < 6; i++) C.forgeCrest(s, 6); A.strictEqual(s.crest[6], 5); A.strictEqual(s.stones, 86);
   C.forgeCrest(s, 1); const d0 = C.heroStats(s).def; C.wearCrest(s, 1); A.ok(C.heroStats(s).def > d0, '武具の効果'); A.ok(!C.wearCrest(s, 40));
-  A.ok(C.makeItem(s, 'ward') === false); s.bmat[14] = 3; A.ok(C.makeItem(s, 'ward')); A.strictEqual(s.bslot, 'ward');
+  A.ok(C.makeItem(s, 'potion') === false); s.bmat[21] = 3; A.ok(C.makeItem(s, 'potion')); A.strictEqual(s.bslot, 'potion');
 
   let seed = 5; const g = new C.Game(s, () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; });
-  A.ok(g.rematch(1)); for (let t = 0; t < 12; t++) g.tick(.1); A.ok(g.enemy && g.enemy.boss); A.ok(g.useBattleItem()); A.ok(!g.canBattleItem(), '1回の戦いに1回'); A.ok(g.hero.shield > 0);
+  A.ok(g.rematch(1)); for (let t = 0; t < 12; t++) g.tick(.1); A.ok(g.enemy && g.enemy.boss); A.ok(g.useBattleItem()); A.ok(!g.canBattleItem(), '1回の戦いに1回');
   const had = s.bmat[1] || 0; g.hit(1e30, 'none'); A.ok(s.bmat[1] === had + 1, '再戦の素材');
   A.ok(!g.startRecall(40, 1)); A.ok(!g.startRecall(1, 2), '段階は順に'); s.settings.autoBurst = true; A.ok(g.startRecall(1, 1)); for (let t = 0; t < 12; t++) g.tick(.1);
   A.ok(g.enemy.recall); s.burst = 100; for (let t = 0; t < 70; t++) { g.tick(.1); if (!g.enemy || g.enemy.done) break; A.ok(!(g.hero.burstT > 0), '追想は手動のみ'); }
@@ -275,4 +272,25 @@ console.log('第3段階OK');
   /* 特殊個体：合わせて約1% */
   const p = Object.values(C.SPECIAL).reduce((a, b) => a + b.p, 0); A.ok(Math.abs(p - .01) < 1e-9);
   console.log('v7.0 OK 固有効果', n, '武具', C.CREST.length, '道具', C.BITEMS.length);
+}
+
+/* ---- v8.0：整理 ---- */
+{
+  const A = require('assert'), C = require('../js/stage14.js'), D = require('../js/data4.js');
+  const old = C.newState(0); old.unlocked = 12; old.gold = 100;
+  const raw = JSON.parse(JSON.stringify(old)); delete raw.v8; delete raw.kept;
+  Object.assign(raw, { relics: { wolfring: 1 }, worn: ['wolfring'], stance: 'mou', stances: 3, items: { pro: 2, exp: 1, gauge: 4, smith: 1, shard: 2 }, mutcore: 7, proof: 3, bitems: { flame: 2, potion: 1 }, bslot: 'flame' });
+  const s = C.importSave(Buffer.from(JSON.stringify(raw)).toString('base64').length && C.exportSave(raw), 0), c = C.relicCost(C.RELIC.wolfring);
+  A.deepStrictEqual([s.relics, s.worn, s.mutcore, s.proof, s.bslot], [{}, [], 0, 10, '']);
+  A.deepStrictEqual(s.items, { exp: 3, hunt: 4, gold: 1, mats: 2 }); A.ok(s.gold >= 100 + c.gold); A.ok(s.mats[c.mat] >= c.n);
+  A.ok(C.has(s, 'bmat') && C.has(s, 'fuse') && C.has(s, 'awaken'), '解放済みの要素は残る'); A.ok(s.notice8.relics === 1 && s.notice8.items > 0);
+  const again = C.importSave(C.exportSave(s), 0); A.deepStrictEqual([again.gold, again.items, again.proof], [s.gold, s.items, s.proof], '返還は一度だけ');
+  const fresh = C.newState(0); fresh.unlocked = 6; A.ok(!C.has(C.importSave(C.exportSave(fresh), 0), 'bmat'));
+  A.strictEqual(C.ITEMS.length + C.BITEMS.length, 12);
+  for (const q of C.QUESTS) for (const k in q.r) A.ok(C.ITEMS.some((x) => x.id === k), q.id + k);
+  /* 節目の主 */
+  const m = C.newState(0); m.unlocked = 8; for (let i = 0; i < 8; i++) m.beaten[i] = true; const g = new C.Game(m, () => .5); for (let i = 0; i < 40; i++) g.tick(.1);
+  A.ok(m.miles[7] && m.proof >= 4 && m.stones >= 2); const p = m.proof; for (let i = 0; i < 40; i++) g.tick(.1); A.strictEqual(m.proof, p);
+  const go = C.goals(m); A.ok(go.now.length && go.mid.length && go.long.length);
+  console.log('v8.0 OK');
 }

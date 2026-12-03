@@ -92,13 +92,13 @@ function toggleKen(s, id) {
 const PRIORITY = { boss: ['banshou', 'haou', 'kyou', 'fushi', 'rensa', 'issen', 'tokigui', 'sairin', 'jousai', 'kyuumei', 'haisui', 'kyoshin', 'kage', 'rai', 'setsuna', 'gyakuri', 'gudou', 'houjou', 'boushoku', 'yume'],
   idle: ['gudou', 'houjou', 'boushoku', 'setsuna', 'kage', 'kyuumei', 'issen', 'tokigui', 'kyoshin', 'yume', 'fushi', 'rensa', 'sairin', 'banshou', 'rai', 'jousai', 'haisui', 'haou', 'kyou', 'gyakuri'] };
 function autoKen(s, mode = 'boss') { s.kenOn = PRIORITY[mode].filter((id) => s.kens[id]).slice(0, kenSlots(s)); }
-/* 構成の保存：スキル・核具・権能をまとめて */
-function savePreset(s, i) { s.presets[i] = { slots: s.slots.slice(), worn: s.worn.slice(), ken: s.kenOn.slice() }; }
+/* 構成の保存：スキル・権能をまとめて */
+function savePreset(s, i) { s.presets[i] = { slots: s.slots.slice(), ken: s.kenOn.slice() }; }
 function loadPreset(s, i) {
   const p = s.presets[i]; if (!p) return false;
   const seen = new Set();
   s.slots = s.slots.map((_, k) => { const raw = p.slots[k]; if (!raw) return null; const id = hooks.alias(s, raw); if (!s.skills[id] || seen.has(id) || k >= C.slotCount(s)) return null; seen.add(id); return id; });
-  s.worn = p.worn.filter((id) => s.relics[id]).slice(0, C.relicSlots(s)); s.kenOn = p.ken.filter((id) => s.kens[id]).slice(0, kenSlots(s)); return true;
+  s.kenOn = p.ken.filter((id) => s.kens[id]).slice(0, kenSlots(s)); return true;
 }
 /* 秘境の発見と、条件で手に入る権能 */
 function discover(s, ev) {
@@ -120,7 +120,7 @@ hooks.sanitize = (raw, s) => {
   s.found = Object.fromEntries(hiddenAreas.filter((x) => (raw.found || {})[x.a.id]).map((x) => [x.a.id, 1]));
   s.kenOn = (Array.isArray(raw.kenOn) ? raw.kenOn : []).filter((k, i, a) => s.kens[k] && a.indexOf(k) === i).slice(0, 5);
   const list = (x) => (Array.isArray(x) ? x.filter((v) => v === null || typeof v === 'string').slice(0, 8) : []);
-  s.presets = [0, 1, 2].map((i) => { const p = (raw.presets || [])[i]; return p ? { slots: list(p.slots), worn: list(p.worn), ken: list(p.ken) } : null; });
+  s.presets = [0, 1, 2].map((i) => { const p = (raw.presets || [])[i]; return p ? { slots: list(p.slots), ken: list(p.ken) } : null; });
   if (D.AREAS[s.area] && D.AREAS[s.area].hidden && !s.found[D.AREAS[s.area].id]) s.area = D.BASE;
 };
 hooks.stats = (s, st) => {

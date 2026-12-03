@@ -38,7 +38,7 @@ function read(i) {
 }
 X.corridor = function (p) {
   const { el, btn, state, game, toast, setTab, drain, save, thumb } = K(), n = C.lordCount(state);
-  p.append(el('h2', '', `無限回廊 <small>現在 第${state.endless + 1}層　回廊の主 ${n}/${C.LORDS.length}</small>`), el('p', 'sub', '10層ごとに回廊の主が待ちます。倒すと回廊の証と記録が手に入ります。回廊には、ここにしかいない魔物も現れます。'));
+  p.append(el('h2', '', `無限回廊 <small>現在 第${state.endless + 1}層　回廊の主 ${n}/${C.LORDS.length}</small>`), el('p', 'sub', '10層ごとに回廊の主が待ちます。倒すと異界の証と記録が手に入ります。回廊には、ここにしかいない魔物も現れます。'));
   const go = btn(C.isEndless(state) ? '現在地' : '回廊へ', () => { game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'primary wide', C.isEndless(state)); go.dataset.k = 'gocorridor'; p.append(go);
   const next = C.LORDS.findIndex((x) => !state.lords[x.i]);
   for (const x of C.LORDS) {
@@ -46,19 +46,13 @@ X.corridor = function (p) {
     if (!own && !passed && x.i > next + 1) continue;
     const it = el('article', 'item area ch3 lord' + (own || passed || x.i === next ? '' : ' closed')), head = el('div', 'ahead'); head.append(thumb(x, 64, !own));
     const sk = x.skill ? `・スキル「${own ? C.SKILL[x.skill].n : '？？？'}」` : '';
-    head.append(el('div', '', `<b>${own || passed || x.i === next ? x.n : '？？？'}</b><p class="sub">第${C.lordFloor(x.i)}層の主${own ? `　★撃破${state.lords[x.i]}回` : ''}</p><p class="sub">${x.sig.map((k) => C.SIG[k]).join('。')}</p><p class="sub">初回：回廊の証6${sk}・記録</p>`));
+    head.append(el('div', '', `<b>${own || passed || x.i === next ? x.n : '？？？'}</b><p class="sub">第${C.lordFloor(x.i)}層の主${own ? `　★撃破${state.lords[x.i]}回` : ''}</p><p class="sub">${x.sig.map((k) => C.SIG[k]).join('。')}</p><p class="sub">初回：異界の証6${sk}・記録</p>`));
     it.append(head);
     if (passed) { const b = btn('挑む', () => { if (!game.startLord(x.i)) return false; F.reset(); setTab('battle'); drain(); }, 'primary'); b.dataset.k = 'lord' + x.i; it.append(b); }
     if (own) { const r = btn(`${C.STORY.CORRIDOR[x.i].title}${state.corridor[x.i] ? '' : ' <i>未読</i>'}`, () => { read(x.i); return false; }, 'wide'); r.dataset.k = 'log' + x.i; it.append(r); }
     p.append(it);
   }
-  if (!n && !state.proof) return;
-  p.append(el('h2', '', `回廊の証 <small>×${state.proof}</small>`));
-  for (const t of C.CTRADES) {
-    if (!t.can(state)) continue;
-    const it = el('article', 'item tool', `<header><b>${t.n}</b><em>証${t.cost}</em></header><p class="sub">${t.d}</p>`);
-    it.append(btn('交換する', () => { if (!C.ctrade(state, t.id, (e) => game.emit(e))) return false; F.SFX.learn(); toast(`${t.n}を手に入れた`); drain(); save(); }, 'primary', state.proof < t.cost)); p.append(it);
-  }
+  if (n || state.proof) p.append(el('p', 'hint', `異界の証 ×${state.proof}：「装備」→「道具」で交換できます。`));
 };
 
 /* 称号の獲得を知らせる */
@@ -73,6 +67,6 @@ X.tick = function () {
 const prev = X.event;
 X.event = function (e) {
   prev(e); const { toast, save, state, modal } = K();
-  if (e.t === 'lordwin') { save(); toast(`回廊の主を撃破！ 回廊の証+${e.proof}`); if (e.first) modal('回廊の主を倒した', `<p class="story">${C.STORY.CORRIDOR[e.i].title}が読めるようになった。</p>`, [{ n: '読む', cls: 'primary', f: () => read(e.i) }, { n: 'あとで' }]); }
+  if (e.t === 'lordwin') { save(); toast(`回廊の主を撃破！ 異界の証+${e.proof}`); if (e.first) modal('回廊の主を倒した', `<p class="story">${C.STORY.CORRIDOR[e.i].title}が読めるようになった。</p>`, [{ n: '読む', cls: 'primary', f: () => read(e.i) }, { n: 'あとで' }]); }
 };
 })();

@@ -32,12 +32,8 @@ const RELICS = [
   R('fatethread', '運命の結い糸', 40, { win: .3, parry: 1 }, '見切りが易しく、反撃が重くなる'), R('endring', '無窮の環', 46, { atk: .35, hp: .35, cdr: .1 }, '全てを大きく底上げする'),
 ];
 const RELIC = Object.fromEntries(RELICS.map((r) => [r.id, r]));
-const relicSlots = (s) => (s.unlocked >= 24 ? 3 : s.unlocked >= 10 ? 2 : s.unlocked >= 1 ? 1 : 0);
 function relicCost(r) { return { gold: Math.floor(250 * Math.pow(r.area + 1, 2.1)), mat: r.area - 1 < 0 ? 0 : r.area - 1, n: 25 + r.area * 3 }; }
-const canCraft = (s, id) => { const r = RELIC[id], c = relicCost(r); return has(s, 'craft') && !s.relics[id] && s.unlocked >= r.area && s.gold >= c.gold && s.mats[c.mat] >= c.n; };
-function craft(s, id) { if (!canCraft(s, id)) return false; const c = relicCost(RELIC[id]); s.gold -= c.gold; s.mats[c.mat] -= c.n; s.relics[id] = 1; if (s.worn.length < relicSlots(s)) s.worn.push(id); return true; }
-function wear(s, id) { const i = s.worn.indexOf(id); if (i >= 0) { s.worn.splice(i, 1); return true; } if (!s.relics[id] || s.worn.length >= relicSlots(s)) return false; s.worn.push(id); return true; }
-const rfx = (s, k) => s.worn.reduce((a, id) => a + ((RELIC[id] && RELIC[id].fx[k]) || 0), 0) + (C.hooks.fx ? C.hooks.fx(s, k) : 0);
+const rfx = (s, k) => (C.hooks.fx ? C.hooks.fx(s, k) : 0); /* 刻印や武具などが足す特殊効果の合計 */
 
 /* ---------- 覚醒 ---------- */
 const AWAKE_NAMES = ['核の目覚め', '喰界', '不滅', '超越', '星核', '無窮', '創世', '原初', '終焉超え', '無限'];
@@ -170,11 +166,11 @@ function fuse(s, a, b, ev) {
 /* ---------- 新要素の解放：制覇したエリア数に応じて1つずつ ---------- */
 const UNLOCKS = [
   { k: 'eat', area: 2, n: '喰らう' }, { k: 'core', area: 3, n: '弱点コアと追撃' }, { k: 'burst', area: 4, n: '魔核解放' }, { k: 'parry', area: 5, n: '見切り' }, { k: 'evolve', area: 6, n: 'スキル進化' },
-  { k: 'craft', area: 8, n: '核具の製作' }, { k: 'fuse', area: 10, n: 'スキル融合' }, { k: 'awaken', area: 12, n: '覚醒' },
+  { k: 'fuse', area: 10, n: 'スキル融合' }, { k: 'awaken', area: 12, n: '覚醒' },
 ];
 /* 前の版ですでに使った要素は、使えるままにする */
-const USED = { eat: (s) => s.eats, core: (s) => s.cores, burst: (s) => s.bursts, parry: (s) => s.parries, evolve: (s) => s.evolutions, craft: (s) => Object.keys(s.relics || {}).length, fuse: (s) => s.fusions, awaken: (s) => s.awaken && s.awaken.n };
-const has = (s, k) => s.unlocked >= UNLOCKS.find((u) => u.k === k).area || (USED[k] ? USED[k](s) > 0 : false);
+const USED = { eat: (s) => s.eats, core: (s) => s.cores, burst: (s) => s.bursts, parry: (s) => s.parries, evolve: (s) => s.evolutions, fuse: (s) => s.fusions, awaken: (s) => s.awaken && s.awaken.n };
+const has = (s, k) => s.unlocked >= UNLOCKS.find((u) => u.k === k).area || !!(s.kept && s.kept[k]) || (USED[k] ? USED[k](s) > 0 : false);
 
 /* ---------- 能力への反映 ---------- */
 const luck = (s) => rfx(s, 'luck') + s.awaken.hunger * .35;
@@ -330,6 +326,6 @@ function suggestFusion(s) {
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const f = fusion(s, ids[i], ids[j]); if (f && f.ok) { const v = f.rank * 10 + (f.secret ? 25 : 0) - i * .1; if (!best || v > best.v) best = { a: ids[i], b: ids[j], v }; } }
   return best;
 }
-Object.assign(C, { rfx, suggestFusion, autoEquip, upgradeEquipped, elemLv, RELICS, RELIC, relicSlots, relicCost, canCraft, craft, wear, PICKS, awakenName, awakenNeed, canAwaken, awaken, evolveNeed, canEvolve, evolve, fusion, fuse, SECRET, ensure, UNLOCKS, has, luck });
+Object.assign(C, { rfx, suggestFusion, autoEquip, upgradeEquipped, elemLv, RELICS, RELIC, relicCost, PICKS, awakenName, awakenNeed, canAwaken, awaken, evolveNeed, canEvolve, evolve, fusion, fuse, SECRET, ensure, UNLOCKS, has, luck });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

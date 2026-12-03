@@ -42,17 +42,6 @@ X.lineage = function (p) {
   }
 };
 
-/* 戦闘画面の追加ボタン */
-X.stage = function () {
-  const { state, game } = K(), b = document.querySelector('#stancebtn'); b.hidden = !C.has(state, 'stance');
-  if (b.hidden) return;
-  const [k] = C.stanceOf(game), s = C.STANCES[k]; b.style.setProperty('--c', s.c);
-  const label = state.stance === 'auto' ? 'おまかせ' : '構え'; const html = `<small>${label}</small><b>${s.n}</b>`; if (b.dataset.v !== html) { b.dataset.v = html; b.innerHTML = html; }
-};
-X.bind = function () {
-  const b = document.querySelector('#stancebtn');
-  b.onclick = () => { const { state, game, toast, save } = K(); F.unlock(); C.nextStance(state); const [k] = C.stanceOf(game); F.SFX.tap(); toast(state.stance === 'auto' ? 'おまかせ構え：状況に合わせて切り替える（効果は控えめ）' : `${C.STANCES[k].n}：${C.STANCES[k].d}`); save(); X.stage(); };
-};
 X.event = function (e) {
   if (e.t === 'lineage') { const { modal, save, buildSkillBar } = K(), l = C.LINES[e.line]; buildSkillBar(); save(); F.celebrate('awaken'); modal('異形へと進化した', `<div class="get" style="--c:${l.c}"><span>${l.n}　第${e.stage}段階</span><strong>${l.names[e.stage - 1]}</strong><p>${l.d[e.stage - 1]}</p></div>`, [{ n: '受け入れる' }], 'shine'); }
 };

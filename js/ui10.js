@@ -98,16 +98,6 @@ X.nameless = function (p) {
   const c = el('article', 'item area nameless', `<b>${ok ? '名を失くしたあなた' : '？？？'}</b><p class="sub">${ok ? (state.tale.nameless ? '呼び戻した。何度でも向き合える。' : '捨ててきた記憶のすべてが、あなたを待っている。非常に強い。') : `記憶の欠片をすべて思い出すと、何かが現れる（${n}/${max}）`}</p>`);
   const b = btn('向き合う', () => { if (!game.startNameless()) return false; F.reset(); setTab('battle'); drain(); }, 'primary', !ok); b.dataset.k = 'nameless'; c.append(b); p.append(c);
 };
-/* ---------- 道具：変異核の交換 ---------- */
-X.mutants = function (p) {
-  const { el, btn, state, game, toast, drain, save } = K(); if (!state.mutants) return;
-  p.append(el('h2', '', `変異核 <small>×${state.mutcore}　変異個体が落とす</small>`));
-  for (const t of C.TRADES) {
-    if (!t.can(state)) continue;
-    const it = el('article', 'item tool', `<header><b>${t.n}</b><em>変異核${t.cost}</em></header><p class="sub">${t.d}</p>`);
-    const b = btn('交換する', () => { if (!C.trade(state, t.id, (x) => game.emit(x))) return false; F.SFX.learn(); toast(`${t.n}を手に入れた`); drain(); save(); }, 'primary', state.mutcore < t.cost); b.dataset.k = 'trade-' + t.id; it.append(b); p.append(it);
-  }
-};
 
 /* ---------- 毎フレーム：未読の知らせとBGM ---------- */
 let bubble, bubbleT, beat = 0;
@@ -136,7 +126,7 @@ X.event = function (e) {
   }
   if (e.t === 'clear' && C.STORY.FRAGS[(e.area - 1) / 2]) toast(`記憶の欠片「${C.STORY.FRAGS[(e.area - 1) / 2][0]}」を思い出した`);
   if (e.t === 'mutant') { F.say('変異個体！', '#7dffc0', 1.6, 40); F.SFX.warn(); }
-  if (e.t === 'mutcore') toast(`変異核を手に入れた（×${state.mutcore}）`);
+  if (e.t === 'mutcore') toast('異界の証を手に入れた');
   if (e.t === 'forget') { F.say(`「${C.SKILL[e.id].n}」を忘れた…`, '#e8ecff', 1.8, 34); F.SFX.warn(); }
   if (e.t === 'nameless') { save(); if (e.first) modal('名を呼び戻した', '<p class="story">向かいにいた誰かは、もういない。胸の中が、少し重い。</p>', [{ n: '続きを読む', f: () => play(C.SCENE.nm) }], 'shine'); }
 };

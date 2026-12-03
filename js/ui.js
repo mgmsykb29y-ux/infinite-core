@@ -96,7 +96,7 @@ function updateBattle() {
   else if (done) next = `素材「${area.mat}」集めに最適`;
   else if (area.hidden) next = `制覇で権能「${C.KENID[C.SECRETS[area.id].ken].n}」`;
   else next = `制覇で：${state.area + 1 < D.MAIN ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
-  $('#goal').textContent = goal; $('#next').textContent = `${next}　／　Lv${R.next.lv}で位階「${R.next.n}」`;
+  $('#goal').textContent = goal; $('#next').textContent = `${next}　／　Lv${R.next.lv}で位階「${R.next.n}」`; $('#tier').textContent = window.UIX.tierLine();
   const pips = $('#pips'); pips.hidden = end || !!trial || !!hunt;
   if (!end) [...pips.children].forEach((x, i) => { x.firstChild.style.width = (done || i < rg ? 100 : i === rg ? (prog / need) * 100 : 0) + '%'; });
   $('#tabs [data-t=world]').classList.toggle('dot', claimable || (done && state.area < state.unlocked));
@@ -159,7 +159,7 @@ function story() {
 
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
-let allMissions = false, allSkills = false, allMats = false, allRelics = false;
+let allMissions = false, allSkills = false, allMats = false;
 let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
 function chapterChips(maxArea) {
   const a = D.AREAS[state.area < D.MAIN ? state.area : Math.min(state.unlocked, D.MAIN - 1)], top = D.AREAS[Math.min(maxArea, D.MAIN - 1)].ch;
@@ -198,25 +198,6 @@ function pAwaken(p) {
   const row = el('div', 'picks');
   for (const [k, v] of Object.entries(C.PICKS)) { const b = btn(`${v.n}<small>${v.d}（${state.awaken[k]}回）</small>`, () => { if (!C.awaken(state, k, (x) => game.emit(x))) return false; F.celebrate('awaken'); drain(); modal(`第${state.awaken.n}覚醒`, `<div class="get" style="--c:#9ffcff"><strong>${C.awakenName(state.awaken.n)}</strong><p>${v.n}。魔核が新たな力に目覚めた</p></div>`, [{ n: '受け入れる' }], 'shine'); }, 'pk-' + k, !ok); b.dataset.k = 'awaken'; row.append(b); }
   box.append(row); p.append(box);
-}
-function pRelic(p) {
-  if (!C.has(state, 'craft')) return;
-  const slots = C.relicSlots(state);
-  p.append(el('h2', '', `核具の製作 <small>装着 ${state.worn.length}/${slots}　作った数 ${Object.keys(state.relics).length}/${C.RELICS.length}</small>`), el('p', 'sub', `素材から特別な効果の核具を作ります。装着枠は ${slots < 2 ? '10エリア解放で2つ' : slots < 3 ? '24エリア解放で3つ' : '最大の3つ'}${slots < 3 ? 'になります' : ''}。`));
-  let locked = 0, rest = 0, near = 0;
-  const list = C.RELICS.slice().sort((a, b) => state.worn.includes(b.id) - state.worn.includes(a.id) || !!state.relics[a.id] - !!state.relics[b.id] || b.area - a.area);
-  for (const r of list) {
-    const have = state.relics[r.id], on = state.worn.includes(r.id);
-    if (!have && state.unlocked < r.area) { locked++; continue; }
-    /* 装着中・今作れるもの以外は、3つまで見せてたたむ */
-    if (!allRelics && !on && !C.canCraft(state, r.id) && ++near > 3) { rest++; continue; }
-    const cost = C.relicCost(r), it = el('article', 'item relic' + (on ? ' on' : ''), `<header><b>${r.n}</b><em>${on ? '装着中' : have ? '所持' : ''}</em></header><p class="num">${r.d}</p>` + (have ? '' : `<p class="cost"><span class="${state.gold >= cost.gold ? 'ok' : 'ng'}">魔晶 ${fmt(cost.gold)}</span><span class="${state.mats[cost.mat] >= cost.n ? 'ok' : 'ng'}">${D.AREAS[cost.mat].mat} ${fmt(state.mats[cost.mat])}/${cost.n}</span></p>`));
-    if (have) it.append(btn(on ? '外す' : '装着する', () => { if (!C.wear(state, r.id)) { toast('装着枠がいっぱいです。先に外してください'); return false; } }));
-    else { const b = btn('製作する', () => { if (!C.craft(state, r.id)) return false; F.celebrate('evolve'); toast(`「${r.n}」を作った`); }, 'primary', !C.canCraft(state, r.id)); b.dataset.k = 'craft'; it.append(b); }
-    p.append(it);
-  }
-  if (rest || allRelics) p.append(btn(allRelics ? '▲ たたむ' : `▼ ほかの核具 ${rest}件`, () => { allRelics = !allRelics; }, 'wide'));
-  if (locked) p.append(el('p', 'sub', `先の土地で、あと${locked}種類の核具が作れるようになります。`));
 }
 /* ---- 戦闘中の操作ボタン ---- */
 /* 画面上の位置 ⇔ 戦闘の絵の中の位置 */
@@ -263,7 +244,7 @@ function bindRush() {
 }
 function updateStage() {
   const s = state, h = game.hero, e = game.enemy;
-  updateRush(); window.UIX.stage();
+  updateRush();
   const bb = $('#burstbtn'); bb.hidden = !C.has(s, 'burst');
   const full = s.burst >= 100, on = h.burstT > 0;
   bb.style.setProperty('--p', (on ? (h.burstT / (game.burstMax || 8)) * 100 : s.burst) + '%'); bb.classList.toggle('ready', full && !on); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? Math.ceil(h.burstT) + '秒' : full ? '押せ！' : Math.floor(s.burst) + '%';
@@ -297,7 +278,7 @@ function pKen(p) {
   const r = C.resonance(s);
   p.append(el('ul', 'reson', Object.entries(C.FAM).map(([k, f]) => `<li class="${r.includes(k) ? 'found' : ''}" style="--k:${f.c}"><b>${f.n}の共鳴</b> ${w.filter((id) => C.KENID[id].fam === k).length}/3　${f.d}</li>`).join('')));
   const auto = el('div', 'row'); for (const [m, label] of [['boss', 'おまかせ：ボス用'], ['idle', 'おまかせ：放置用']]) auto.append(btn(label, () => { C.autoKen(s, m); }, '', lock || !n)); p.append(auto);
-  p.append(el('h2', '', '構成の保存 <small>スキル・核具・権能</small>'));
+  p.append(el('h2', '', '構成の保存 <small>スキル・権能</small>'));
   s.presets.forEach((q, i) => { const row = el('div', 'row preset'); row.append(el('span', '', `構成${i + 1}<small>${q ? q.ken.map((id) => C.KENID[id] && C.KENID[id].n).filter(Boolean).join('・') || '権能なし' : '未保存'}</small>`), btn('保存', () => { C.savePreset(s, i); toast(`構成${i + 1}に保存した`); }), btn('呼び出す', () => { if (!C.loadPreset(s, i)) return false; buildSkillBar(); toast(`構成${i + 1}に切り替えた`); }, 'primary', !q || lock)); p.append(row); });
   p.append(el('h2', '', '権能の一覧'));
   const list = el('div', 'kenlist');
@@ -394,24 +375,22 @@ function pGrow(p) {
   }
   const row = el('div', 'row'), a = btn('おまかせで割り振る', () => C.spreadStats(state), 'primary', !state.pts), b = btn('自動割り振り ' + (state.autoStat ? 'ON' : 'OFF'), () => { state.autoStat = !state.autoStat; if (state.autoStat) C.spreadStats(state); });
   a.dataset.k = 'spread'; b.dataset.k = 'autostat'; b.setAttribute('aria-pressed', state.autoStat); row.append(a, b); p.append(row);
-  window.UIX.titles(p);
   window.UIX.lineage(p);
   pAwaken(p);
   p.append(el('h2', '', '属性の熟練 <small>使うほど、その属性が強くなる</small>'));
   const learned = Object.keys(D.ELEMENTS).filter((k) => k !== 'none' && state.elem[k]);
   p.append(learned.length ? el('dl', 'stats', learned.map((k) => `<div><dt style="color:${D.ELEMENTS[k].c}">${D.ELEMENTS[k].n} 熟練${C.elemLv(state, k)}</dt><dd>+${C.elemLv(state, k) * 2}%</dd></div>`).join('')) : el('p', 'sub', '属性スキルを使うと育ちます。'));
-  p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、核具を作れます。'));
+  p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、主の素材からは特別な武具を作れます。'));
 }
 function pGear(p) {
   const gs = [['gear', '装備'], ['items', '道具']]; if (C.has(state, 'regalia')) gs.push(['regalia', '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
-  if (C.has(state, 'bmat')) gs.push(['crest', '主武具'], ['battle', '戦道具']);
+  if (C.has(state, 'bmat')) gs.push(['crest', '主武具']);
   if (!gs.some((x) => x[0] === gearView)) gearView = 'gear';
   if (gs.length > 1) segment(p, gs, gearView, (v) => (gearView = v));
   if (gearView === 'items') return window.UIX.items(p);
   if (gearView === 'regalia') return window.UIX.regalia(p);
   if (gearView === 'ken') return pKen(p);
   if (gearView === 'crest') return window.UIX.crest(p);
-  if (gearView === 'battle') return window.UIX.battleItems(p);
   const cap = C.gearCap(state);
   p.append(el('h2', '', `装備の鍛錬 <small>現在+${cap}まで（制覇で上限アップ）</small>`));
   for (const [k, g] of Object.entries(C.GEAR)) {
@@ -420,20 +399,11 @@ function pGear(p) {
     const x = btn(capped ? '上限（エリア制覇で解放）' : c.mat > state.unlocked ? `「${a.n}」の解放が必要` : '鍛える', () => { const was = C.gearName(state, k); if (!C.upgradeGear(state, k)) return false; if (C.gearName(state, k) !== was) window.UIX.gearUp(k, C.gearName(state, k)); F.SFX.boom(); toast(`${C.gearName(state, k)} +${state.gear[k]}`); }, 'primary', capped || state.gold < c.gold || have < c.n);
     x.dataset.k = 'gear-' + k; it.append(x); p.append(it);
   }
-  pRelic(p);
   p.append(btn(`素材の一覧　${allMats ? '▲' : '▼'}`, () => { allMats = !allMats; }, 'wide'));
   if (allMats) p.append(el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
 }
-function pWorld(p) {
-  const ws = [['map', '地図']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.open(state)) ws.push(['trial', '試練'], ['hidden', '秘境']);
-  if (state.unlocked >= D.BASE) ws.push(['corr', '回廊']);
-  ws.push(['road', '道しるべ']);
-  if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
-  if (ws.length > 1) segment(p, ws, worldView, (v) => (worldView = v));
-  if (worldView === 'road') return window.UIX.road(p);
-  if (worldView === 'corr') return window.UIX.corridor(p);
-  if (worldView === 'bounty') return window.UIX.bounty(p);
-  if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
+function pGoal(p) {
+  window.UIX.goals(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';
   /* 受け取れるものはすべて、ほかは達成が近い順に3つまで */
@@ -448,6 +418,19 @@ function pWorld(p) {
   p.append(ms);
   if (all.length > limit) p.append(btn(allMissions ? '▲ たたむ' : `▼ ほかの使命 ${all.length - limit}件`, () => { allMissions = !allMissions; }, 'wide'));
   window.UIX.quests(p);
+  window.UIX.titles(p);
+}
+function pWorld(p) {
+  const ws = [['map', '地図'], ['goal', '目標']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.open(state)) ws.push(['trial', '試練'], ['hidden', '秘境']);
+  if (state.unlocked >= D.BASE) ws.push(['corr', '回廊']);
+  ws.push(['road', '道しるべ']);
+  if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
+  if (ws.length > 1) segment(p, ws, worldView, (v) => (worldView = v));
+  if (worldView === 'goal') return pGoal(p);
+  if (worldView === 'road') return window.UIX.road(p);
+  if (worldView === 'corr') return window.UIX.corridor(p);
+  if (worldView === 'bounty') return window.UIX.bounty(p);
+  if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
   window.UIX.nameless(p);
   p.append(el('h2', '', `世界 <small>制覇 ${state.beaten.slice(0, D.MAIN).filter(Boolean).length}/${C.open(state) ? D.MAIN : D.BASE}</small>`));
   p.append(chapterChips(Math.floor(Math.min(state.unlocked, D.MAIN - 1))));
@@ -545,12 +528,12 @@ function boot() {
   A.coreIcon($('#logo').getContext('2d'), 96);
   const press = (sel, fn) => { $(sel).onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); fn(); drain(); updateStage(); }; $(sel).onclick = (ev) => { if (ev.detail === 0) { fn(); drain(); } }; };
   press('#burstbtn', () => { if (!game.unleash()) toast(state.burst >= 100 ? '敵がいる時に解放できます' : '戦うとゲージが溜まります'); });
-  press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush(); window.UIX.bind();
+  press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush();
   $('#newchip').onclick = () => { F.unlock(); F.SFX.tap(); const n = T.pending(state, game); if (n) T.begin(n.id, state, game); };
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { F.unlock(); F.SFX.tap(); setTab(b.dataset.t); const n = T.pending(state, game); if (n && n.tab === b.dataset.t) T.begin(n.id, state, game); }));
   $('#bossbtn').onclick = () => { F.unlock(); if (game.bossMode) game.retreat(); else if (game.challenge()) { F.reset(); F.SFX.warn(); F.say(C.isEndless(state) ? '階層の主、出現' : D.AREAS[state.area].boss.n, '#ff6a7a', 1.6, 46); } drain(); };
   $('#autobtn').onclick = () => { F.unlock(); F.SFX.tap(); state.autoSkill = !state.autoSkill; save(); };
-  $('#goalbox').onclick = () => setTab('world');
+  $('#goalbox').onclick = () => { worldView = 'goal'; setTab('world'); };
   document.addEventListener('pointerdown', () => F.unlock(), { capture: true });
   document.addEventListener('keydown', (e) => { const n = +e.key; if (n >= 1 && n <= 6) { F.unlock(); game.use(n - 1); drain(); } });
   let hiddenAt = null;

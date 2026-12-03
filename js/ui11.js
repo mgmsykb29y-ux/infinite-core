@@ -5,13 +5,13 @@ const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => w
 /* ---------- 道しるべ ---------- */
 const WHAT = {
   dex: 'すべてのスキルの入手先と進化先を調べられる', eat: '撃破後の数秒だけ「喰らう」。少し成長し、運が良ければ大成長', core: '弱点コアを砕くと追撃。なぞって斬り、輪で締める', burst: 'ゲージを溜めて一定時間の強化と大放出',
-  parry: '大技の直前に打ち消して反撃', evolve: 'スキルをより強い姿へ', craft: '素材から特別な効果の装具を作る', fuse: '2つのスキルから新しい技を生む', awaken: '3つの道を選び、固有スキルを得る', stance: '猛攻・守勢・迅雷を切り替える',
+  parry: '大技の直前に打ち消して反撃', evolve: 'スキルをより強い姿へ', fuse: '2つのスキルから新しい技を生む', awaken: '3つの道を選び、固有スキルを得る', stance: '猛攻・守勢・迅雷を切り替える',
   line: '竜・魔・天の分岐進化。姿が変わる', blood: 'HPを払う代わりに強い、新しい属性', bounty: '固有能力を持つ24体に挑む', mark: 'スキルに刻印を刻んで性質を変える', regalia: '強者の遺した装具。組をそろえると特別な効果', third: '2回進化した技が、2つの道のどちらかへ',
 };
 function steps(s) {
   const list = C.UNLOCKS.map((u) => ({ area: u.area, n: u.n, d: WHAT[u.k] || '', done: C.has(s, u.k) }));
   const add = (area, n, d, done) => list.push({ area, n, d, done: done === undefined ? s.unlocked >= area : done });
-  add(1, '核具の装着枠1', '装着枠は10制覇で2、24制覇で3になる'); add(C.MUTANT_AREA + 1, '変異個体', '制覇した土地にまれに現れ、変異核を落とす');
+  add(C.MUTANT_AREA + 1, '変異個体', '制覇した土地にまれに現れ、異界の証を落とす');
   add(C.NORMAL_FROM, '敵の固有能力と階級', '10エリア以降の魔物は能力を持つ。敵の名前の下に表示される');
   add(0, '称号', '成長タブで獲得状況を確認し、1つだけ装着できる');
   add(48, '回廊の主', '無限回廊の10層ごとに限定の主と記録');
