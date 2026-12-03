@@ -246,7 +246,10 @@ function bindRush() {
   $('#corebtn').onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); game.breakCore(); drain(); updateStage(); };
   $('#corebtn').onclick = (ev) => { if (ev.detail === 0) { game.breakCore(); drain(); } };
   $('#rushbtn').onclick = () => { F.unlock(); F.SFX.tap(); state.settings.autoRush = !state.settings.autoRush; save(); updateRush(); };
-  $('#cv').onclick = () => { if (mini) setTab('battle'); };
+  /* スマホでは、押して消えたボタンの「クリック」が下の絵に届くことがある。絵の上で押し始めた時だけ戦闘へ移る */
+  let onView = false;
+  document.addEventListener('pointerdown', (ev) => { onView = ev.target === $('#cv'); }, { capture: true });
+  $('#cv').onclick = () => { const ok = onView; onView = false; if (mini && ok) setTab('battle'); };
   document.addEventListener('keydown', (ev) => { if (ev.code !== 'Space' || /TEXTAREA|INPUT|BUTTON/.test(ev.target.tagName)) return; ev.preventDefault(); if (game.core) game.breakCore(); else if (game.rush) { if (game.rush.phase === 'slash') game.slash(); else game.finish(); } drain(); });
 }
 function updateStage() {
