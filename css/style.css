@@ -212,3 +212,6 @@ body.mini #stancebtn{top:34%;min-width:50px;padding:2px 5px}body.mini #stancebtn
 ul.abil{margin:4px 0 6px;padding-left:16px;font-size:12px;line-height:1.45}ul.abil b{color:#ffb14a}
 .item.won{opacity:.9}.item.set .part{border-top:1px solid #ffffff1a;padding:6px 0 2px}.item.set .part p{margin:2px 0}.item.set .part.on{background:#ffd45a14;border-radius:8px;padding-left:6px;padding-right:6px}.item.set.closed{opacity:.7}.item.gearx{border:2px solid #ffd45a88}
 .seg button{white-space:nowrap}
+.thirdbox{margin-top:8px;border-top:1px dashed #ffd45a88;padding-top:6px}.thirdbox .branch{border:1px solid #ffd45a55;border-radius:10px;padding:6px 8px;margin-top:6px}.thirdbox p{margin:2px 0}.thirdbox .branch button{width:100%;margin-top:4px}
+.msbtn{width:100%;margin:4px 0;font-size:12.5px}
+.thirdhead{width:100%;font-size:12.5px}.thirdhead.ready{border-color:#ffd45a;color:#ffd45a}

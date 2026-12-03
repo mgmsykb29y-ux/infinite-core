@@ -354,9 +354,9 @@ function pSkill(p) {
   for (const id of list) {
     const k = C.SKILL[id], me = state.skills[id], pw = C.skillPower(state, id), pl = C.proLevel(me.pro), on = state.slots.indexOf(id);
     const sup = 1 + (pw - 1) * .35;
-    const fx = [k.pow ? `威力 ${Math.round(k.pow * pw * 100)}%${k.hits ? ' ×' + k.hits + '回' : ''}` : '', k.heal ? `回復 最大HPの${Math.round(Math.min(.9, k.heal * sup) * 100)}%` : '', k.shield ? `盾 最大HPの${Math.round(Math.min(1.2, k.shield * sup) * 100)}%` : '', k.atkUp ? `攻撃+${Math.round(k.atkUp[0] * sup * 100)}%(${k.atkUp[1]}秒)` : '', `再使用 ${C.cooldown(state, id)}秒`].filter(Boolean).join('／');
+    const fx = [k.pow ? `威力 ${Math.round(k.pow * pw * 100)}%${k.hits ? ' ×' + k.hits + '回' : ''}` : '', k.heal ? `回復 最大HPの${Math.round(Math.min(.9, k.heal * sup) * 100)}%` : '', k.shield ? `盾 最大HPの${Math.round(Math.min(1.2, k.shield * sup) * 100)}%` : '', k.atkUp ? `攻撃+${Math.round(k.atkUp[0] * sup * 100)}%(${k.atkUp[1]}秒)` : '', window.UIX.fxWords(k), `再使用 ${C.cooldown(state, id)}秒`].filter(Boolean).join('／');
     const c = el('article', 'item skillcard t-' + k.type);
-    c.innerHTML = `<header>${typeTag(k.type)}${rankTag(k.rank)}${elTag(k.el)}<em>Lv${me.lv}</em></header><h4>${k.n}</h4><p>${k.d}</p><p class="num">${fx}</p><p class="sub">熟練度 ${pl}（${Math.floor(me.pro)}）${k.stage ? '　進化' + k.stage + '段階' : ''}${k.fused ? '　融合スキル' : ''}</p>`;
+    c.innerHTML = `<header>${typeTag(k.type)}${rankTag(k.rank)}${elTag(k.el)}<em>Lv${me.lv}</em></header><h4>${k.n}</h4><p>${k.d}</p><p class="num">${fx}</p><p class="sub">熟練度 ${pl}（${Math.floor(me.pro)}）${k.branch ? '　第3進化' : k.stage ? '　進化' + k.stage + '段階' : ''}${k.fused ? '　融合スキル' : ''}</p>`;
     const row = el('div', 'row');
     const eb = btn(on >= 0 && on < n ? '外す' : '装備', () => { if (on >= 0 && on < n) state.slots[on] = null; else { const free = state.slots.findIndex((x, i) => !x && i < n); if (free < 0) { toast('空き枠がありません。装備中を外してください'); return false; } state.slots[free] = id; } buildSkillBar(); }); eb.dataset.k = 'equip'; c.dataset.id = id; row.append(eb);
     const cost = C.upgradeCost(state, id);
@@ -367,7 +367,7 @@ function pSkill(p) {
       c.append(el('p', 'cost', `進化：${mk(me.lv >= q.lv, 'Lv' + q.lv)}${mk(pl >= q.pro, '熟練度' + q.pro)}${mk(state.gold >= q.gold, '魔晶' + fmt(q.gold))}${mk(state.mats[q.mat] >= q.n, m + q.n)}`));
       if (ready) { const ev = btn('進化させる！', () => { const nid = C.evolve(state, id, (x) => game.emit(x)); if (!nid) return false; F.celebrate('evolve'); drain(); modal('スキルが進化した', skillCard(nid), [{ n: '手に入れた' }], 'shine'); }, 'evolve'); ev.dataset.k = 'evolve'; row.append(ev); }
     }
-    c.append(row); p.append(c);
+    c.append(row); window.UIX.third(c, id); p.append(c);
   }
 }
 function pGrow(p) {
@@ -504,7 +504,7 @@ function welcome() {
   modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? '（上限の${r.capHours}時間）' : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
 }
 
-window.UIK = { el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
+window.UIK = { el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
 
 /* ---- 起動とループ ---- */
 function boot() {

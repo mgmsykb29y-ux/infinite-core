@@ -1,5 +1,5 @@
 // 何も強化しない初心者でも序盤のボスに勝てるか
-const C = require('../js/stage6.js');
+const C = require('../js/stage7.js');
 const A = require('assert');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 for (const [label, auto] of [['オート発動・強化なし', true], ['スキルを一切使わない', false]]) {

@@ -68,6 +68,7 @@ function evolveDef(base) {
   if (k.heal) { k.heal = Math.min(.95, +(k.heal * 1.12).toFixed(2)); if (!k.regen) { k.regen = [.025, 8]; extra.push('再生'); } }
   if (k.shield) { k.shield = +(k.shield * 1.18).toFixed(2); if (!k.reflect) { k.reflect = .25; extra.push('反射'); } else if (!k.regen) { k.regen = [.02, 8]; extra.push('再生'); } }
   if (k.atkUp) { k.atkUp = [+(k.atkUp[0] * 1.15).toFixed(2), k.atkUp[1] + 1]; if (!k.regen) { k.regen = [.02, 8]; extra.push('再生'); } }
+  if (stage === 2 && C.hooks.evolved) C.hooks.evolved(k, extra);
   k.d = `【進化${stage}】${root.d}${extra.length ? `。${extra.join('・')}が加わる` : '。威力が上がる'}`;
   return k;
 }
@@ -115,8 +116,9 @@ function fusedDef(id) {
   if (type === 'sup') Object.assign(k, { cd: 19, atkUp: [.95, 11], regen: [.02, 11] });
   if (type === 'sp') { Object.assign(k, { cd: 12, pow: 5, st: ['stun', 1, 2.8] }); if (ST[q] !== 'stun') k.st2 = st; if (other === 'def') k.shield = .4; if (other === 'heal') k.drain = .4; }
   k.n = `${p === q ? '双' + WORD[p] : WORD[p] + WORD[q]}の${TAIL[type][tier]}`;
+  if (C.hooks.fused) C.hooks.fused(k, p, q, tier);
   const eff = [k.pow && (k.hits ? k.hits + '連撃' : '攻撃'), k.drain && '生命吸収', k.shield && '盾', k.reflect && '反射', k.heal && '回復', k.regen && '再生', k.atkUp && '攻撃力上昇', (k.st || k.st2) && '追加効果'].filter(Boolean);
-  k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。${eff.join('・')}${p !== q && k.pow ? '。弱点を突ける方の属性で当たる' : ''}`;
+  k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。${k.react ? `反応「${k.react}」：${k.reactD}。` : ''}${eff.join('・')}${p !== q && k.pow ? '。弱点を突ける方の属性で当たる' : ''}`;
   return k;
 }
 /* 隠し融合。階級の上がり方は通常と同じで、効果が特別 */

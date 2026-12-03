@@ -1,4 +1,4 @@
-const C = require('../js/stage6.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage7.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -119,4 +119,24 @@ console.log('第3段階OK');
   g = make(64); g.startBounty(0); g.tick(1); g.hero.hp = 1; g.lose(); A.equal(g.bountyAt, null); g.tick(3); g.tick(.1); A.ok(g.enemy && !g.enemy.bounty, '敗北後は通常の戦いへ');
   g.startBounty(3); g.tick(1); g.enemy.age = 80; g.tick(.1); A.equal(g.bountyAt, null);
   console.log('中盤②OK', 'スキル', D.SKILLS.length, '核具', C.RELICS.length);
+}
+
+/* ---- 中盤の新要素③：第3進化・覚醒・修練・秘伝・反応 ---- */
+{
+  A.ok(C.SECRET.length === 24 && C.SECRET.every((h) => C.SKILL[h.a] && C.SKILL[h.b]), '秘伝はすべて実在する素材を使う');
+  const s = C.newState(0); s.lv = 900; s.unlocked = 50; for (let i = 0; i < 50; i++) s.beaten[i] = true; s.gold = 1e15; s.mats = s.mats.map(() => 1e6);
+  const put = (id) => { C.learn(s, id); s.skills[id] = { lv: 80, pro: 1e6 }; };
+  put('ember'); let id = 'ember'; id = C.evolve(s, id); s.skills[id] = { lv: 80, pro: 1e6 }; id = C.evolve(s, id); s.skills[id] = { lv: 80, pro: 1e6 }; A.equal(id, 'ember++'); s.slots[0] = id;
+  let q = C.thirdInfo(s, id); A.ok(q && q.list.length === 2 && q.list.every((x) => !x.ok), '道の条件を満たすまで進めない'); s.bounty = { b01: 6 }; s.finishes = 40; q = C.thirdInfo(s, id); A.ok(q.list.every((x) => x.ok));
+  const n = C.third(s, id, 'a'); A.equal(n, 'ember++*a'); A.equal(s.slots[0], n); A.equal(C.hooks.alias(s, 'ember'), n); A.ok(C.SKILL[n].exec > 0 && C.SKILL[n].rank > C.SKILL['ember++'].rank);
+  const m = C.third(s, n, 'b'); A.equal(m, 'ember++*b'); A.equal(C.hooks.alias(s, 'ember'), m); A.ok(!s.skills[n] && C.SKILL[m].hits > 1); C.learn(s, 'ember'); A.ok(!s.skills.ember, '元の技は重ねて覚えない');
+  put('aw1'); s.awaken = { n: 10, power: 4, guard: 3, hunger: 3 }; q = C.thirdInfo(s, 'aw1'); A.ok(q); const w = C.third(s, 'aw1', 'a'); A.equal(C.SKILL[w].n, '原初の覚醒・烈');
+  s.parries = 200; s.eats = 400; s.cores = 100; s.finishes = 100; s.casts = 2e4; s.deaths = 20; s.totalKills = 3e4; C.grantExtra(s);
+  A.ok(C.MASTERY.every((x) => s.skills[x.id]), '修練'); A.ok(['aw7', 'aw10', 'awx_p2', 'awx_all', 'awx_pg'].every((x) => s.skills[x])); A.ok(!s.skills.awx_p3);
+  const fire = Object.keys(C.SKILL).find((k) => C.SKILL[k].el === 'fire' && C.SKILL[k].type === 'atk'), wind = Object.keys(C.SKILL).find((k) => C.SKILL[k].el === 'wind' && C.SKILL[k].type === 'atk'); put(fire); put(wind);
+  const f = C.fusion(s, fire, wind); A.equal(f.out.react, '延焼'); A.ok(f.out.n.startsWith('延焼の'));
+  const back = C.importSave(C.exportSave(s), 0); A.ok(back.skills[m] && back.skills[w]); A.equal(back.slots[0], m); A.equal(back.thirds, 3);
+  /* すべてのスキルの第3進化が組み立てられる */
+  let made = 0; for (const k of D.SKILLS.slice()) { if (/\+|\*/.test(k.id)) continue; const base = /^aw/.test(k.id) ? k.id : k.id + '++'; if (!C.ensure(base)) continue; for (const x of 'ab') { const t = C.ensureThird(base + '*' + x); if (t) { made++; A.ok(t.n && t.cd >= 3 && (t.pow === undefined || t.pow > 0), t.id); } } }
+  console.log('中盤③OK 基本スキル', D.SKILLS.filter((k) => !/[+*|]/.test(k.id)).length, '第3進化の型', made, '秘伝', C.SECRET.length);
 }
