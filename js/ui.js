@@ -89,7 +89,7 @@ function updateBattle() {
   else if (ready) goal = `${boss} に挑戦できる！`;
   else if (game.eliteDue()) goal = 'まもなく番人が現れる';
   else goal = `あと${need - prog}体で ${end || rg === 2 ? boss + 'に挑戦' : '番人が出現'}`;
-  const R = D.rankup(state.lv), claimable = Object.keys(C.MISSIONS).some((k) => C.mission(state, k).ready);
+  const R = D.rankup(state.lv), claimable = C.anyClaim(state);
   if (hunt) next = state.bounty[hunt.id] ? '再討伐：魔晶・素材・遺片' : `討伐でスキル「${C.SKILL[hunt.skill].n}」`;
   else if (trial) next = state.trials[trial.ken] ? '再挑戦：魔晶と素材' : `突破で権能「${C.KENID[trial.ken].n}」`;
   else if (end) next = `撃破で第${state.endless + 2}層・強化上限アップ`;
@@ -391,9 +391,10 @@ function pGrow(p) {
   p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、核具を作れます。'));
 }
 function pGear(p) {
-  const gs = [['gear', '装備']]; if (C.has(state, 'regalia')) gs.push(['regalia', '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
+  const gs = [['gear', '装備'], ['items', '道具']]; if (C.has(state, 'regalia')) gs.push(['regalia', '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
   if (!gs.some((x) => x[0] === gearView)) gearView = 'gear';
   if (gs.length > 1) segment(p, gs, gearView, (v) => (gearView = v));
+  if (gearView === 'items') return window.UIX.items(p);
   if (gearView === 'regalia') return window.UIX.regalia(p);
   if (gearView === 'ken') return pKen(p);
   const cap = C.gearCap(state);
@@ -401,7 +402,7 @@ function pGear(p) {
   for (const [k, g] of Object.entries(C.GEAR)) {
     const c = C.gearCost(state, k), a = D.AREAS[c.mat], have = state.mats[c.mat], lv = state.gear[k], capped = lv >= cap;
     const it = el('article', 'item gear g-' + k, `<header><span class="type">${g.kind}</span><b>${C.gearName(state, k)}</b><em>+${lv}</em></header><p class="num">1段階ごとに ${g.d}</p><div class="meter mile"><i style="width:${(lv % 10) * 10}%"></i></div><p class="sub">+${(Math.floor(lv / 10) + 1) * 10}で名前が変わる${k === 'charm' ? '' : '（性能がさらに+10%）'}</p><p class="cost"><span class="${state.gold >= c.gold ? 'ok' : 'ng'}">魔晶 ${fmt(state.gold)}/${fmt(c.gold)}</span><span class="${have >= c.n ? 'ok' : 'ng'}">${a.mat} ${fmt(have)}/${c.n}</span></p>${have < c.n ? `<p class="sub">「${a.n}」の魔物・番人・ボスから手に入ります</p>` : ''}`);
-    const x = btn(capped ? '上限（エリア制覇で解放）' : c.mat > state.unlocked ? `「${a.n}」の解放が必要` : '鍛える', () => { if (!C.upgradeGear(state, k)) return false; F.SFX.boom(); toast(`${C.gearName(state, k)} +${state.gear[k]}`); }, 'primary', capped || state.gold < c.gold || have < c.n);
+    const x = btn(capped ? '上限（エリア制覇で解放）' : c.mat > state.unlocked ? `「${a.n}」の解放が必要` : '鍛える', () => { const was = C.gearName(state, k); if (!C.upgradeGear(state, k)) return false; if (C.gearName(state, k) !== was) window.UIX.gearUp(k, C.gearName(state, k)); F.SFX.boom(); toast(`${C.gearName(state, k)} +${state.gear[k]}`); }, 'primary', capped || state.gold < c.gold || have < c.n);
     x.dataset.k = 'gear-' + k; it.append(x); p.append(it);
   }
   pRelic(p);
@@ -416,11 +417,14 @@ function pWorld(p) {
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';
   for (const k in C.MISSIONS) {
-    const m = C.mission(state, k), it = el('article', 'item quest' + (m.ready ? ' ready' : ''), `<header><b>${m.n}</b><em>${m.done ? '完了' : fmt(m.val) + '/' + fmt(m.goal)}</em></header><div class="meter mile"><i style="width:${(m.val / m.goal) * 100}%"></i></div><p class="sub">報酬：魔晶${fmt(m.gold)}・ポイント${m.pts}・${D.AREAS[m.ai].mat}${m.mats}</p>`);
-    if (m.ready) it.append(btn('報酬を受け取る', () => { if (!C.claim(state, k)) return false; F.SFX.learn(); toast('使命達成！報酬を受け取った'); }, 'primary'));
+    const m = C.mission(state, k); if (!m.show) continue;
+    const it = el('article', 'item quest' + (m.ready ? ' ready' : ''), `<header><b>${m.n}</b><em>${m.done ? '完了' : fmt(m.val) + '/' + fmt(m.goal)}</em></header><div class="meter mile"><i style="width:${(m.val / m.goal) * 100}%"></i></div><p class="sub">報酬：${m.gold ? `魔晶${fmt(m.gold)}・ポイント${m.pts}・${D.AREAS[m.ai].mat}${m.mats}` : ''}</p>`);
+    it.querySelector('p.sub').insertAdjacentHTML('beforeend', '　' + window.UIX.itemTags(m.item));
+    if (m.ready) it.append(btn('報酬を受け取る', () => { if (!C.claim(state, k)) return false; F.SFX.learn(); toast(Object.keys(m.item).length ? `使命達成！ ${C.rewardText(m.item)}も手に入れた` : '使命達成！報酬を受け取った'); }, 'primary'));
     ms.append(it);
   }
   p.append(ms);
+  window.UIX.quests(p);
   p.append(el('h2', '', `世界 <small>制覇 ${state.beaten.slice(0, D.MAIN).filter(Boolean).length}/${C.open(state) ? D.MAIN : D.BASE}</small>`));
   p.append(chapterChips(Math.floor(Math.min(state.unlocked, D.MAIN - 1))));
   const ch = chapterView;

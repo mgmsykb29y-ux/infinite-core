@@ -69,7 +69,8 @@ function dex(s) {
       const list = from[k.id] || [], hit = list.find((x) => s.kills[x.e.id]) || list[0];
       if (['ember', 'mend'].includes(k.id)) src = '最初から持っている';
       else if (/^aw\d$/.test(k.id)) src = `第${k.id.slice(2)}覚醒で習得`;
-      else if (['coreburst', 'instinct'].includes(k.id)) src = '旅の始まりで目覚める力';
+      else if (k.id === 'coreburst') src = 'Lv2で目覚める力';
+      else if (k.id === 'instinct') src = 'Lv6で目覚める力';
       else if (hit) src = s.kills[hit.e.id] ? `${hit.a.n}の「${hit.e.n}」` : hit.i <= s.unlocked ? `${hit.a.n}の魔物` : hit.a.hidden ? 'どこかの秘境' : `${D.CHAPTERS[hit.a.ch].split('　')[0]}の地`;
       else if (k.id === D.RARE.skill) src = 'まれに現れる希少な魔物'; else src = '特別な条件';
     }

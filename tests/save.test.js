@@ -1,4 +1,4 @@
-const C = require('../js/stage7.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage8.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -85,7 +85,7 @@ console.log('第3段階OK');
 {
   let seed = 9; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const make = (n) => { const s = C.newState(0); s.lv = 200; s.unlocked = n; for (let i = 0; i < n; i++) s.beaten[i] = true; s.gold = 1e12; const g = new C.Game(s, rng); g.setArea(n); g.tick(1); g.tick(1); return g; };
-  let g = make(11); A.ok(!C.setStance(g.s, 'mou') && !C.chooseLine(g.s, 'ryu') && !C.has(g.s, 'dex'), '解放前は使えない');
+  let g = make(11); A.ok(!C.setStance(g.s, 'mou') && !C.chooseLine(g.s, 'ryu') , '解放前は使えない');
   g = make(30); const base = g.effAtk(), hp = C.heroStats(g.s).hp;
   A.ok(C.setStance(g.s, 'mou')); A.ok(g.effAtk() > base * 1.29); C.setStance(g.s, 'auto'); A.ok(g.effAtk() > base * 1.1 && g.effAtk() < base * 1.29, 'おまかせは控えめ');
   C.setStance(g.s, 'jin'); A.equal(g.rushMax(), C.RUSH.max + 12); C.setStance(g.s, 'none'); A.equal(g.effAtk(), base);
@@ -139,4 +139,21 @@ console.log('第3段階OK');
   /* すべてのスキルの第3進化が組み立てられる */
   let made = 0; for (const k of D.SKILLS.slice()) { if (/\+|\*/.test(k.id)) continue; const base = /^aw/.test(k.id) ? k.id : k.id + '++'; if (!C.ensure(base)) continue; for (const x of 'ab') { const t = C.ensureThird(base + '*' + x); if (t) { made++; A.ok(t.n && t.cd >= 3 && (t.pow === undefined || t.pow > 0), t.id); } } }
   console.log('中盤③OK 基本スキル', D.SKILLS.filter((k) => !/[+*|]/.test(k.id)).length, '第3進化の型', made, '秘伝', C.SECRET.length);
+}
+
+/* ---- 使命の拡充：道具・挑戦使命・隠し使命・隠しスキル ---- */
+{
+  let seed = 21; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const s = C.newState(0), g = new C.Game(s, rng);
+  A.ok(C.has(s, 'dex'), '図鑑は最初から'); A.ok(!C.mission(s, 'hunt').show && C.mission(s, 'kill').show);
+  s.missions.kill = 4; s.totalKills = 500; A.ok(C.claim(s, 'kill')); A.equal(Object.keys(s.items).length, 1, '使命で道具が手に入る'); s.items = { exp: 1 };
+  const lv = s.lv, ex = s.exp; A.ok(g.useItem('exp') && (s.lv > lv || s.exp > ex) && !s.items.exp && !g.useItem('exp'));
+  s.eliteWins = 1; A.ok(C.claimQuest(s, 'q01') && !C.claimQuest(s, 'q01')); A.ok(!C.claimQuest(s, 'q30'));
+  C.give(s, 'smith'); const w = s.gear.weapon + s.gear.armor + s.gear.charm; A.ok(g.useItem('smith')); A.equal(s.gear.weapon + s.gear.armor + s.gear.charm, w + 1);
+  C.give(s, 'hunt'); g.useItem('hunt'); A.equal(s.boost, 300); C.give(s, 'shard'); A.ok(!g.canItem('shard'));
+  A.equal(C.HIDDEN.length, 10); A.ok(C.HIDDEN.every((h) => C.SKILL[h.skill].hidden)); s.deaths = 20; C.findHidden(s); A.ok(s.skills.hs_rise && s.secretQ.rise); A.ok(!s.skills.hs_gold); s.kills.goldslime = 5; for (let i = 0; i < 30; i++) g.tick(.1); A.ok(s.skills.hs_gold);
+  /* 主を瀕死で倒すと記録される */
+  const t = new C.Game(C.newState(0), rng); t.s.bossWins = 1; t.tick(1); t.s.progress[0] = 999; t.s.region[0] = 2; A.ok(t.challenge()); t.tick(1); t.tick(.1); t.hero.hp = 1; t.enemy.hp = 1; t.hit(1e9, 'none'); A.ok(t.s.feats.brink === 1 && t.s.feats.bare === 1); A.ok(Object.keys(t.s.items).length > 0, '主は2回に1回、道具を落とす');
+  const back = C.importSave(C.exportSave(s), 0); A.deepEqual(back.items, s.items); A.deepEqual(back.quests, { q01: 1 }); A.ok(back.skills.hs_rise && back.secretQ.rise);
+  console.log('使命拡充OK 挑戦', C.QUESTS.length, '隠し', C.HIDDEN.length, '道具', C.ITEMS.length, 'スキル', D.SKILLS.length);
 }
