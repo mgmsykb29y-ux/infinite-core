@@ -60,7 +60,7 @@ const SECRETS = {
 /* 条件を満たすと手に入る権能 */
 const CONDS = {
   tokigui: { hint: 'スキルを数多く放つ', goal: 3000, unit: '回発動', val: (s) => s.casts },
-  issen: { hint: '無限回廊を登る', goal: 10, unit: '層踏破', val: (s) => s.endless },
+  issen: { hint: '無限回廊を登る', goal: 10, unit: '層踏破', val: (s) => Math.max(s.deep || 0, s.oldFloor || 0, s.endless) },
   yume: { hint: 'ゲームを閉じて休み、放置の成果を受け取る', goal: 3, unit: '回受け取る', val: (s) => s.rests },
   gyakuri: { hint: '敗北から学ぶ', goal: 20, unit: '回敗北', val: (s) => s.deaths },
 };

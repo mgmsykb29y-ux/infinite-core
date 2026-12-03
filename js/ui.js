@@ -73,15 +73,16 @@ function updateBattle() {
   $('#hptext').textContent = `HP ${fmt(Math.max(0, h.hp))} / ${fmt(st.hp)}${h.shield > 0 ? '　盾 ' + fmt(h.shield) : ''}`;
   const xp = C.expNeed(state.lv);
   $('#lv').textContent = 'Lv ' + state.lv; $('#title').textContent = D.rankup(state.lv).cur.n; $('#expfill').style.width = (state.exp / xp) * 100 + '%'; $('#gold').textContent = fmt(state.gold);
-  const end = C.isEndless(state), ready = game.bossReady(), need = game.need();
+  const end = C.isEndless(state), run = end ? state.run : null, ready = game.bossReady(), need = game.need();
   const trial = game.trial !== null && game.trial !== undefined ? C.TRIALS[game.trial] : null;
   const area = end ? null : D.AREAS[state.area], rg = end ? 0 : state.region[state.area], prog = Math.min(need, end ? state.endlessKills : state.progress[state.area]);
   const boss = end ? '階層の主' : area.boss.n, done = !end && state.beaten[state.area];
   const hunt = game.bountyAt !== null && game.bountyAt !== undefined ? C.BOUNTY[game.bountyAt] : null;
-  $('#areaname').textContent = hunt ? '賞金首' : trial ? '高難易度の試練' : end ? `無限回廊 第${state.endless + 1}層` : `${area.n} 第${rg + 1}区`;
+  $('#areaname').textContent = hunt ? '賞金首' : trial ? '高難易度の試練' : end ? (run ? `回廊の挑戦 第${state.endless + 1}層` : `回廊の稼ぎ場 第${state.endless + 1}層`) : `${area.n} 第${rg + 1}区`;
   let goal, next;
   if (hunt) goal = `${hunt.n}　${hunt.abil.map((a) => C.ABIL[a][0]).join('・')}`;
   else if (trial) goal = `${trial.n} と交戦中`;
+  else if (end && !run) goal = '魔物を狩って力を蓄える';
   else if (game.bossMode) goal = `${boss} と交戦中`;
   else if (game.enemy && game.enemy.elite) goal = '番人と交戦中';
   else if (done && (area.hidden || state.area < state.unlocked)) goal = area.hidden ? '制覇済みの秘境' : '制覇済み。「世界」から次の地へ';
@@ -92,7 +93,7 @@ function updateBattle() {
   const R = D.rankup(state.lv), claimable = C.anyClaim(state);
   if (hunt) next = state.bounty[hunt.id] ? '再討伐：魔晶・素材・遺片' : `討伐でスキル「${C.SKILL[hunt.skill].n}」`;
   else if (trial) next = state.trials[trial.ken] ? '再挑戦：魔晶と素材' : `突破で権能「${C.KENID[trial.ken].n}」`;
-  else if (end) next = `撃破で第${state.endless + 2}層・強化上限アップ`;
+  else if (end) next = run ? `自己記録 第${state.deep}層／制約の倍率×${C.runMult(run)}` : '深くへは「回廊に挑む」';
   else if (done) next = `素材「${area.mat}」集めに最適`;
   else if (area.hidden) next = `制覇で権能「${C.KENID[C.SECRETS[area.id].ken].n}」`;
   else next = `制覇で：${state.area + 1 < D.MAIN ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
@@ -104,6 +105,7 @@ function updateBattle() {
   const bb = $('#bossbtn');
   bb.textContent = game.bossMode ? '撤退する' : ready ? 'ボスに挑む' : end || rg === 2 ? `ボス ${prog}/${need}` : `番人まで ${prog}/${need}`;
   bb.disabled = !game.bossMode && !ready; bb.classList.toggle('glow', ready && !game.bossMode);
+  if (end && !trial && !hunt && !(game.lordAt >= 0 && game.lordAt !== null)) { bb.textContent = run ? '帰還する' : '回廊に挑む'; bb.disabled = false; bb.classList.remove('glow'); }
   const ab = $('#autobtn'); ab.textContent = 'オート発動 ' + (state.autoSkill ? 'ON' : 'OFF'); ab.setAttribute('aria-pressed', state.autoSkill);
   $('#tabs [data-t=grow]').classList.toggle('dot', state.pts > 0);
 }
@@ -448,8 +450,8 @@ function pWorld(p) {
     p.append(c);
   });
   const open = state.unlocked >= D.BASE;
-  const c = el('article', 'item area ch3' + (C.isEndless(state) ? ' here' : '') + (open ? '' : ' closed'), `<b>${open ? '無限回廊' : '？？？'}</b><p class="sub">${open ? `現在 第${state.endless + 1}層。終わりのない上位世界。層を越えるたび強化上限が伸びる` : `全${D.AREAS.length}エリア制覇で解放される、終わりのない世界`}</p>`);
-  if (open) c.append(btn(C.isEndless(state) ? '現在地' : '回廊へ', () => { game.setArea(D.ENDLESS); F.reset(); setTab('battle'); story(); }, 'primary', C.isEndless(state)));
+  const c = el('article', 'item area ch3' + (C.isEndless(state) ? ' here' : '') + (open ? '' : ' closed'), `<b>${open ? '無限回廊' : '？？？'}</b><p class="sub">${open ? `入口から潜る挑戦。自己記録 第${state.deep}層。深く潜るほど強化上限が伸びる` : `全${D.AREAS.length}エリア制覇で解放される、終わりのない世界`}</p>`);
+  if (open) { const b = btn('回廊の画面へ', () => { worldView = 'corr'; $('#panel').scrollTop = 0; }, 'primary'); b.dataset.k = 'tocorr'; c.append(b); }
   p.append(c);
 }
 function pBook(p) {
@@ -531,7 +533,7 @@ function boot() {
   press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush();
   $('#newchip').onclick = () => { F.unlock(); F.SFX.tap(); const n = T.pending(state, game); if (n) T.begin(n.id, state, game); };
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { F.unlock(); F.SFX.tap(); setTab(b.dataset.t); const n = T.pending(state, game); if (n && n.tab === b.dataset.t) T.begin(n.id, state, game); }));
-  $('#bossbtn').onclick = () => { F.unlock(); if (game.bossMode) game.retreat(); else if (game.challenge()) { F.reset(); F.SFX.warn(); F.say(C.isEndless(state) ? '階層の主、出現' : D.AREAS[state.area].boss.n, '#ff6a7a', 1.6, 46); } drain(); };
+  $('#bossbtn').onclick = () => { F.unlock(); if (C.isEndless(state) && !(game.trial >= 0 && game.trial !== null) && !(game.bountyAt >= 0 && game.bountyAt !== null) && !(game.lordAt >= 0 && game.lordAt !== null)) { if (state.run) window.UIX.runLeave(); else window.UIX.runEnter(); return; } if (game.bossMode) game.retreat(); else if (game.challenge()) { F.reset(); F.SFX.warn(); F.say(C.isEndless(state) ? '階層の主、出現' : D.AREAS[state.area].boss.n, '#ff6a7a', 1.6, 46); } drain(); };
   $('#autobtn').onclick = () => { F.unlock(); F.SFX.tap(); state.autoSkill = !state.autoSkill; save(); };
   $('#goalbox').onclick = () => { worldView = 'goal'; setTab('world'); };
   document.addEventListener('pointerdown', () => F.unlock(), { capture: true });

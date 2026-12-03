@@ -1,19 +1,22 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage14.js'), D = require('../js/data4.js');
+const C = require('../js/stage15.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
 const ALLOW = (typeof process !== 'undefined' && process.env.ALLOW) || '';
-function run(seed, { casual = false, lazy = false, idle = false, hours = 30, from = null, extras = true, snap = null, until = 0, carry = null } = {}) {
+function run(seed, { casual = false, lazy = false, idle = false, hours = 30, from = null, extras = true, snap = null, until = 0, carry = null, corridor = false } = {}) {
   const s = from ? C.importSave(from, 0) : C.newState(0); s.autoSkill = true; s.autoStat = true; if (typeof process !== 'undefined' && process.env.AUTO) s.settings.autoBurst = s.settings.autoEat = true; const g = new C.Game(s, rnd(seed));
-  if (from) g.setArea(s.area === D.ENDLESS ? D.BASE : s.area);
+  if (from) g.setArea(s.area);
+  /* corridor: 5分稼いでから回廊に挑むのを繰り返す */
+  let rest = 0; if (corridor) { s.settings.autoPick = s.settings.autoBurst = s.settings.autoRush = true; g.setArea(D.ENDLESS); }
   let hunt = 0, side = 0, t = 0, cool = 0, lastClear = 0, fails = 0, elosses = 0, fight = [], born = 0; const out = []; let done = null;
   if (carry) { t = lastClear = carry.t; cool = carry.cool; side = carry.side; hunt = carry.hunt; }
   const stop = t + hours * 3600;
   while (t < stop) {
     if (until && s.unlocked >= until) { out.save = C.exportSave(s); out.carry = { t, cool, side, hunt }; return out; }
+    if (corridor && !s.run && t >= rest) C.startRun(g);
     g.tick(.1); t += .1;
     const e = g.enemy;
     if (e && e.charge > 0 && e.charge < 2.2 && (!casual || g.rng() < .04)) for (let i = 0; i < 6; i++) { const k = C.SKILL[s.slots[i]]; if (k && (k.shield || (k.st && k.st[0] === 'stun')) && g.canUse(i)) { g.use(i); break; } }
@@ -29,6 +32,7 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
       if (v.t === 'win' && !v.boss && !v.elite) fight.push(t - born);
       if (v.t === 'lose') { if (v.boss) { fails++; cool = t + (casual ? 60 : 30); } if (v.elite) elosses++; }
       if (v.t === 'clear') { const f = fight.reduce((a, b) => a + b, 0) / (fight.length || 1); out.push(`${String(v.area + 1).padStart(2)} ${D.AREAS[v.area].n.padEnd(10, '　')} ${((t - lastClear) / 60).toFixed(1).padStart(5)}分 計${(t / 60).toFixed(0).padStart(4)}分 Lv${s.lv} (推奨${D.AREAS[v.area].lv}) 雑魚${f.toFixed(1)}秒 ボス敗北${fails} 番人敗北${elosses} スキル${Object.keys(s.skills).length} 覚醒${s.awaken.n} 進化${s.evolutions} 融合${s.fusions} 核具${Object.keys(s.relics).length}`); lastClear = t; fails = 0; elosses = 0; fight = []; g.setArea(s.unlocked); if (s.unlocked === D.BASE && snap && !D.AREAS[v.area].hidden) snap(C.exportSave(s), t); if (s.unlocked === D.MAIN) done = t; }
+      if (v.t === 'runend') { rest = t + 300; (out.runs = out.runs || []).push({ at: Math.round(t / 60), d: v.depth, m: v.mult, lv: s.lv }); }
       if (v.t === 'bountywin') out.push(`   賞金首 ${C.BOUNTY[v.i].n} 計${(t / 60).toFixed(0)}分`);
       if (v.t === 'trialwin') out.push(`   試練突破 ${v.id} 計${(t / 60).toFixed(0)}分`);
     }
@@ -36,13 +40,13 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
     /* 第3段階：権能を装着し、試練と秘境にも挑む */
     /* 勝てない相手は2分で引き上げる */
     if (g.bountyAt !== null && g.bountyAt !== undefined && g.enemy && g.enemy.bounty && g.enemy.age > 120) { out.push(`   賞金首撤退 ${g.enemy.bounty.n} 残HP${Math.round(g.enemy.hp / g.enemy.max * 100)}%`); g.retreat(); }
-    if (C.has(s, 'bounty') && extras && !lazy && Math.round(t * 10) % 600 === 0) {
+    if (C.has(s, 'bounty') && extras && !lazy && !corridor && Math.round(t * 10) % 600 === 0) {
       for (const id of s.gearx) if (id) C.forge(s, id);
       if (!g.bossMode && t > hunt) { const i = C.BOUNTY.findIndex((b, k) => !s.bounty[b.id] && g.canBounty(k)); if (i >= 0 && g.startBounty(i)) hunt = t + (C.open(s) ? 600 : 360); }
     }
     if (C.open(s) && extras && !lazy && Math.round(t * 10) % 600 === 0) {
       C.autoKen(s, g.bossMode ? 'boss' : 'idle');
-      if (!g.bossMode && t > side) { const i = C.TRIALS.findIndex((x, k) => !s.trials[x.ken] && g.canTrial(k)); if (i >= 0) { C.autoKen(s, 'boss'); g.startTrial(i); side = t + 240; } }
+      if (!corridor && !g.bossMode && t > side) { const i = C.TRIALS.findIndex((x, k) => !s.trials[x.ken] && g.canTrial(k)); if (i >= 0) { C.autoKen(s, 'boss'); g.startTrial(i); side = t + 240; } }
     }
     if (Math.round(t * 10) % (casual ? 600 : 50) === 0) {
       for (const k in C.MISSIONS) C.claim(s, k);
@@ -69,7 +73,7 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30, fro
         for (const m of order) { const id = pick.find((x) => C.markable(x, m) && !C.markOf(s, x)); if (id) C.setMark(s, id, m); }
       }
     }
-    if (g.bossReady() && !g.bossMode && t > cool) g.challenge();
+    if (!s.run && g.bossReady() && !g.bossMode && t > cool) g.challenge();
     if (done && t > done + 600) break;
   }
   out.push(`終了 Lv${s.lv} 到達エリア${s.unlocked} 回廊${s.endless + 1}層 敗北${s.deaths} 装備${JSON.stringify(s.gear)} 踏破=${done ? (done / 60).toFixed(0) + '分' : '未'}`);

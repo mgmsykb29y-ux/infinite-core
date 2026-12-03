@@ -1,0 +1,86 @@
+/* v9：無限回廊の挑戦の画面 */
+(function () {
+const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK, X = window.UIX;
+
+const curseLine = (id) => { const x = C.CURSE[id]; return `<b>${x.n}</b><small>${x.d}　<i>報酬+${x.w * 12}%</i></small>`; };
+const boonLine = (id) => { const x = C.BOON[id]; return `<b>${x.n}</b><small>${x.d}</small>`; };
+const list = (o, T) => Object.entries(o).map(([k, n]) => `<li>${T[k].n}${n > 1 ? ' ×' + n : ''}<small>　${T[k].d}</small></li>`).join('');
+
+function enter() { const { game, setTab, drain } = K(); if (!C.startRun(game)) return false; F.reset(); setTab('battle'); drain(); return true; }
+function leave() {
+  const { state, modal, game, drain, save } = K(), run = state.run; if (!run) return;
+  const r = C.endReward(run, run.depth);
+  modal('回廊から帰還する', `<p>第${run.depth}層まで越えた挑戦を終えます。</p><p class="sub">受け取り：異界の証×${r.proof}・追想の結晶×${r.stones}</p>`, [{ n: '続ける' }, { n: '帰還する', cls: 'primary', f: () => { C.endRun(game, 'return'); F.reset(); drain(); save(); } }]);
+}
+X.runEnter = enter; X.runLeave = leave;
+
+/* ---------- 回廊の画面（上半分） ---------- */
+let showBuild = false;
+X.runPanel = function (p) {
+  const { el, btn, state: s, game, setTab, drain, save } = K(), run = s.run;
+  p.append(el('h2', '', `無限回廊 <small>自己記録 第${s.deep}層${s.oldFloor ? `　旧回廊の記録 第${s.oldFloor}層` : ''}</small>`),
+    el('p', 'sub', '入口から潜る挑戦です。10層ごとに制約と強化を1つずつ選びます。倒れると終わりですが、手に入れた物は残ります。20層より先は敵が急に強くなるので、装備と技の組み方で突破します。1体に150秒かかると押し返されます。'));
+  const go = btn(run ? `挑戦を再開（第${run.depth + 1}層）` : '挑戦する（第1層から）', () => enter(), 'primary wide'); go.dataset.k = 'runstart'; p.append(go);
+  if (run) {
+    p.append(el('article', 'item runbuild', `<header><b>今の挑戦</b><em>報酬×${C.runMult(run)}</em></header><p class="sub">制約</p><ul>${list(run.curses, C.CURSE) || '<li>なし</li>'}</ul><p class="sub">強化</p><ul>${list(run.boons, C.BOON) || '<li>なし</li>'}</ul>`));
+    const q = btn('この挑戦を終えて報酬を受け取る', () => { leave(); return false; }, 'wide'); q.dataset.k = 'runend'; p.append(q);
+  }
+  const here = C.isEndless(s) && !run;
+  const farm = btn(here ? `稼ぎ場にいます（第${s.endless + 1}層）` : `稼ぎ場へ（第${C.farmFloor(s) + 1}層・放置向き）`, () => { if (run) return false; game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'wide', !!run || here); farm.dataset.k = 'farm'; p.append(farm);
+  const auto = btn('制約と強化のおまかせ選択 ' + (s.settings.autoPick ? 'ON' : 'OFF'), () => { s.settings.autoPick = !s.settings.autoPick; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.settings.autoPick); auto.dataset.k = 'autopick'; p.append(auto);
+  const next = C.DEPTHS.findIndex((d) => !s.dm[d]);
+  if (next >= 0) { const r = C.depthReward(next); p.append(el('p', 'hint', `次の節目：第${C.DEPTHS[next]}層 → 追想の結晶×${r.stones}・異界の証×${r.proof}・主人公の光輪が増える`)); }
+  if (s.runs.length) p.append(el('p', 'sub', `最近の挑戦：${s.runs.map((x) => `第${x.d}層（×${x.m}）`).join('、')}`));
+};
+
+/* ---------- 制約と強化を選ぶ ---------- */
+let asking = false;
+function askPick() {
+  const { state: s, modal, game, save, drain } = K(), run = s.run;
+  if (asking || !run || !run.pick || s.settings.autoPick || !C.isEndless(s)) return;
+  asking = true; const p = run.pick, done = () => { asking = false; };
+  if (!p.curse) {
+    modal(`第${run.depth}層を越えた：制約を選ぶ`, `<p class="sub">重い制約ほど、持ち帰る報酬が増えます（今は×${C.runMult(run)}）</p>`,
+      [...p.curses.map((id) => ({ n: curseLine(id), cls: 'pick curse c-' + id.split(':')[0], f: () => { C.pickCurse(game, id); done(); save(); askPick(); } })), { n: 'ここで帰還する', f: () => { done(); C.endRun(game, 'return'); F.reset(); drain(); save(); } }], 'picks9');
+  } else {
+    modal('強化を選ぶ', `<p class="sub">この挑戦の間だけ続きます。受けた制約：${C.CURSE[p.curse].n}</p>`,
+      p.boons.map((id) => ({ n: boonLine(id), cls: 'pick boon', f: () => { C.pickBoon(game, id); done(); save(); K().buildSkillBar(); } })), 'picks9');
+  }
+}
+
+const event = X.event;
+X.event = function (e) {
+  const { state: s, modal, toast, save, buildSkillBar } = K();
+  if (e.t === 'pick') return;
+  if (e.t === 'skip') { F.say(`駆け抜けた！ +${e.n}層`, '#9fffd0', 1.2); return; }
+  if (e.t === 'runstart') { asking = false; toast('回廊に踏み込んだ'); buildSkillBar(); return; }
+  if (e.t === 'runend') {
+    asking = false; save(); buildSkillBar();
+    modal(e.how === 'fall' ? '回廊で倒れた' : e.how === 'time' ? '回廊に押し返された' : '回廊から帰還した', `<div class="get" style="--c:#d8a8ff"><span>${e.record ? '自己記録を更新！' : `自己記録 第${e.best}層`}</span><strong>第${e.depth}層まで到達</strong><p>異界の証×${e.proof}・追想の結晶×${e.stones}（制約の倍率×${e.mult}）</p></div><p class="sub">装備や技、権能を組み替えると、もっと深くへ行けます。</p>`, [{ n: '受け取る', cls: 'primary' }], 'shine');
+    return;
+  }
+  if (e.t === 'depthmile') { save(); F.celebrate('awaken'); modal(`回廊の節目：第${e.d}層`, `<div class="get" style="--c:#9ffcff"><p>追想の結晶×${e.r.stones}・異界の証×${e.r.proof}</p><p>光輪が${e.rank}本になった</p></div>`, [{ n: '刻む', cls: 'primary' }], 'shine'); return; }
+  event(e);
+};
+const tick = X.tick;
+X.tick = function () {
+  tick(); const { state: s, modal, save, game } = K();
+  askPick();
+  $('#stage').classList.toggle('inrun', C.inRun(s));
+  const foe = game.enemy; if (C.inRun(s) && foe && !foe.done && foe.age > C.FURY - 15) $('#next').textContent = `${foe.age > C.FURY ? '敵が猛っている！' : 'まもなく敵が猛る'}　押し返されるまで${Math.max(0, Math.ceil(C.LIMIT - foe.age))}秒`;
+  const limit = C.usableSlots(s);
+  [...$('#skills').children].forEach((b, i) => { if (C.inRun(s) && s.slots[i] && i >= limit) b.classList.add('barred'); });
+  if (s.notice9 && !game.rush) { const n = s.notice9; s.notice9 = 0; save(); modal('無限回廊が生まれ変わりました', `<p>回廊は<b>入口から潜る挑戦</b>になりました。</p><ul class="unlock"><li>前の記録（第${n}層）は「旧回廊の記録」として残り、強化の上限もそのままです</li><li>回廊の主の撃破・物語・称号も引き継ぎます</li><li>「世界」→「回廊」から挑戦できます</li></ul>`); }
+};
+const $ = (q) => document.querySelector(q);
+
+/* ---------- 深さの節目で増える光輪 ---------- */
+const crest = window.ART.crestLook;
+window.ART.crestLook = function (c, s, t, lunge) {
+  crest(c, s, t, lunge);
+  const n = C.depthRank(s); if (!n) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) { const col = ['#9ffcff', '#a8c8ff', '#c9a0ff', '#ff9ae8', '#ff9a9a', '#ffd070', '#fff0a0', '#ffffff'][i]; c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 12; c.lineWidth = 3.5; c.beginPath(); const a = t * (.5 + i * .12) * (i % 2 ? -1 : 1); c.arc(0, -108, 56 + i * 9, a, a + 1.7 + (i % 3) * .5); c.stroke(); }
+  c.restore();
+};
+})();

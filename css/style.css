@@ -292,3 +292,6 @@ body:not([data-tab=battle]) #bitembtn,body:not([data-tab=battle]) #tradebox{disp
 
 #tier{display:block;font-size:10px;color:var(--sub);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.mini #tier{display:none}
 .tiers .tier{margin-bottom:6px}.tiers ul{margin:4px 0 0;padding-left:1.2em;font-size:13px;line-height:1.6}.tier.t-now{border-left:3px solid #6fe8a0}.tier.t-mid{border-left:3px solid #ffd45a}.tier.t-long{border-left:3px solid #c58bff}
+
+.card.picks9 .mrow{flex-direction:column}.card.picks9 .mrow button{width:100%;text-align:left;padding:8px 10px}.card.picks9 button b{display:block;font-size:14px}.card.picks9 button small{display:block;font-size:11px;color:var(--sub)}.card.picks9 button small i{color:#ffd45a;font-style:normal}.card.picks9 button.curse{border-color:#ff6a7a}.card.picks9 button.boon{border-color:#6fe8a0}.card.picks9{max-height:92vh;overflow:auto}.runbuild ul{margin:2px 0 6px;padding-left:1.2em;font-size:13px}.runbuild small{color:var(--sub)}
+.seg{flex-wrap:wrap}.seg button{flex:1 0 auto;min-width:22%;padding-left:6px;padding-right:6px}

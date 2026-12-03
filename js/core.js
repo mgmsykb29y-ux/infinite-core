@@ -109,8 +109,9 @@ const upgradeCost = (s, id) => Math.floor(30 * D.RANKS[SKILL[id].rank].m ** 2 * 
 /* 強化Lv5ごとに再使用時間が短くなる（最大30%） */
 const cooldown = (s, id) => +(SKILL[id].cd * (1 - Math.min(.3, .05 * Math.floor(((s.skills[id] || {}).lv || 1) / 5)))).toFixed(1);
 /* 強化の上限はエリア制覇と回廊の踏破で伸び続ける */
-const skillCap = (s) => 5 + s.unlocked * 3 + s.endless;
-const gearCap = (s) => 5 + s.unlocked * 4 + s.endless * 2;
+const capDepth = (s) => Math.max(s.deep || 0, s.oldFloor || 0);
+const skillCap = (s) => 5 + s.unlocked * 3 + capDepth(s);
+const gearCap = (s) => 5 + s.unlocked * 4 + capDepth(s) * 2;
 function upgradeSkill(s, id) { if (!s.skills[id] || s.skills[id].lv >= skillCap(s)) return false; const c = upgradeCost(s, id); if (s.gold < c) return false; s.gold -= c; s.skills[id].lv++; s.upgrades++; return true; }
 
 const GEAR = { weapon: { n: '核喰らいの剣', d: '攻撃力 +9%', kind: '武器', names: ['錆びた剣', '核喰らいの剣', '血染めの魔剣', '竜断ちの大剣', '神喰らいの刃', '創世の剣'] },
@@ -168,8 +169,8 @@ class Game {
   emit(e) { this.events.push(e); }
   cdRate() { return 1; }
   spdRate() { return 1; }
-  need() { const s = this.s; return isEndless(s) ? 20 : D.AREAS[s.area].need[s.region[s.area]]; }
-  bossReady() { const s = this.s; return isEndless(s) ? s.endlessKills >= 20 : s.region[s.area] === REGIONS - 1 && s.progress[s.area] >= this.need(); }
+  need() { const s = this.s; return isEndless(s) ? (s.run ? 3 : 20) : D.AREAS[s.area].need[s.region[s.area]]; }
+  bossReady() { const s = this.s; return isEndless(s) ? !!s.run && s.endlessKills >= this.need() : s.region[s.area] === REGIONS - 1 && s.progress[s.area] >= this.need(); }
   eliteDue() { const s = this.s; return !isEndless(s) && !s.beaten[s.area] && s.region[s.area] < REGIONS - 1 && s.progress[s.area] >= this.need(); }
   canEnter() { return false; }
   learnMult() { return 1; }

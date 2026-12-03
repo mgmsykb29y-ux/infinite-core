@@ -38,8 +38,8 @@ function read(i) {
 }
 X.corridor = function (p) {
   const { el, btn, state, game, toast, setTab, drain, save, thumb } = K(), n = C.lordCount(state);
-  p.append(el('h2', '', `無限回廊 <small>現在 第${state.endless + 1}層　回廊の主 ${n}/${C.LORDS.length}</small>`), el('p', 'sub', '10層ごとに回廊の主が待ちます。倒すと異界の証と記録が手に入ります。回廊には、ここにしかいない魔物も現れます。'));
-  const go = btn(C.isEndless(state) ? '現在地' : '回廊へ', () => { game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'primary wide', C.isEndless(state)); go.dataset.k = 'gocorridor'; p.append(go);
+  window.UIX.runPanel(p);
+  p.append(el('h2', '', `回廊の主 <small>${n}/${C.LORDS.length}</small>`), el('p', 'sub', '挑戦中の10層ごとに現れます。記録が届いた主は、ここから何度でも挑めます。'));
   const next = C.LORDS.findIndex((x) => !state.lords[x.i]);
   for (const x of C.LORDS) {
     const own = !!state.lords[x.i], passed = C.canLord(state, x.i);

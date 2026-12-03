@@ -88,7 +88,7 @@ const WALKERS = [
   N('cw4', '扉を背負う亀', 'water', ['turtle', '#204058', '#ffb870', 1]),
 ];
 const lordFloor = (i) => (i + 1) * 10;
-const canLord = (s, i) => !!LORDS[i] && s.unlocked >= D.BASE && s.endless + 1 > lordFloor(i);
+const canLord = (s, i) => !!LORDS[i] && s.unlocked >= D.BASE && (!!s.lords[i] || Math.max(s.deep || 0, s.oldFloor || 0) >= lordFloor(i));
 const lordCount = (s) => LORDS.filter((x) => s.lords[x.i]).length;
 const CTRADES = [
   { id: 'items', n: '異界の荷', d: '経験の書と魔晶袋を2つずつ', cost: 3, can: () => true, get: (s) => { for (const k of ['exp', 'gold']) s.items[k] = Math.min(999, (s.items[k] || 0) + 2); } },
@@ -254,7 +254,7 @@ P.win = function () {
   if (sg(e, 'stand') && !e.sg.stood && !this.rush) { e.sg.stood = true; e.hp = e.max * .12; this.emit({ t: 'sig', text: 'こらえた！' }); return; }
   if (e.lord === undefined) return o.win.call(this);
   if (this.rush && !this.rush.final) { e.hp = 1; return; }
-  const i = e.lord, first = !s.lords[i], say = (x) => this.emit(x), proof = first ? 6 : 2;
+  const i = e.lord, first = !s.lords[i], say = (x) => this.emit(x), proof = first ? 6 : 1;
   e.done = true; e.hp = 0; s.lords[i] = (s.lords[i] || 0) + 1; s.proof += proof; s.gold += e.gold * (first ? 3 : 1); s.bossWins++; s.totalKills++; delete s.analysis[this.key(e)];
   const mats = first ? 5 : 1; s.mats = s.mats.map((m, j) => (j < D.BASE ? m + mats : m));
   const exp = Math.max(1, Math.round(e.exp * C.expMod(s.lv, e.lv)));
