@@ -1,7 +1,7 @@
 /* 追加の世界・魔物・スキル。ここで最終的なエリアの順番と難易度を決める */
 (function (root) {
 const D = typeof module !== 'undefined' ? require('./data.js') : root.DATA;
-D.VERSION = '1.1.0';
+D.VERSION = '1.2.0';
 
 const S = (id, n, el, rank, type, cd, o, d) => D.SKILLS.push({ id, n, el, rank, type, cd, d, ...o });
 /* 序盤の贈り物 */

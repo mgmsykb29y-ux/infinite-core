@@ -152,7 +152,7 @@ function pSkill(p) {
   const n = C.slotCount(state);
   p.append(el('h2', '', `装備中のスキル <small>${n}/6枠　${C.slotHint(state)}</small>`));
   const eq = el('div', 'equip');
-  for (let i = 0; i < n; i++) { const id = state.slots[i]; eq.append(btn(id ? C.SKILL[id].n : '空き', () => { if (!id) return false; state.slots[i] = null; buildSkillBar(); }, id ? 'filled t-' + C.SKILL[id].type : 'empty')); }
+  for (let i = 0; i < n; i++) { const id = state.slots[i]; const sb = btn(id ? C.SKILL[id].n : '空き', () => { if (!id) return false; state.slots[i] = null; buildSkillBar(); }, id ? 'filled t-' + C.SKILL[id].type : 'empty'); sb.dataset.slot = i; eq.append(sb); }
   p.append(eq, el('p', 'sub', `装備中をタップで外せます。強化は現在Lv${C.skillCap(state)}まで（エリア制覇で上限アップ）。`));
   const ids = Object.keys(state.skills);
   p.append(el('h2', '', `習得スキル <small>${ids.length}/${D.SKILLS.length}種</small>`));
@@ -173,7 +173,7 @@ function pSkill(p) {
     const c = el('article', 'item skillcard t-' + k.type);
     c.innerHTML = `<header>${typeTag(k.type)}${rankTag(k.rank)}${elTag(k.el)}<em>Lv${me.lv}</em></header><h4>${k.n}</h4><p>${k.d}</p><p class="num">${fx}</p><p class="sub">熟練度 ${pl}（${Math.floor(me.pro)}）　進化・融合は第2段階で解放</p>`;
     const row = el('div', 'row');
-    row.append(btn(on >= 0 && on < n ? '外す' : '装備', () => { if (on >= 0 && on < n) state.slots[on] = null; else { const free = state.slots.findIndex((x, i) => !x && i < n); if (free < 0) { toast('空き枠がありません。装備中を外してください'); return false; } state.slots[free] = id; } buildSkillBar(); }));
+    const eb = btn(on >= 0 && on < n ? '外す' : '装備', () => { if (on >= 0 && on < n) state.slots[on] = null; else { const free = state.slots.findIndex((x, i) => !x && i < n); if (free < 0) { toast('空き枠がありません。装備中を外してください'); return false; } state.slots[free] = id; } buildSkillBar(); }); eb.dataset.k = 'equip'; c.dataset.id = id; row.append(eb);
     const cost = C.upgradeCost(state, id);
     const capped = me.lv >= C.skillCap(state), up = btn(capped ? '上限（制覇で解放）' : `強化 ${fmt(cost)}魔晶`, () => { if (!C.upgradeSkill(state, id)) return false; F.SFX.level(); toast(`${k.n} が Lv${me.lv} になった`); buildSkillBar(); }, 'primary', capped || state.gold < cost); up.dataset.k = 'upskill'; row.append(up);
     c.append(row); p.append(c);
@@ -267,7 +267,7 @@ function pSys(p) {
   const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
   p.append(r4, el('p', 'sub', '音量'), vol);
   p.append(el('h2', '', '案内（チュートリアル）'));
-  const r5 = el('div', 'row'); r5.append(btn('最初から案内を見る', () => { state.tut = {}; state.tutOff = false; T.reset(); setTab('battle'); }, 'primary'), btn(state.tutOff ? '案内 OFF' : '案内 ON', () => { state.tutOff = !state.tutOff; T.reset(); })); p.append(r5);
+  const r5 = el('div', 'row'); r5.append(btn('最初から案内を見る', () => { state.tut = {}; state.tutOff = false; T.replay(); setTab('battle'); }, 'primary'), btn(state.tutOff ? '案内 OFF' : '案内 ON', () => { state.tutOff = !state.tutOff; T.reset(); })); p.append(r5);
   p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。盾のスキルを使うか、ひるみ系で阻止してください。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
   p.append(el('h2', '', '最初からやり直す'));
   const del = el('button', 'danger', 'データを消去'); del.onclick = () => modal('本当に消去しますか？', '<p>現在の冒険をすべて消して最初から始めます。直前のデータは「直前に戻す」に残ります。</p>', [{ n: '消去する', cls: 'danger', f: () => { store.set(PREV, JSON.stringify(state)); start(C.newState(Date.now())); save(); autoBackup(); setTab('battle'); story(); } }, { n: 'やめる' }]); p.append(del);
@@ -321,7 +321,7 @@ function boot() {
     const paused = !$('#modal').hidden || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle') F.render(g, game, t, dt);
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: () => { if (skillFilter !== 'all' || typeFilter !== 'all') { skillFilter = typeFilter = 'all'; renderPanel(); } } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }

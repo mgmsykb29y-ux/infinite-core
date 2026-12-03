@@ -1,73 +1,127 @@
-/* 案内役。必要になった場面で1つずつ教える。いつでも飛ばせる */
+/* 案内役。最初の一回だけ、その画面へ連れて行き、押す場所だけを光らせて教える */
 (function () {
 const C = window.CORE;
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-
-/* when: 出す条件 / tab: 案内先 / target: 光らせる場所 / done: 達成したら自動で次へ / ok: 読むだけの案内 / pause: 表示中は戦闘を止める */
-const STEPS = [
-  { id: 'cast', title: 'スキルを放つ', tab: 'battle', target: '#skills .skill.ready', when: () => true, text: '通常攻撃は自動です。光っている<b>スキルボタン</b>を押して、力を放ちましょう。', done: (s) => Object.values(s.skills).some((k) => k.pro > 0) },
-  { id: 'types', title: 'スキルは色で見分ける', tab: 'battle', target: '#skills', when: (s) => s.totalKills >= 2 && Object.keys(s.skills).length > 2, ok: true, text: '敵を倒すと魔核が力を喰らい、新しいスキルを覚えます。ボタンの色は<b class="c-atk">赤＝攻撃</b>・<b class="c-def">青＝防御</b>・<b class="c-heal">緑＝回復</b>・<b class="c-sup">黄＝補助</b>・<b class="c-sp">紫＝特殊</b>です。' },
-  { id: 'alloc', title: '能力値を割り振る', tab: 'grow', target: '[data-k=spread]', when: (s) => s.lv >= 3 && s.pts > 0 && !s.autoStat, text: 'レベルが上がると<b>ポイント</b>がもらえます。「<b class="c-atk">力</b>」は攻撃、「<b class="c-heal">体</b>」はHP、「<b class="c-def">守</b>」は防御。まずは<b>おまかせで割り振る</b>を押しましょう。自分で選んでも大丈夫です。', done: (s) => s.pts === 0 },
-  { id: 'autostat', title: '割り振りの自動化', tab: 'grow', target: '[data-k=autostat]', when: (s) => s.tut.alloc && s.lv >= 6, ok: true, text: '毎回の操作が面倒なら<b>自動割り振り</b>をONにできます。いつでも切り替えられます。' },
-  { id: 'equip', title: 'スキルを入れ替える', tab: 'skill', target: '.equip', when: (s) => Object.keys(s.skills).length >= 5, ok: true, text: '上の枠が<b>装備中</b>のスキルです。タップで外し、下の一覧の<b>装備</b>で付けます。攻撃だけでなく、<b class="c-def">防御</b>か<b class="c-heal">回復</b>を1つ入れると安定します。' },
-  { id: 'upskill', title: 'スキルを強化する', tab: 'skill', target: '[data-k=upskill]:not(:disabled)', when: (s) => s.lv >= 4 && Object.keys(s.skills).some((id) => s.skills[id].lv < C.skillCap(s) && s.gold >= C.upgradeCost(s, id)), text: '<b>魔晶</b>でスキルのレベルを上げられます。威力が伸び、Lv5ごとに再使用が早く、Lv10ごとに威力が大きく跳ねます。光る<b>強化</b>ボタンを押しましょう。', done: (s) => s.upgrades > 0 },
-  { id: 'weapon', title: '武器を鍛える', tab: 'gear', target: '[data-k=gear-weapon]', when: (s) => s.totalKills >= 12, gift: 'weapon', text: '敵が落とす<b>素材</b>と<b>魔晶</b>で装備を鍛えます。必要なぶんを用意しました。<b class="c-atk">武器</b>の「鍛える」を押すと攻撃力が上がります。', done: (s) => s.gear.weapon > 0 },
-  { id: 'armor', title: '防具を鍛える', tab: 'gear', target: '[data-k=gear-armor]', when: (s) => s.tut.weapon, gift: 'armor', text: '次は<b class="c-def">防具</b>です。HPと防御力が上がり、ボスの大技に耐えやすくなります。10段階ごとに名前が変わり、大きく強くなります。', done: (s) => s.gear.armor > 0 },
-  { id: 'auto', title: 'おまかせ戦闘', tab: 'battle', target: '#autobtn', when: (s) => s.totalKills >= 7, ok: true, text: '<b>オート発動</b>をONにすると、スキルを自動で使います。操作が忙しいと感じたら使ってください。いつでも切り替えられます。', done: (s) => s.autoSkill },
-  { id: 'elite', title: '番人が現れる', tab: 'battle', target: '#goalbox', when: (s, g) => g.enemy && g.enemy.elite, ok: true, pause: true, text: '各地は3つの区に分かれ、区の終わりに<b>番人</b>が立ちはだかります。倒すと力を確実に喰らえて、素材も多く手に入ります。負けても失うものはありません。' },
-  { id: 'guard', title: 'ボスの前に守りを', tab: 'battle', target: '#bossbtn', when: (s, g) => g.bossReady() && !g.bossMode && !s.slots.some(isGuard) && Object.keys(s.skills).some(isGuard), ok: true, okLabel: '装備する', act: (s) => equipGuard(s), text: 'ボスの<b>大技</b>に備えて、<b class="c-def">守り</b>のスキルを装備しておきましょう。下の<b>装備する</b>を押すと自動で付けます。' },
-  { id: 'boss', title: 'ボスに挑む', tab: 'battle', target: '#bossbtn', when: (s, g) => g.bossReady() && !g.bossMode, text: '第3区の討伐を終えました。<b>ボスに挑む</b>を押しましょう。', done: (s, g) => g.bossMode || s.bossWins > 0 },
-  { id: 'charge', title: '大技が来る！', tab: 'battle', target: '#skills .skill.guard.ready', when: (s, g) => g.bossMode && g.enemy && g.enemy.charge > 0 && !!document.querySelector('#skills .skill.guard.ready'), pause: true, press: true, text: '赤いゲージは<b>大技の予告</b>です。光る<b class="c-def">防御</b>スキル（またはひるませるスキル）を押して防ぎましょう！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0) || g.hero.shield > 0 },
-  { id: 'mission', title: '使命で報酬', tab: 'world', target: '#missions', when: (s) => s.beaten[0], ok: true, text: '<b>使命</b>は、いつでも次の目標を示します。達成したら受け取って、魔晶・ポイント・素材を獲得しましょう。ここから新しい土地へも移動できます。' },
-];
-
-let cur = null, box = null, marked = null;
+const q = (s) => document.querySelector(s);
 function isGuard(id) { const k = id && C.SKILL[id]; return !!(k && (k.shield || (k.st && k.st[0] === 'stun'))); }
-/* 守りのスキルを空き枠か末尾の枠に付ける */
-function equipGuard(s) {
-  const own = Object.keys(s.skills).filter(isGuard); if (!own.length) return;
-  const id = own.find((x) => C.SKILL[x].shield) || own[0], n = C.slotCount(s);
-  let i = s.slots.slice(0, n).findIndex((x) => !x); if (i < 0) i = n - 1;
-  s.slots[i] = id;
+const hasGuard = (s) => s.slots.slice(0, C.slotCount(s)).some(isGuard);
+const spare = (s) => Object.keys(s.skills).filter((id) => !s.slots.includes(id));
+const spareGuard = (s) => spare(s).filter(isGuard).sort((a, b) => !!C.SKILL[b].shield - !!C.SKILL[a].shield)[0];
+const pro = (s) => Object.values(s.skills).reduce((a, k) => a + k.pro, 0);
+function giftSkill(s) {
+  const id = Object.keys(s.skills).filter((i) => s.skills[i].lv < C.skillCap(s)).sort((a, b) => C.upgradeCost(s, a) - C.upgradeCost(s, b))[0];
+  if (id) s.gold = Math.max(s.gold, C.upgradeCost(s, id));
 }
-function giftFor(s, kind) {
-  const c = C.gearCost(s, kind); if (s.gear[kind] > 0) return;
+function giftGear(s, kind) {
+  const c = C.gearCost(s, kind);
   s.gold = Math.max(s.gold, c.gold); s.mats[c.mat] = Math.max(s.mats[c.mat], c.n);
 }
-function clear() { if (box) box.remove(); box = null; if (marked) marked.classList.remove('coach'); marked = null; }
-function finish(ctx) { ctx.state.tut[cur.id] = 1; cur = null; clear(); ctx.save(); ctx.refresh(); }
+
+/* tab: 自動で開く画面 / target: 光らせて、そこだけ押せる場所 / when: 出す条件
+   snap+done: 操作が済んだかの判定 / ok: 読んで「次へ」を押す案内 / need: すでに覚えた人には出さない条件 */
+const STEPS = [
+  { id: 'cast', title: 'スキルを放つ', tab: 'battle', target: '#skills .skill.ready.t-atk', when: (s, g) => g.enemy && g.enemy.hp > 0 && g.hero.hp > 0, need: (s) => s.totalKills < 20,
+    text: '通常攻撃は自動。<b>ここを押して</b>スキルを放とう！', snap: pro, done: (s, g, b) => pro(s) > b, praise: 'その調子！光ったら何度でも撃てる' },
+  { id: 'alloc', title: '能力を割り振る', tab: 'grow', target: '[data-k=spread]', when: (s) => s.lv >= 3 && s.pts > 0 && !s.autoStat, need: (s) => s.lv < 25,
+    text: 'レベルアップで<b>ポイント</b>を獲得！<b>ここを押して</b>能力に割り振ろう。', done: (s) => s.pts === 0, praise: '強くなった！力＝攻撃、体＝HP、守＝防御', back: true },
+  { id: 'upskill', title: 'スキルを強化', tab: 'skill', target: '[data-k=upskill]:not(:disabled)', when: (s) => s.lv >= 4, need: (s) => s.upgrades === 0, gift: giftSkill,
+    text: '<b>魔晶</b>を使ってスキルを強くできる。<b>ここで強化！</b>', snap: (s) => s.upgrades, done: (s, g, b) => s.upgrades > b, praise: '威力アップ！Lv5ごとに再使用も早くなる', back: true },
+  { id: 'weapon', title: '武器を鍛える', tab: 'gear', target: '[data-k=gear-weapon]:not(:disabled)', when: (s) => s.totalKills >= 12 && s.gear.weapon < C.gearCap(s), need: (s) => s.gear.weapon === 0, gift: (s) => giftGear(s, 'weapon'),
+    text: '敵の<b>素材</b>で装備を鍛える。材料は用意した。<b>武器をここで鍛える！</b>', snap: (s) => s.gear.weapon, done: (s, g, b) => s.gear.weapon > b, praise: '攻撃力アップ！' },
+  { id: 'armor', title: '防具を鍛える', tab: 'gear', target: '[data-k=gear-armor]:not(:disabled)', when: (s) => s.tut.weapon && s.gear.armor < C.gearCap(s), need: (s) => s.gear.armor === 0, gift: (s) => giftGear(s, 'armor'),
+    text: '次は<b>防具</b>。HPと防御が上がる。<b>ここで鍛える！</b>', snap: (s) => s.gear.armor, done: (s, g, b) => s.gear.armor > b, praise: '守りが固くなった！', back: true },
+  { id: 'unequip', title: '守りを備える ①', tab: 'skill', target: (s) => `.equip [data-slot="${C.slotCount(s) - 1}"]`, when: (s) => !!spareGuard(s) && !hasGuard(s) && s.slots.slice(0, C.slotCount(s)).every(Boolean) && s.lv >= 4,
+    text: 'ボスの大技には<b class="c-def">守りのスキル</b>が必要。まず<b>ここを押して</b>枠を1つ空けよう。', done: (s) => hasGuard(s) || s.slots.slice(0, C.slotCount(s)).some((x) => !x) },
+  { id: 'equip', title: '守りを備える ②', tab: 'skill', target: (s) => `.skillcard[data-id="${spareGuard(s)}"] [data-k=equip]`, when: (s) => !!spareGuard(s) && !hasGuard(s) && s.slots.slice(0, C.slotCount(s)).some((x) => !x) && s.lv >= 4,
+    text: '<b class="c-def">この守りのスキル</b>を<b>ここで装備！</b>', done: (s) => hasGuard(s), praise: '準備完了！スキルは自由に入れ替えられる', back: true },
+  { id: 'types', title: 'スキルは色で見分ける', tab: 'battle', target: '#skills', ok: true, when: (s) => s.tut.cast && s.totalKills >= 3 && Object.keys(s.skills).length > 2, need: (s) => s.totalKills < 40,
+    text: '敵を倒すと力を喰らって新スキルを習得。<br><b class="c-atk">赤＝攻撃</b>　<b class="c-def">青＝防御</b>　<b class="c-heal">緑＝回復</b><br><b class="c-sup">黄＝補助</b>　<b class="c-sp">紫＝特殊</b>' },
+  { id: 'elite', title: '番人が現れた！', tab: 'battle', target: '#goalbox', ok: true, when: (s, g) => g.enemy && g.enemy.elite, need: (s) => s.eliteWins === 0,
+    text: '各地は3つの区に分かれ、区の終わりに<b>番人</b>がいる。負けても失うものはない。' },
+  { id: 'auto', title: 'おまかせ戦闘', tab: 'battle', target: '#autobtn', ok: true, when: (s) => s.tut.cast && s.totalKills >= 8, need: (s) => !s.autoSkill && s.totalKills < 60,
+    text: 'ここを<b>ON</b>にするとスキルを自動で使う。使うかどうかは自由。' },
+  { id: 'boss', title: 'ボスに挑む！', tab: 'battle', target: '#bossbtn:not(:disabled)', when: (s, g) => g.bossReady() && !g.bossMode, need: (s) => s.bossWins === 0,
+    text: '討伐完了！<b>ここを押して</b>ボスに挑もう。', done: (s, g) => g.bossMode },
+  { id: 'charge', title: '大技が来る！', tab: 'battle', target: '#skills .skill.guard.ready', when: (s, g) => g.bossMode && g.enemy && g.enemy.charge > 0,
+    text: '赤いゲージは<b>大技の予告</b>。<b>今すぐここを押して</b>防げ！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0) || g.hero.shield > 0, praise: '見事！大技は守りかひるみで防ぐ' },
+  { id: 'mission', title: '報酬を受け取る', tab: 'world', target: '#missions .quest.ready button', when: (s) => s.beaten[0] && Object.keys(C.MISSIONS).some((k) => C.mission(s, k).ready), need: (s) => s.unlocked <= 1,
+    text: '<b>使命</b>を達成すると報酬がもらえる。<b>ここで受け取ろう！</b>', snap: (s) => Object.values(s.missions).reduce((a, b) => a + b, 0), done: (s, g, b) => Object.values(s.missions).reduce((a, c) => a + c, 0) > b },
+  { id: 'travel', title: '次の土地へ', tab: 'world', target: '.item.area:nth-of-type(2) button.primary', when: (s) => s.tut.mission && s.area === 0 && s.unlocked >= 1, need: (s) => s.unlocked <= 1,
+    text: '新しい土地が解放された。<b>ここを押して</b>先へ進もう！', done: (s) => s.area > 0 },
+];
+
+let cur = null, layer = null, base = 0, shownTab = '', missing = 0, replay = false;
+function clear() { if (layer) layer.root.remove(); layer = null; missing = 0; }
+function build(ctx) {
+  const root = el('div', 'tut'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', cur.title);
+  const shades = [0, 1, 2, 3].map(() => el('div', 'shade'));
+  const ring = el('div', 'ring'), hand = el('div', 'hand', cur.ok ? '' : 'ここ！'), tip = el('div', 'tip');
+  const block = el('div', 'block'); block.hidden = !cur.ok;
+  const row = el('div', 'tiprow');
+  const skip = el('button', 'quiet', '省略'); skip.onclick = () => finish(ctx, false);
+  row.append(skip);
+  if (cur.ok) { const n = el('button', 'primary', '次へ'); n.onclick = () => finish(ctx, false); row.append(n); }
+  tip.append(el('h3', '', cur.title), el('p', '', cur.text), row);
+  root.append(...shades, ring, block, hand, tip); document.body.append(root);
+  layer = { root, shades, ring, hand, tip, block };
+}
+function place(target) {
+  const r = target.getBoundingClientRect(), W = innerWidth, H = innerHeight, p = 5;
+  const x = Math.max(0, r.left - p), y = Math.max(0, r.top - p), x2 = Math.min(W, r.right + p), y2 = Math.min(H, r.bottom + p);
+  const box = (e, l, t, w, h) => Object.assign(e.style, { left: l + 'px', top: t + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
+  const [a, b, c, d] = layer.shades;
+  box(a, 0, 0, W, y); box(b, 0, y2, W, H - y2); box(c, 0, y, x, y2 - y); box(d, x2, y, W - x2, y2 - y);
+  box(layer.ring, x, y, x2 - x, y2 - y); box(layer.block, x, y, x2 - x, y2 - y);
+  const above = (y + y2) / 2 > H * .5;
+  layer.hand.classList.toggle('above', above);
+  layer.hand.style.left = Math.min(W - 40, Math.max(40, (x + x2) / 2)) + 'px';
+  layer.hand.style.top = (above ? y - 6 : y2 + 6) + 'px';
+  const gap = cur.ok ? 12 : 44;
+  Object.assign(layer.tip.style, above ? { top: 'auto', bottom: Math.min(H - y + gap, H - layer.tip.offsetHeight - 8) + 'px' } : { bottom: 'auto', top: Math.min(y2 + gap, H - layer.tip.offsetHeight - 8) + 'px' });
+}
+function finish(ctx, success) {
+  const step = cur; ctx.state.tut[step.id] = 1; cur = null; clear(); ctx.save();
+  if (success && step.praise) ctx.praise(step.praise);
+  if (success && step.back) ctx.go('battle');
+  ctx.refresh();
+}
 const T = {
-  get paused() { return !!(cur && cur.pause && box); },
+  get paused() { return !!(cur && layer && !layer.root.hidden); },
   get current() { return cur && cur.id; },
   reset() { cur = null; clear(); },
-  /* ctx: {state, game, tab, busy, save, refresh} */
+  replay() { replay = true; T.reset(); },
+  /* ctx: {state, game, tab, busy, save, refresh, go, praise, prepare} */
   update(ctx) {
     const s = ctx.state, g = ctx.game;
-    if (s.tutOff || ctx.busy) { if (s.tutOff) T.reset(); else if (box) box.hidden = true; return; }
-    /* 大技の案内は割り込ませる */
+    if (s.tutOff) return T.reset();
+    if (ctx.busy) { if (layer) layer.root.hidden = true; return; }
     const urgent = STEPS.find((x) => x.id === 'charge');
-    if (!s.tut.charge && cur !== urgent && urgent.when(s, g)) { cur = urgent; clear(); }
-    if (!cur) { cur = STEPS.find((x) => !s.tut[x.id] && x.when(s, g)) || null; if (cur) { if (cur.gift) { giftFor(s, cur.gift); ctx.refresh(); } } }
-    if (!cur) return;
-    if (cur.done && cur.done(s, g)) return finish(ctx);
-    /* 条件が消えた案内は一度引っ込めて、次の機会に出す */
-    if (!cur.ok && !cur.gift && !cur.when(s, g)) { cur = null; clear(); return; }
-    const there = ctx.tab === cur.tab;
-    const target = document.querySelector(there ? cur.target : `#tabs [data-t=${cur.tab}]`);
-    const key = cur.id + there;
-    if (!box || box.dataset.key !== key) {
-      if (box) box.remove();
-      box = el('div', 'tip'); box.dataset.key = key; box.setAttribute('role', 'status');
-      const tabName = document.querySelector(`#tabs [data-t=${cur.tab}]`).textContent;
-      box.append(el('h3', '', '案内｜' + cur.title), el('p', '', there ? cur.text : `下の<b>「${tabName}」</b>タブを開いてください。`));
-      const row = el('div', 'tiprow');
-      const off = el('button', 'quiet', '案内をすべて消す'); off.onclick = () => { s.tutOff = true; T.reset(); ctx.save(); };
-      const skip = el('button', cur.ok && there ? 'primary' : '', cur.ok && there ? cur.okLabel || 'わかった' : 'この案内を飛ばす'); skip.onclick = () => { if (cur.act && there) cur.act(ctx.state); finish(ctx); };
-      row.append(off, skip); box.append(row); document.body.append(box);
+    if (!s.tut.charge && cur !== urgent && urgent.when(s, g) && q(urgent.target)) { cur = null; clear(); cur = urgent; base = 0; }
+    if (!cur) {
+      for (const x of STEPS) {
+        if (s.tut[x.id] || !x.when(s, g)) continue;
+        if (!replay && x.need && !x.need(s)) { s.tut[x.id] = 1; continue; }
+        if (x.id === 'charge' && !q(x.target)) continue;
+        cur = x; break;
+      }
+      if (!cur) return;
+      if (cur.gift) cur.gift(s);
+      base = cur.snap ? cur.snap(s) : 0;
     }
-    box.hidden = false;
-    if (marked !== target) { if (marked) marked.classList.remove('coach'); marked = target; if (target && there && ctx.tab !== 'battle') target.scrollIntoView({ block: 'center' }); }
-    if (target) { target.classList.add('coach'); const r = target.getBoundingClientRect(), top = r.top + r.height / 2 > innerHeight * .52; box.classList.toggle('top', top); box.classList.toggle('bottom', !top); }
+    if (cur.done && layer && cur.done(s, g, base)) return finish(ctx, true);
+    if (!layer) {
+      if (ctx.tab !== cur.tab) ctx.go(cur.tab); else ctx.refresh();
+      ctx.prepare();
+    } else if (ctx.tab !== cur.tab) ctx.go(cur.tab);
+    const sel = typeof cur.target === 'function' ? cur.target(s) : cur.target, target = q(sel);
+    /* 押す場所が見つからないときは、固まらないように引っ込める */
+    if (!target) { if (++missing > 8 || !cur.when(s, g)) { cur = null; clear(); } return; }
+    missing = 0;
+    const fresh = !layer;
+    if (fresh) build(ctx);
+    layer.root.hidden = false;
+    if (cur.tab !== 'battle') { const r = target.getBoundingClientRect(); if (fresh || r.top < 60 || r.bottom > innerHeight - 60) target.scrollIntoView({ block: 'center' }); }
+    place(target);
   },
   STEPS,
 };
