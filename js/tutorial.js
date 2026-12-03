@@ -34,6 +34,24 @@ const STEPS = [
     text: 'ボスの大技には<b class="c-def">守りのスキル</b>が必要。まず<b>ここを押して</b>枠を1つ空けよう。', done: (s) => hasGuard(s) || s.slots.slice(0, C.slotCount(s)).some((x) => !x) },
   { id: 'equip', title: '守りを備える ②', tab: 'skill', target: (s) => `.skillcard[data-id="${spareGuard(s)}"] [data-k=equip]`, when: (s) => !!spareGuard(s) && !hasGuard(s) && s.slots.slice(0, C.slotCount(s)).some((x) => !x) && s.lv >= 4,
     text: '<b class="c-def">この守りのスキル</b>を<b>ここで装備！</b>', done: (s) => hasGuard(s), praise: '準備完了！スキルは自由に入れ替えられる', back: true },
+  { id: 'burst', title: '魔核解放！', tab: 'battle', target: '#burstbtn', when: (s, g) => g.canBurst(), need: (s) => s.bursts === 0,
+    text: '戦うと<b>魔核ゲージ</b>が溜まる。満タンになったら<b>ここを押して</b>力を解き放て！8秒間、大幅に強くなる。', snap: (s) => s.bursts, done: (s, g, b) => s.bursts > b, praise: '解放中は攻撃もスキルの回転も跳ね上がる' },
+  { id: 'eat', title: '喰らう', tab: 'battle', target: '#eatbtn', when: (s, g) => !!g.offer && !(g.enemy && g.enemy.charge > 0) && s.tut.cast, need: (s) => s.eats === 0,
+    text: '倒した敵の力は<b>ここを押すと喰らえる</b>。少し成長し、運が良いと大成長やスキルも！押さなくても戦いは進むよ。', snap: (s) => s.eats, done: (s, g, b) => s.eats > b, praise: '喰らうほど強くなる' },
+  { id: 'path', title: '分かれ道', tab: 'battle', target: '#roads', when: (s, g) => g.pathPending() && s.path.t > 0 && !!q('#roads:not([hidden])'),
+    text: '次の区へ向かう道を<b>1つ選ぼう</b>。道の効果と加護が、区の終わりまで続く。', done: (s, g) => !g.pathPending() },
+  { id: 'evolve', title: 'スキル進化', tab: 'skill', target: '[data-k=evolve]', when: (s) => Object.keys(s.skills).some((id) => C.canEvolve(s, id)), need: (s) => s.evolutions === 0,
+    text: '条件を満たしたスキルは<b>進化</b>できる。階級が上がり、新しい効果が加わる。<b>ここで進化！</b>', snap: (s) => s.evolutions, done: (s, g, b) => s.evolutions > b },
+  { id: 'fuse1', title: 'スキル融合 ①', tab: 'skill', target: '[data-k=fusetab]', when: (s) => s.unlocked >= 2 && !!C.suggestFusion(s), need: (s) => s.fusions === 0,
+    text: '2つのスキルを合わせて、新しいスキルを生み出せる。<b>ここで融合の画面へ。</b>', done: () => !!q('[data-k=suggest]') },
+  { id: 'fuse2', title: 'スキル融合 ②', tab: 'skill', view: 'fuse', target: '[data-k=suggest]', when: (s) => s.tut.fuse1 && !!C.suggestFusion(s), need: (s) => s.fusions === 0,
+    text: 'まずは<b>おすすめ</b>を選んでみよう。', done: () => !!q('[data-k=fuse]') },
+  { id: 'fuse3', title: 'スキル融合 ③', tab: 'skill', view: 'fuse', target: '[data-k=fuse]:not(:disabled)', when: (s) => s.tut.fuse2 && !!q('[data-k=fuse]:not(:disabled)'), need: (s) => s.fusions === 0,
+    text: '素材のスキルは失われない。<b>ここで融合！</b>', snap: (s) => s.fusions, done: (s, g, b) => s.fusions > b },
+  { id: 'craft', title: '核具を作る', tab: 'gear', target: '[data-k=craft]:not(:disabled)', when: (s) => C.RELICS.some((r) => C.canCraft(s, r.id)), need: (s) => Object.keys(s.relics).length === 0,
+    text: '素材から、特別な効果を持つ<b>核具</b>を作れる。<b>ここで製作！</b>', snap: (s) => Object.keys(s.relics).length, done: (s, g, b) => Object.keys(s.relics).length > b, praise: '装着した。装備タブで付け替えできる', back: true },
+  { id: 'awaken', title: '覚醒の時', tab: 'grow', target: '#awakebox', when: (s) => C.canAwaken(s), need: (s) => s.awaken.n === 0,
+    text: '魔核が目覚めようとしている。<b>3つの道から1つ</b>を選んで覚醒せよ！', snap: (s) => s.awaken.n, done: (s, g, b) => s.awaken.n > b },
   { id: 'types', title: 'スキルは色で見分ける', tab: 'battle', target: '#skills', ok: true, when: (s) => s.tut.cast && s.totalKills >= 3 && Object.keys(s.skills).length > 2, need: (s) => s.totalKills < 40,
     text: '敵を倒すと力を喰らって新スキルを習得。<br><b class="c-atk">赤＝攻撃</b>　<b class="c-def">青＝防御</b>　<b class="c-heal">緑＝回復</b><br><b class="c-sup">黄＝補助</b>　<b class="c-sp">紫＝特殊</b>' },
   { id: 'elite', title: '番人が現れた！', tab: 'battle', target: '#goalbox', ok: true, when: (s, g) => g.enemy && g.enemy.elite, need: (s) => s.eliteWins === 0,
@@ -42,11 +60,13 @@ const STEPS = [
     text: 'ここを<b>ON</b>にするとスキルを自動で使う。使うかどうかは自由。' },
   { id: 'boss', title: 'ボスに挑む！', tab: 'battle', target: '#bossbtn:not(:disabled)', when: (s, g) => g.bossReady() && !g.bossMode, need: (s) => s.bossWins === 0,
     text: '討伐完了！<b>ここを押して</b>ボスに挑もう。', done: (s, g) => g.bossMode },
-  { id: 'charge', title: '大技が来る！', tab: 'battle', target: '#skills .skill.guard.ready', when: (s, g) => g.bossMode && g.enemy && g.enemy.charge > 0,
-    text: '赤いゲージは<b>大技の予告</b>。<b>今すぐここを押して</b>防げ！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0) || g.hero.shield > 0, praise: '見事！大技は守りかひるみで防ぐ' },
+  { id: 'parry', title: '大技を見切れ！', tab: 'battle', target: '#parrybtn', when: (s, g) => g.canParry() && g.enemy.charge <= g.parryWindow() * .85, need: (s) => s.parries === 0,
+    text: '敵の大技の直前、<b>今ここを押せば</b>攻撃を打ち消して大反撃！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0), praise: '見事！ゲージが残りわずかになったら押そう' },
+  { id: 'charge', title: '守りで防ぐ', tab: 'battle', target: '#skills .skill.guard.ready', when: (s, g) => s.tut.parry && g.bossMode && g.enemy && g.enemy.charge > 0,
+    text: '赤いゲージは<b>大技の予告</b>。<b>今すぐここを押して</b>防げ！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0) || g.hero.shield > 0, praise: '守りやひるみのスキルでも大技を防げる' },
   { id: 'mission', title: '報酬を受け取る', tab: 'world', target: '#missions .quest.ready button', when: (s) => s.beaten[0] && Object.keys(C.MISSIONS).some((k) => C.mission(s, k).ready), need: (s) => s.unlocked <= 1,
     text: '<b>使命</b>を達成すると報酬がもらえる。<b>ここで受け取ろう！</b>', snap: (s) => Object.values(s.missions).reduce((a, b) => a + b, 0), done: (s, g, b) => Object.values(s.missions).reduce((a, c) => a + c, 0) > b },
-  { id: 'travel', title: '次の土地へ', tab: 'world', target: '.item.area:nth-of-type(2) button.primary', when: (s) => s.tut.mission && s.area === 0 && s.unlocked >= 1, need: (s) => s.unlocked <= 1,
+  { id: 'travel', title: '次の土地へ', tab: 'world', target: '.item.area[data-area="1"] button.primary', when: (s) => s.tut.mission && s.area === 0 && s.unlocked >= 1, need: (s) => s.unlocked <= 1,
     text: '新しい土地が解放された。<b>ここを押して</b>先へ進もう！', done: (s) => s.area > 0 },
 ];
 
@@ -95,13 +115,13 @@ const T = {
     const s = ctx.state, g = ctx.game;
     if (s.tutOff) return T.reset();
     if (ctx.busy) { if (layer) layer.root.hidden = true; return; }
-    const urgent = STEPS.find((x) => x.id === 'charge');
-    if (!s.tut.charge && cur !== urgent && urgent.when(s, g) && q(urgent.target)) { cur = null; clear(); cur = urgent; base = 0; }
+    /* 大技の案内は割り込ませる */
+    for (const id of ['parry', 'charge']) { const u = STEPS.find((x) => x.id === id); if (!s.tut[id] && cur !== u && (replay || !u.need || u.need(s)) && u.when(s, g) && q(u.target) && !q(u.target).hidden) { cur = null; clear(); cur = u; base = u.snap ? u.snap(s) : 0; break; } }
     if (!cur) {
       for (const x of STEPS) {
         if (s.tut[x.id] || !x.when(s, g)) continue;
         if (!replay && x.need && !x.need(s)) { s.tut[x.id] = 1; continue; }
-        if (x.id === 'charge' && !q(x.target)) continue;
+        if (x.tab === 'battle' && (x.id === 'charge' || x.id === 'parry' || x.id === 'eat' || x.id === 'burst') && (!q(x.target) || q(x.target).hidden)) continue;
         cur = x; break;
       }
       if (!cur) return;
@@ -111,11 +131,11 @@ const T = {
     if (cur.done && layer && cur.done(s, g, base)) return finish(ctx, true);
     if (!layer) {
       if (ctx.tab !== cur.tab) ctx.go(cur.tab); else ctx.refresh();
-      ctx.prepare();
+      ctx.prepare(cur);
     } else if (ctx.tab !== cur.tab) ctx.go(cur.tab);
     const sel = typeof cur.target === 'function' ? cur.target(s) : cur.target, target = q(sel);
     /* 押す場所が見つからないときは、固まらないように引っ込める */
-    if (!target) { if (++missing > 8 || !cur.when(s, g)) { cur = null; clear(); } return; }
+    if (!target || !target.getBoundingClientRect().width) { if (layer) layer.root.hidden = true; if (++missing > 8 || !cur.when(s, g)) { cur = null; clear(); } return; }
     missing = 0;
     const fresh = !layer;
     if (fresh) build(ctx);

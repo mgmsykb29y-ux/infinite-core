@@ -35,6 +35,15 @@ const SFX = {
   earth: () => { noise(500, 40, .8, .85); tone('sine', 90, 25, .8, .75); tone('square', 60, 30, .3, .2, .15); },
   light: () => { arp([988, 1319, 1976], .05, .16); noise(3000, 8000, .5, .25, .1, 'highpass'); tone('sine', 220, 55, .6, .45, .25); },
   poison: () => [0, .08, .15, .24, .3].forEach((t) => tone('sine', R(180, 420), R(500, 900), .09, .22, t)),
+  burstready: () => arp([784, 1175, 1568, 2349], .05, .2),
+  burst: () => { tone('sawtooth', 60, 900, .5, .35); noise(200, 7000, .5, .4, 0, 'bandpass'); tone('sine', 160, 24, 1.3, .9, .5); noise(3000, 40, 1.5, .9, .5); arp([262, 392, 523, 784, 1047, 1568, 2093], .06, .22, .55); [0, .12, .24].forEach((t) => noise(9000, 2000, .2, .3, .7 + t, 'highpass')); },
+  parry: () => { [2637, 3520, 4699].forEach((f) => tone('square', f, f * .98, .35, .12)); noise(9000, 4000, .16, .6, 0, 'highpass'); tone('triangle', 1760, 880, .5, .25, .02); tone('sine', 150, 28, .8, .85, .16); noise(2200, 50, .8, .75, .16); arp([880, 1319, 1760], .06, .18, .3); },
+  parrymiss: () => tone('sawtooth', 220, 90, .2, .22),
+  eat: () => { tone('sine', 420, 110, .16, .35); tone('sine', 180, 520, .14, .25, .13); noise(900, 120, .2, .25, 0, 'bandpass'); },
+  eatgood: () => arp([659, 880, 1109, 1319], .06, .2, .2), eatgreat: () => { tone('sine', 110, 40, .8, .6, .2); arp([523, 784, 1047, 1319, 1568, 2093, 2637], .07, .24, .2); noise(8000, 2000, 1, .2, .25, 'highpass'); },
+  path: () => { arp([330, 494, 659], .09, .2); noise(300, 2000, .5, .2, 0, 'bandpass'); },
+  evolve: () => { tone('sawtooth', 80, 640, .7, .25); arp([392, 523, 659, 784, 1047, 1319, 1568], .09, .22, .5); tone('sine', 130, 35, .9, .7, .55); noise(4000, 60, 1, .6, .55); },
+  awaken: () => { tone('sawtooth', 40, 400, 1.1, .35); noise(100, 5000, 1.1, .35, 0, 'bandpass'); tone('sine', 110, 20, 1.8, .9, 1.1); noise(2500, 30, 2, .9, 1.1); arp([262, 330, 392, 523, 659, 784, 1047, 1319, 1568, 2093], .08, .24, 1.2); },
   none: () => { noise(8000, 1200, .22, .45, 0, 'highpass'); tone('sawtooth', 500, 60, .25, .22); },
   space: () => { tone('sawtooth', 3200, 120, .35, .28); noise(5000, 60, .9, .75, .3); tone('sine', 100, 25, .9, .7, .3); },
   time: () => { tone('square', 1200, 1200, .04, .2); tone('square', 900, 900, .04, .2, .15); for (let j = 0; j < 12; j++) { noise(8000, 2000, .07, .28, .3 + j * .05, 'highpass'); tone('triangle', 700 + j * 90, 200, .07, .1, .3 + j * .05); } noise(2500, 50, .8, .7, .95); },
@@ -44,6 +53,21 @@ const SFX = {
 let parts = [], list = [], nums = [], texts = [], shake = 0, flash = null, hurtT = 0, lunge = 0, heroHurt = 0, combo = 0, comboT = 0, dying = null, banner = null;
 function burst(x, y, col, n, sp, o = {}) { for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .2, sp); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (o.up || 0), g: o.g ?? 300, l: R(.3, o.life || .9), t: 0, s: R(2, o.s || 7), c: col, sh: o.sh || 0 }); } if (parts.length > 700) parts.splice(0, parts.length - 700); }
 function quake(p, col) { shake = Math.max(shake, p); if (col) flash = { c: col, a: Math.min(.6, p / 55) }; if (opts.shake && p > 18 && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(Math.round(p * 2)); } catch (e) {} }
+function buzz(p) { if (opts.shake && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
+let absorb = [];
+function stage2Event(e) {
+  if (e.t === 'burstready') { SFX.burstready(); say('魔核が満ちた！', '#8ffcff', 1.6); }
+  if (e.t === 'burst') { SFX.burst(); buzz([40, 40, 60, 40, 200]); quake(46, '#bff8ff'); say('魔核解放', '#9ffcff', 2, 110); list.push({ k: 'column', c: '#9ffcff', t: 0, d: 1.4 }, { k: 'ring', c: '#9ffcff', t: 0, d: .7 }, { k: 'ring', c: '#ff6bd5', t: -.2, d: .8 }, { k: 'rift', c: '#ff6bd5', t: 0, d: .8 }); burst(HX, HY, '#9ffcff', 150, 780, { sh: 1, s: 9, life: 1.3 }); burst(FX, FY, '#ff8ae0', 100, 650, { s: 10 }); }
+  if (e.t === 'burstend') say('魔核が静まった', '#8aa8b8', 1);
+  if (e.t === 'parry') { SFX.parry(); buzz([90, 50, 160]); quake(42, '#ffffff'); say('見切り！！', '#ffe66a', 1.8, 100); list.push({ k: 'guard', c: '#ffe66a', t: 0, d: .7 }, { k: 'slashes', c: '#ffe66a', t: 0, d: .8 }, { k: 'ring', c: '#fff', t: 0, d: .5 }); burst(HX + 100, HY - 60, '#fff4b0', 70, 700, { sh: 1, s: 8 }); burst(FX, FY, '#ffe66a', 90, 650, { sh: 1 }); }
+  if (e.t === 'parrymiss') { SFX.parrymiss(); say('早すぎた…', '#aaa', 1); }
+  if (e.t === 'eat') { SFX.eat(); if (e.tier >= 3) { SFX.eatgreat(); buzz([50, 40, 50, 40, 150]); quake(32, e.c); } else if (e.tier >= 1) { SFX.eatgood(); buzz(30 * e.tier); quake(8 + e.tier * 8, e.tier > 1 ? e.c : null); }
+    for (let i = 0; i < 24 + e.tier * 22; i++) absorb.push({ x: FX + R(-120, 120), y: FY + R(-90, 120), t: -R(0, .25), c: e.c });
+    say(e.name, e.c, 1.5 + e.tier * .3, 40 + e.tier * 14); texts.push({ s: e.gains.join('　'), c: '#fff', t: 0, d: 1.8 + e.tier * .4, y: 305, z: e.gains.join('').length > 22 ? 22 : 27 }); texts = texts.slice(-4); }
+  if (e.t === 'path') { SFX.path(); list.push({ k: 'column', c: '#ffe29a', t: 0, d: .9 }); say(`${window.CORE.ROADS[e.id].n}へ`, window.CORE.ROADS[e.id].c, 1.8); }
+  if (e.t === 'pathoffer') SFX.path();
+}
+function celebrate(kind) { SFX[kind === 'awaken' ? 'awaken' : 'evolve'](); buzz(kind === 'awaken' ? [100, 60, 100, 60, 300] : [60, 40, 120]); quake(kind === 'awaken' ? 50 : 30, '#fff'); }
 function skill(sk) {
   const c = window.DATA.ELEMENTS[sk.el].c, big = sk.rank >= 4;
   lunge = .3; banner = { n: sk.n, c, t: 0 };
@@ -64,6 +88,7 @@ function damage(e) {
   if (e.crit) { quake(10); if (performance.now() - dn > 150) { SFX.crit(); dn = performance.now(); } burst(FX, FY, '#fff6b0', 14, 520, { sh: 1, s: 5 }); }
 }
 function event(e) {
+  stage2Event(e);
   if (e.t === 'dmg') damage(e);
   if (e.t === 'skill') { const sk = window.CORE.SKILL[e.id]; skill(sk); }
   if (e.t === 'swing') { lunge = .3; list.push({ k: 'slash', c: '#9fc4ff', t: 0, d: .26, a: R(-1, -.4), x: R(-40, 40), y: R(-30, 50) }); burst(FX, FY + 20, '#cfe0ff', 8, 340, { s: 4, sh: 1 }); shake = Math.max(shake, 4); SFX.swing(); }
@@ -106,9 +131,10 @@ function background(area) {
     else if (kind === 'pillar') { g.lineTo(x + w * .25, base); g.lineTo(x + w * .25, base - h - 40); g.lineTo(x + w * .65, base - h - 40 - rnd(i) * 30); g.lineTo(x + w * .65, base); g.lineTo(x + w, base); }
     else if (kind === 'castle') { g.lineTo(x, base - h); g.lineTo(x + w * .3, base - h); g.lineTo(x + w * .45, base - h - 70); g.lineTo(x + w * .6, base - h); g.lineTo(x + w * .9, base - h); g.lineTo(x + w * .9, base); }
     else { g.lineTo(x + w * .5, base - h * 1.4); g.lineTo(x + w, base - rnd(i + 2) * 40); } x += w; } g.lineTo(780, H); g.fill(); };
-  const k = { plain: 'hill', cave: 'peak', forest: 'tree', swamp: 'tree', grave: 'tomb', desert: 'hill', volcano: 'peak', peak: 'peak', abyss: 'pillar', clock: 'castle', castle: 'castle', heaven: 'pillar', hell: 'tomb', star: 'hill', titan: 'pillar', void: 'peak' }[a.id] || 'peak';
+  const k = a.bg || { plain: 'hill', cave: 'peak', forest: 'tree', swamp: 'tree', grave: 'tomb', desert: 'hill', volcano: 'peak', peak: 'peak', abyss: 'pillar', clock: 'castle', castle: 'castle', heaven: 'pillar', hell: 'tomb', star: 'hill', titan: 'pillar', void: 'peak' }[a.id] || 'peak';
+
   if (a.id === 'plain') { g.fillStyle = '#e8f0d8'; g.beginPath(); g.arc(560, 110, 40, 0, TAU); g.fill(); }
-  if (['castle', 'heaven', 'hell', 'star', 'void', 'endless'].includes(a.id)) { g.save(); g.shadowColor = a.fog; g.shadowBlur = 50; g.fillStyle = '#030207'; g.beginPath(); g.arc(FX, 230, 150, 0, TAU); g.fill(); g.restore(); }
+  if (['castle', 'heaven', 'hell', 'star', 'void', 'endless'].includes(a.id) || (a.ch >= 4 && a.ch % 2)) { g.save(); g.shadowColor = a.fog; g.shadowBlur = 50; g.fillStyle = '#030207'; g.beginPath(); g.arc(FX, 230, 150, 0, TAU); g.fill(); g.restore(); }
   for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${rnd(i) * .5})`; g.fillRect(rnd(i + 200) * W, rnd(i + 400) * 280, 2, 2); }
   g.globalAlpha = .55; sil('#0d0a18', 430, 150, k); g.globalAlpha = .9; sil('#080610', 500, 100, k); g.globalAlpha = 1;
   q = g.createLinearGradient(0, 470, 0, H); q.addColorStop(0, '#161020'); q.addColorStop(1, '#040307'); g.fillStyle = q; g.fillRect(-60, 495, W + 120, 330);
@@ -162,10 +188,14 @@ function render(g, game, t, dt) {
   if (dying) { dying.t += dt; const p = dying.t / dying.d; if (p < 1) drawFoe(dying.en, 1 - p, 1 + p * .25); else dying = null; }
   g.save(); g.translate(HX + (heroHurt > 0 ? R(-10, 10) : 0), HY); g.scale(.92, .92);
   if (game.hero.hp <= 0) { g.globalAlpha = .35; g.rotate(-.5); }
+  const burstOn = game.hero.burstT > 0, aw = (s.awaken && s.awaken.n) || 0;
+  if (aw) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < Math.min(6, aw); i++) { const c = ['#9ffcff', '#ff8ae0', '#ffe66a', '#b6ff9a', '#c58bff', '#ffffff'][i]; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 14; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, 20, 120 + i * 11, 34 + i * 7, Math.sin(t * .7 + i) * .5, t * (1 + i * .2), t * (1 + i * .2) + 4.2); g.stroke(); } g.restore(); }
+  if (burstOn) { A.glowDot(g, 0, 0, 260, '#9ffcff', .5 + .2 * Math.sin(t * 18)); if (Math.random() < dt * 60) burst(HX + R(-110, 110), HY + R(-40, 150), Math.random() < .5 ? '#9ffcff' : '#ff8ae0', 1, 50, { g: -520, s: 9 }); g.scale(1.1, 1.1); }
   A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); g.restore();
   if (game.hero.shield > 0) { g.save(); g.strokeStyle = '#7fe8ff'; g.shadowColor = '#3ad0ff'; g.shadowBlur = 20; g.lineWidth = 4; g.fillStyle = 'rgba(60,180,255,.14)'; g.beginPath(); g.ellipse(HX, HY, 135, 165, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
   if (game.hero.buffs.atk && Math.random() < dt * 30) burst(HX + R(-80, 80), HY + R(0, 140), '#ff8a3a', 1, 30, { g: -380, s: 7 });
-  list.forEach((f) => (f.t += dt)); list = list.filter((f) => f.t < f.d); list.forEach((f) => drawFx(g, f));
+  list.forEach((f) => (f.t += dt)); list = list.filter((f) => f.t < f.d); list.forEach((f) => f.t >= 0 && drawFx(g, f));
+  g.save(); g.globalCompositeOperation = 'lighter'; for (const p of absorb) { p.t += dt; if (p.t < 0) continue; const k = Math.min(1, p.t / .55), q = k * k; A.glowDot(g, p.x + (HX - p.x) * q, p.y + (HY - 10 - p.y) * q - Math.sin(k * Math.PI) * 120, 16 * (1 - k * .5), p.c, 1); } g.restore(); absorb = absorb.filter((p) => p.t < .55);
   g.save(); g.globalCompositeOperation = 'lighter'; for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.l; if (a <= 0) continue; g.globalAlpha = a; g.fillStyle = p.c; if (p.sh) { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); g.fillRect(-p.s * 2, -p.s / 4, p.s * 4 * a, p.s / 2); g.restore(); } else { g.beginPath(); g.arc(p.x, p.y, p.s * a, 0, TAU); g.fill(); } } g.restore(); parts = parts.filter((p) => p.t < p.l);
   for (const n of nums) { n.t += dt; const z = n.s * (1 + Math.max(0, .14 - n.t) * 6); g.globalAlpha = Math.max(0, Math.min(1, (1 - n.t) * 3)); text(g, n.v, n.x, n.y - n.t * 80, z, n.c, n.s > 40 ? n.c : null); if (n.tag) text(g, n.tag, n.x, n.y - n.t * 80 - z * .9, 24, n.c); g.globalAlpha = 1; } nums = nums.filter((n) => n.t < 1);
   g.restore();
@@ -182,8 +212,8 @@ function render(g, game, t, dt) {
     const names = { burn: '燃焼', poison: '毒', stun: 'ひるみ', weak: '衰弱', break: '防御崩し' };
     text(g, Object.keys(e.st).map((k) => names[k]).join(' '), 24, 94, 22, '#ffd08a', null, 'left');
     text(g, `HP ${fmt(Math.max(0, e.hp))}`, 696, 42, 22, '#ddd', null, 'right');
-    if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, '大技 ！ 盾かひるみで防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
-    const an = game.analysis(); if (an) text(g, `解析${an}：与ダメ+${an * 10}% 被ダメ-${an * 7}%`, 24, e.boss ? 156 : 122, 21, '#8ff0ff', null, 'left');
+    if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, '大技 ！ 見切るか盾で防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
+    const an = game.analysis(); if (an) text(g, `解析${an}：与ダメ+${an * 10}% 被ダメ-${an * 6}%`, 24, e.boss ? 156 : 122, 21, '#8ff0ff', null, 'left');
     if (e.life) text(g, `逃走まで ${Math.ceil(e.life - e.age)}秒`, 360, 140, 24, '#ffe27a');
   }
   if (banner) { banner.t += dt; const p = banner.t; if (p < .9) { g.save(); g.globalAlpha = Math.min(1, (.9 - p) * 5); const x = W / 2 - (1 - Math.min(1, p * 7)) * 500; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 160, W, 54); g.fillStyle = banner.c; g.fillRect(0, 160, W, 3); g.fillRect(0, 211, W, 3); text(g, banner.n, x, 200, 38, '#fff', banner.c); g.restore(); } else banner = null; }
@@ -193,7 +223,7 @@ function render(g, game, t, dt) {
   if (combo > 2) text(g, combo + ' HIT', 700, 650, 32 + Math.min(18, combo), '#ffe27a', '#ff6a00', 'right');
 }
 function bar(g, x, y, w, h, r, a, b) { g.fillStyle = '#000c'; g.fillRect(x, y, w, h); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(x + 2, y + 2, (w - 4) * Math.max(0, Math.min(1, r)), h - 4); g.strokeStyle = '#f0c46a99'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); }
-function reset() { parts = []; list = []; nums = []; texts = []; dying = null; banner = null; flash = null; shake = 0; combo = 0; }
+function reset() { absorb = []; parts = []; list = []; nums = []; texts = []; dying = null; banner = null; flash = null; shake = 0; combo = 0; }
 
-window.FXS = { W, H, unlock, SFX, event, kill, levelUp, say, render, fmt, reset, set options(o) { opts = o; } };
+window.FXS = { celebrate, W, H, unlock, SFX, event, kill, levelUp, say, render, fmt, reset, set options(o) { opts = o; } };
 })();

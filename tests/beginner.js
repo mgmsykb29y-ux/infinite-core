@@ -1,5 +1,5 @@
 // 何も強化しない初心者でも序盤のボスに勝てるか
-const C = require('../js/core.js');
+const C = require('../js/stage2.js');
 const A = require('assert');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 for (const [label, auto] of [['オート発動・強化なし', true], ['スキルを一切使わない', false]]) {
@@ -13,7 +13,7 @@ for (const [label, auto] of [['オート発動・強化なし', true], ['スキ�
       if (g.bossReady() && !g.bossMode && t > cool) g.challenge();
     }
     worst.push(log.join('/'));
-    if (auto) A.ok(s.unlocked >= 3, '序盤で行き詰まり');
+    if (auto) A.ok(s.unlocked >= 3, `序盤で行き詰まり seed${seed} unlocked${s.unlocked} Lv${s.lv} ${log} fails${fails} ap${s.area} prog${s.progress[s.area]}`);
   }
   console.log(label, '最初の3ボス撃破(分):', worst.slice(0, 5).join('  '), ' ボス敗北計', fails);
 }

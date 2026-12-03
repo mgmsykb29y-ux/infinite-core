@@ -30,7 +30,13 @@
   </button>
   <main>
     <section id="battle">
-      <div id="stage"><canvas id="cv" aria-label="戦闘画面"></canvas></div>
+      <div id="stage"><canvas id="cv" aria-label="戦闘画面"></canvas>
+        <div id="roads" hidden></div>
+        <button id="roadchip" hidden></button>
+        <button id="parrybtn" hidden><b></b><small></small></button>
+        <button id="eatbtn" hidden><b>喰らう</b><small></small><i></i></button>
+        <button id="burstbtn"><b>魔核<br>解放</b><small></small></button>
+      </div>
       <div class="meter hp"><i id="hpfill"></i><i id="shfill"></i><span id="hptext"></span></div>
       <div class="actions"><button id="autobtn" aria-pressed="false">オート発動</button><button id="bossbtn" disabled>ボス</button></div>
       <div id="skills"></div>
@@ -45,9 +51,12 @@
 <div id="toast" role="status"></div>
 <script src="js/data.js"></script>
 <script src="js/data2.js"></script>
+<script src="js/data3.js"></script>
 <script src="js/core.js"></script>
+<script src="js/stage2.js"></script>
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>
+<script src="js/art3.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/ui.js"></script>

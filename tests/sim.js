@@ -1,20 +1,27 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/core.js'), D = require('../js/data2.js');
+const C = require('../js/stage2.js'), D = require('../js/data3.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-function run(seed, { casual = false, hours = 8 } = {}) {
+/* lazy: 魔核解放・喰らう・分かれ道・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
+/* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
+function run(seed, { casual = false, lazy = false, idle = false, hours = 30 } = {}) {
   const s = C.newState(0); s.autoSkill = true; s.autoStat = true; const g = new C.Game(s, rnd(seed));
   let t = 0, cool = 0, lastClear = 0, fails = 0, elosses = 0, fight = [], born = 0; const out = []; let done = null;
   while (t < hours * 3600) {
     g.tick(.1); t += .1;
     const e = g.enemy;
     if (e && e.charge > 0 && e.charge < 2.2 && (!casual || g.rng() < .04)) for (let i = 0; i < 6; i++) { const k = C.SKILL[s.slots[i]]; if (k && (k.shield || (k.st && k.st[0] === 'stun')) && g.canUse(i)) { g.use(i); break; } }
+    const noact = lazy || idle;
+    if (!noact && g.canBurst() && (!casual || g.rng() < .02)) g.unleash();
+    if (!noact && g.offer && g.offer.t < g.offer.max - .8 && g.rng() < (casual ? .04 : .5)) g.eat();
+    if (!noact && g.pathPending() && g.rng() < .05) g.choose(casual ? Math.floor(g.rng() * 3) : 0);
+    if (!noact && g.canParry() && e.charge <= .9 && g.rng() < (casual ? .05 : .4)) g.parry();
     for (const v of g.events) {
       if (v.t === 'spawn') born = t;
       if (v.t === 'win' && !v.boss && !v.elite) fight.push(t - born);
       if (v.t === 'lose') { if (v.boss) { fails++; cool = t + (casual ? 60 : 30); } if (v.elite) elosses++; }
-      if (v.t === 'clear') { const f = fight.reduce((a, b) => a + b, 0) / (fight.length || 1); out.push(`${String(v.area + 1).padStart(2)} ${D.AREAS[v.area].n.padEnd(10, '　')} ${((t - lastClear) / 60).toFixed(1).padStart(5)}分 計${(t / 60).toFixed(0).padStart(4)}分 Lv${s.lv} (推奨${D.AREAS[v.area].lv}) 雑魚${f.toFixed(1)}秒 ボス敗北${fails} 番人敗北${elosses} スキル${Object.keys(s.skills).length}`); lastClear = t; fails = 0; elosses = 0; fight = []; g.setArea(s.unlocked); if (s.unlocked === D.AREAS.length) done = t; }
+      if (v.t === 'clear') { const f = fight.reduce((a, b) => a + b, 0) / (fight.length || 1); out.push(`${String(v.area + 1).padStart(2)} ${D.AREAS[v.area].n.padEnd(10, '　')} ${((t - lastClear) / 60).toFixed(1).padStart(5)}分 計${(t / 60).toFixed(0).padStart(4)}分 Lv${s.lv} (推奨${D.AREAS[v.area].lv}) 雑魚${f.toFixed(1)}秒 ボス敗北${fails} 番人敗北${elosses} スキル${Object.keys(s.skills).length} 覚醒${s.awaken.n} 進化${s.evolutions} 融合${s.fusions} 核具${Object.keys(s.relics).length}`); lastClear = t; fails = 0; elosses = 0; fight = []; g.setArea(s.unlocked); if (s.unlocked === D.AREAS.length) done = t; }
     }
     g.events.length = 0;
     if (Math.round(t * 10) % (casual ? 600 : 50) === 0) {
@@ -28,13 +35,19 @@ function run(seed, { casual = false, hours = 8 } = {}) {
       const df = best((i) => C.SKILL[i].shield), hl = best((i) => C.SKILL[i].heal); if (df) pick.push(df); if (hl) pick.push(hl);
       ids.filter((i) => C.SKILL[i].pow && !pick.includes(i)).sort((a, b) => score(b) - score(a)).slice(0, n - pick.length).forEach((i) => pick.push(i));
       for (let i = 0; i < 6; i++) s.slots[i] = pick[i] || null;
-      for (const id of pick) if (C.upgradeCost(s, id) < s.gold * .3) C.upgradeSkill(s, id);
+      if (!lazy && Math.round(t * 10) % 600 === 0) {
+        for (const id of pick) if (C.canEvolve(s, id) && C.evolveNeed(s, id).gold < s.gold * .6) { C.evolve(s, id); break; }
+        const top = pick.slice().sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank).slice(0, 4); f: for (const a of top) for (const b of top) { if (a === b) continue; const f = C.fusion(s, a, b); if (f && f.ok && f.cost.gold < s.gold * .4) { C.fuse(s, a, b); break f; } }
+        if (C.canAwaken(s)) C.awaken(s, ['power', 'guard', 'hunger'][s.awaken.n % 3]);
+        for (const r of C.RELICS) if (C.canCraft(s, r.id) && C.relicCost(r).gold < s.gold * .5) { C.craft(s, r.id); if (!s.worn.includes(r.id)) { if (s.worn.length >= C.relicSlots(s)) s.worn.shift(); C.wear(s, r.id); } break; }
+      }
+      for (const id of pick) if (s.skills[id] && C.upgradeCost(s, id) < s.gold * .3) C.upgradeSkill(s, id);
     }
     if (g.bossReady() && !g.bossMode && t > cool) g.challenge();
-    if (done && t > done + 3600) break;
+    if (done && t > done + 600) break;
   }
   out.push(`終了 Lv${s.lv} 到達エリア${s.unlocked} 回廊${s.endless + 1}層 敗北${s.deaths} 装備${JSON.stringify(s.gear)} 踏破=${done ? (done / 60).toFixed(0) + '分' : '未'}`);
   return out;
 }
-console.log('=== expert'); console.log(run(1).join('\n'));
-console.log('=== casual'); console.log(run(2, { casual: true }).join('\n'));
+if (require.main === module) for (const [name, seed, casual] of [['expert', 1, false], ['casual', 2, true], ['idle', 4, true], ['lazy', 3, true]]) { if (process.argv[2] && process.argv[2] !== name) continue; console.log('=== ' + name); console.log(run(seed, { casual, lazy: name === 'lazy', idle: name === 'idle' }).filter((x, i, a) => i % 4 === 3 || i > a.length - 5 || i < 2).join('\n')); }
+module.exports = run;

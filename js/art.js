@@ -128,7 +128,9 @@ function drawBody(c, def) {
 const cache = new Map();
 /* 600x600の画像にして使い回す。tint は色相回転（無限回廊用） */
 function sprite(def, tint = 0) {
-  const key = def.id + ':' + tint; if (cache.has(key)) return cache.get(key);
+  const key = def.id + ':' + tint; if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
+  /* 魔物が多いので、大きな画像は最近使ったものだけ残す */
+  while (cache.size >= 24) cache.delete(cache.keys().next().value);
   const cv = document.createElement('canvas'); cv.width = cv.height = 600; const c = cv.getContext('2d');
   c.translate(300, 300); c.scale(1.14, 1.14); drawBody(c, def);
   let out = cv;
