@@ -1,0 +1,11 @@
+const C=require('../js/core.js'),D=require('../js/data.js'),A=require('assert');
+let s=C.newState(1000000);s.lv=30;s.gold=999;s.area=2;s.unlocked=3;
+const t=C.exportSave(s);const r=C.importSave(t.replace(/(.{40})/g,'$1\n'),5000000);A.equal(r.lv,30);A.equal(r.gold,999);A.equal(r.lastSeen,5000000);
+A.throws(()=>C.importSave(t.slice(0,-8),0));A.throws(()=>C.importSave('hello',0));A.throws(()=>C.sanitize({a:1},0));
+let o=C.newState(0);A.equal(C.offline(o,30000),null);
+o=C.newState(0);let res=C.offline(o,3600e3);console.log('1h',res);A.ok(res.kills>0);A.equal(C.offline(o,3600e3),null);
+res=C.offline(o,3600e3+48*3600e3);A.equal(res.sec,43200);A.ok(res.capped);console.log('12h new player lv',o.lv);
+A.equal(C.offline(o,1000),null,'clock rollback');const g0=o.gold;C.offline(o,2000+61000);A.equal(o.gold,g0,'after rollback no dup');
+const ids=[...D.AREAS.flatMap(a=>[...a.enemies,a.boss]),D.RARE];A.equal(new Set(ids.map(e=>e.id)).size,ids.length);A.equal(new Set(ids.map(e=>e.art.join())).size,ids.length);
+ids.forEach(e=>A.ok(C.SKILL[e.skill],e.skill));A.equal(new Set(D.SKILLS.map(k=>k.id)).size,D.SKILLS.length);
+console.log('OK enemies',ids.length,'skills',D.SKILLS.length);

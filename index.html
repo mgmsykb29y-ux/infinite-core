@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>無窮の魔核</title>
+<meta name="description" content="喰らうほど際限なく強くなる、放置系ダークファンタジー成長RPG。オフライン対応・広告なし・課金なし。">
+<meta name="theme-color" content="#07050b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="無窮の魔核">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-tab="battle">
+<div id="app">
+  <header id="top">
+    <canvas id="logo" width="96" height="96" aria-hidden="true"></canvas>
+    <div class="who">
+      <div><b id="lv">Lv 1</b> <span id="title"></span><span class="money">魔晶 <b id="gold">0</b></span></div>
+      <div class="meter exp"><i id="expfill"></i></div>
+    </div>
+  </header>
+  <button id="goalbox">
+    <span id="areaname"></span>
+    <b id="goal"></b>
+    <small id="next"></small>
+  </button>
+  <main>
+    <section id="battle">
+      <div id="stage"><canvas id="cv" aria-label="戦闘画面"></canvas></div>
+      <div class="meter hp"><i id="hpfill"></i><i id="shfill"></i><span id="hptext"></span></div>
+      <div class="actions"><button id="autobtn" aria-pressed="false">オート発動</button><button id="bossbtn" disabled>ボス</button></div>
+      <div id="skills"></div>
+    </section>
+    <section id="panel"></section>
+  </main>
+  <nav id="tabs">
+    <button data-t="battle">戦闘</button><button data-t="skill">スキル</button><button data-t="grow">成長</button><button data-t="world">世界</button><button data-t="book">図鑑</button><button data-t="sys">記録</button>
+  </nav>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/art.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
