@@ -150,6 +150,7 @@ function drain() {
   }
 }
 function story() {
+  if (!$('#story').hidden) return;
   const i = state.area, key = D.AREAS[i] ? D.AREAS[i].id : 'endless'; if (state.seenStory.includes(key)) return; state.seenStory.push(key);
   const a = D.AREAS[i];
   if (a) modal(a.n, `<p class="sub">${D.CHAPTERS[a.ch]}${a.hidden ? '' : `（${i + 1}/${D.MAIN}）`}</p><p class="story">${a.story}</p>`, [{ n: '進む' }]);
@@ -425,6 +426,7 @@ function pWorld(p) {
   }
   p.append(ms);
   window.UIX.quests(p);
+  window.UIX.nameless(p);
   p.append(el('h2', '', `世界 <small>制覇 ${state.beaten.slice(0, D.MAIN).filter(Boolean).length}/${C.open(state) ? D.MAIN : D.BASE}</small>`));
   p.append(chapterChips(Math.floor(Math.min(state.unlocked, D.MAIN - 1))));
   const ch = chapterView;
@@ -482,9 +484,10 @@ function pSys(p) {
   const r3 = el('div', 'row');
   for (const [k, n] of [[AUTO, '予備セーブから戻す'], [PREV, '直前に戻す']]) { const raw = store.get(k); const b = el('button', '', n); b.disabled = !raw; b.onclick = () => { try { restore(C.exportSave(JSON.parse(raw))); } catch (e) { toast('読み込めませんでした'); } }; r3.append(b); }
   p.append(r3);
+  window.UIX.tales(p);
   p.append(el('h2', '', '演出と音'));
   const s = state.settings, r4 = el('div', 'row');
-  r4.append(btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
+  r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
   const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
   p.append(r4, el('p', 'sub', '音量'), vol);
   p.append(el('h2', '', '案内（チュートリアル）'));
@@ -534,7 +537,7 @@ function boot() {
   const me = String(Math.random()); store.set(KEY + '-owner', me);
 
   setTab('battle');
-  if (fresh) modal('無窮の魔核', '<p class="story">喰らうほどに、際限なく強くなる。</p><p class="sub">通常攻撃は自動です。下のスキルボタンで力を放ち、敵を倒して新しい能力を喰らいましょう。</p>', [{ n: 'はじめる', cls: 'primary', f: () => story() }], 'shine');
+  if (fresh) modal('無窮の魔核', '<p class="story">喰らうほどに、際限なく強くなる。</p><p class="sub">通常攻撃は自動です。下のスキルボタンで力を放ち、敵を倒して新しい能力を喰らいましょう。</p>', [{ n: 'はじめる', cls: 'primary', f: () => window.UIX.prologue() }], 'shine');
   else { if (loadNote) modal('お知らせ', `<p>${loadNote}</p>`, [{ n: 'OK', f: () => story() }]); welcome(); }
   save();
 
@@ -545,10 +548,11 @@ function boot() {
     if (document.hidden) return;
     /* 長い停止（画面ロックなど）は放置報酬に切り替える */
     if (Date.now() - state.lastSeen > 90000 && !frozen) welcome();
-    const paused = !$('#modal').hidden || T.paused;
+    window.UIX.tick();
+    const paused = !$('#modal').hidden || !$('#story').hidden || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }

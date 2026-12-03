@@ -258,7 +258,8 @@ function render(g, game, t, rdt, mini) {
   const burstOn = game.hero.burstT > 0, aw = (s.awaken && s.awaken.n) || 0;
   if (aw) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < Math.min(6, aw); i++) { const c = ['#9ffcff', '#ff8ae0', '#ffe66a', '#b6ff9a', '#c58bff', '#ffffff'][i]; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 14; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, 20, 120 + i * 11, 34 + i * 7, Math.sin(t * .7 + i) * .5, t * (1 + i * .2), t * (1 + i * .2) + 4.2); g.stroke(); } g.restore(); }
   if (burstOn) { A.glowDot(g, 0, 0, 260, '#9ffcff', .5 + .2 * Math.sin(t * 18)); if (Math.random() < dt * 60) burst(HX + R(-110, 110), HY + R(-40, 150), Math.random() < .5 ? '#9ffcff' : '#ff8ae0', 1, 50, { g: -520, s: 9 }); g.scale(1.1, 1.1); }
-  const ls = s.line ? window.CORE.lineStageOf(s) : 0; A.lineage(g, s.line, ls, t, false); A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); A.lineage(g, s.line, ls, t, true); g.restore();
+  const ls = s.line ? window.CORE.lineStageOf(s) : 0; const gt = ['weapon', 'armor', 'charm'].map((k) => Math.floor(s.gear[k] / 10));
+  A.lineage(g, s.line, ls, t, false); A.gearLook(g, ...gt, t, lunge, false); A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); A.gearLook(g, ...gt, t, lunge, true); A.lineage(g, s.line, ls, t, true); g.restore();
   if (game.hero.shield > 0) { g.save(); g.strokeStyle = '#7fe8ff'; g.shadowColor = '#3ad0ff'; g.shadowBlur = 20; g.lineWidth = 4; g.fillStyle = 'rgba(60,180,255,.14)'; g.beginPath(); g.ellipse(HX, HY, 135, 165, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
   if (game.hero.buffs.atk && Math.random() < dt * 30) burst(HX + R(-80, 80), HY + R(0, 140), '#ff8a3a', 1, 30, { g: -380, s: 7 });
   list.forEach((f) => (f.t += dt)); list = list.filter((f) => f.t < f.d); list.forEach((f) => f.t >= 0 && drawFx(g, f));

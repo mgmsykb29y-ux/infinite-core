@@ -224,3 +224,37 @@ button.markpick{display:block;width:100%;text-align:left;margin-top:6px}
 button.markpick small{display:block;font-size:11px;opacity:.8;font-weight:400}
 p.seal{color:#5fffd0;font-size:11px;border:1px dashed #2f8f7a;border-radius:8px;padding:5px 8px;margin:6px 0}
 .chapters button.sp[aria-pressed=true]{background:#d0b0ff;border-color:#d0b0ff;color:#14101f}
+
+/* 物語 */
+#story{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,var(--a),#05040a 45%,var(--b));padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 12px);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;animation:sfade .6s}
+#story[hidden]{display:none}
+@keyframes sfade{from{opacity:0}to{opacity:1}}
+.shead{width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ffe9b8;font-size:14px;letter-spacing:.12em;border-bottom:1px solid #ffffff2a;padding-bottom:8px}
+button.sskip{font-size:11px;padding:5px 12px;opacity:.7;flex:none}
+.slog{flex:1;width:100%;max-width:460px;overflow-y:auto;padding:14px 2px 24px;cursor:pointer}
+.slog p{margin:0 0 15px;line-height:1.95;font-size:15px;color:#e8e4f4;animation:sline .7s both}
+@keyframes sline{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.slog p b{display:block;font-size:11px;letter-spacing:.2em;color:#ffcf7a;line-height:1.4}
+.slog p.talk{border-left:2px solid #ffcf7a88;padding-left:12px;color:#fff6e4}
+.slog p.core{border-left:2px solid #b04aff;padding-left:12px;color:#d9a8ff;text-shadow:0 0 10px #7a1ac0}
+.slog p.core b{color:#c46bff}
+.slog i{color:#9ffcff;font-style:normal}
+.sfoot{width:100%;max-width:460px;max-height:52%;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.sfoot button{padding:11px;font-family:inherit;font-size:13.5px}
+button.schoice{border-color:#ffcf7a88;background:#00000066}
+.sq{text-align:center;color:#ffe9b8;margin:2px 0;font-size:13.5px}
+.stap{text-align:center;font-size:11px;opacity:.5;margin:0}
+.sname{margin:auto;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.sname .stitle{font-size:20px;color:#ffe9b8;margin:0;letter-spacing:.2em}
+.sname input{font-size:20px;text-align:center;padding:10px;border-radius:10px;border:1px solid #ffcf7a88;background:#000a;color:#fff;font-family:inherit}
+.sname button{padding:12px}
+#talechip{position:absolute;right:8px;top:54px;z-index:4;font-size:11.5px;padding:5px 10px;border-radius:14px;border:1px solid #ffcf7a;background:#2a1c08ee;color:#ffe9b8;animation:chipglow 1.8s infinite alternate}
+#talechip[hidden]{display:none}
+@keyframes chipglow{from{box-shadow:0 0 2px #ffcf7a}to{box-shadow:0 0 12px #ffcf7a}}
+body:not([data-tab=battle]) #talechip{display:none}
+#taunt{position:absolute;left:6%;right:6%;top:94px;z-index:3;text-align:center;font-size:12.5px;padding:6px 10px;border-radius:8px;background:#000c;border:1px solid #ff6a7a88;color:#ffd8dc;pointer-events:none;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif}
+#taunt[hidden]{display:none}
+.tales i{font-style:normal;font-size:10px;color:#ffcf7a;margin-left:6px}
+.frags li{line-height:1.7;padding:6px 0}
+article.nameless{border-color:#e8ecff66}
+body:not([data-tab=battle]) #taunt{display:none}

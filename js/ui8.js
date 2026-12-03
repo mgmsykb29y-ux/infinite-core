@@ -25,6 +25,7 @@ X.quests = function (p) {
 /* ---------- 道具 ---------- */
 X.items = function (p) {
   const { el, btn, state, game, toast, drain, save, buildSkillBar } = K(), own = C.ITEMS.filter((x) => state.items[x.id]);
+  window.UIX.mutants(p);
   p.append(el('h2', '', '道具袋 <small>使命・番人・主・希少な魔物から手に入る</small>'));
   const on = [state.boost > 0 ? `狩りの香 残り${Math.ceil(state.boost / 60)}分` : '', state.luckEats > 0 ? `幸運の鈴 残り${state.luckEats}回` : ''].filter(Boolean);
   if (on.length) p.append(el('p', 'hint', `効果中：${on.join('　')}`));

@@ -1,4 +1,4 @@
-const C = require('../js/stage9.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage10.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -183,4 +183,28 @@ console.log('第3段階OK');
   A.ok(dmg(.1) > dmg(1) * 1.8, '瀕死ほど強い');
   C.setMark(s, 'bd10', 'might'); const back = C.importSave(C.exportSave(s), 0); A.equal(back.marks.have.echo, 3); A.equal(back.marks.on.bd10, 'might'); A.ok(back.skills.bd01);
   console.log('v4.4 OK 血', C.BLOOD.length + 3, '刻印', C.MARKS.length);
+}
+
+/* ---- v4.5：物語・記憶の欠片・裏ボス・変異個体 ---- */
+{
+  A.equal(C.STORY.TAUNT.length, 48); A.equal(C.STORY.FRAGS.length, 24);
+  const s = C.newState(0); A.equal(C.setName(s, '  <b>ア"キ ', () => 0), 'bアキ'); A.ok(C.setName(s, '', () => 0).length > 0);
+  s.name = 'アキ';
+  A.deepEqual(C.unread(s).map((x) => x.id), ['p']);
+  for (let i = 0; i < 48; i++) s.beaten[i] = true; s.unlocked = 48;
+  A.equal(C.scenes(s).length, 13); A.ok(!C.end(s, 'home'), '終章を読むまで結末は選べない');
+  A.ok(C.choose(s, 'c2', 1)); C.choose(s, 'c2', 0); A.equal(s.tale.choices.c2, 1, '選択は最初の1回');
+  for (const x of C.STORY.SCENES) { const all = C.storyLines(s, x.lines); A.ok(all.length && all.every((l) => !l[1].includes('{n}'))); if (x.choice) { A.equal(x.choice.a.length, x.choice.after.length); } }
+  C.markRead(s, 'c12'); A.ok(C.end(s, 'throne') && C.end(s, 'home')); A.equal(Object.keys(s.tale.endings).length, 2);
+  for (let i = 48; i < 64; i++) s.beaten[i] = true; A.equal(C.scenes(s).length, 17);
+  A.equal(C.fragCount(s), 24); A.ok(C.canNameless(s));
+  s.lv = 900; s.unlocked = 64; C.learn(s, 'ember'); s.slots = ['ember', null, null, null, null, null];
+  const g = new C.Game(s, () => .5); A.ok(g.startNameless()); for (let i = 0; i < 40 && !g.enemy; i++) g.tick(.1);
+  A.ok(g.enemy.nameless); g.enemy.age = 5; g.enemy.forget = 0; g.hero.hp = 1e12; g.tick(.05); A.ok(Object.values(g.cds).some((v) => v >= 11), '忘却');
+  g.enemy.hp = 1; g.hit(1e12, 'none'); A.ok(s.tale.nameless && s.skills.nm_call); A.equal(C.scenes(s).length, 18);
+  g.startNameless(); g.setArea(0); A.ok(!g.nameless);
+  { const t = C.newState(0); t.unlocked = 20; t.beaten[0] = true; const h = new C.Game(t, () => .001); for (let i = 0; i < 40 && !h.enemy; i++) h.tick(.1); A.ok(!h.enemy.def.rare); }
+  { const t = C.newState(0); t.unlocked = 20; t.lv = 200; for (let i = 0; i < 20; i++) t.beaten[i] = true; let n = 0; const h = new C.Game(t, () => .013); h.setArea(0); for (let i = 0; i < 40 && !h.enemy; i++) h.tick(.1); A.ok(h.enemy.mutant, '変異個体'); h.enemy.hp = 1; h.hit(1e12, 'none'); A.equal(t.mutcore, 1); t.mutcore = 5; A.ok(C.trade(t, 'items')); A.equal(t.mutcore, 3); }
+  s.tale.choices.c3 = 2; const back = C.importSave(C.exportSave(s), 0); A.equal(back.name, 'アキ'); A.equal(back.tale.ending, 'home'); A.equal(back.tale.choices.c3, 2); A.equal(back.settings.bgm, true);
+  console.log('v4.5 OK 場面', C.STORY.SCENES.length, '欠片', C.STORY.FRAGS.length);
 }

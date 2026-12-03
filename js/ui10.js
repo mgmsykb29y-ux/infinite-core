@@ -1,0 +1,129 @@
+/* 物語の場面・名前・BGM・裏ボス・変異核の画面 */
+(function () {
+const D = window.DATA, C = window.CORE, F = window.FXS, B = window.BGM, K = () => window.UIK, X = window.UIX;
+const box = () => document.getElementById('story');
+let run = null;
+
+function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function open(sky) { const b = box(); b.hidden = false; b.innerHTML = ''; b.style.setProperty('--a', sky[0]); b.style.setProperty('--b', sky[1]); return b; }
+function close() { const b = box(); b.hidden = true; b.innerHTML = ''; const done = run && run.done; run = null; K().save(); K().render(); done && done(); }
+
+/* 名前を決める。空欄ならランダム */
+function askName(then) {
+  const { state, save } = K(), b = open(['#0b1430', '#2a1840']), w = h('div', 'sname');
+  w.append(h('p', 'stitle', 'あなたの名前'), h('p', 'sub', '物語の中で、何度も呼ばれる名前です。空欄ならおまかせで決まります。'));
+  const i = h('input'); i.type = 'text'; i.maxLength = 8; i.placeholder = '8文字まで'; i.setAttribute('aria-label', '名前'); i.value = state.name || '';
+  const ok = h('button', 'primary', 'この名で目覚める'); ok.dataset.k = 'nameok';
+  ok.onclick = () => { F.unlock(); B.unlock(); F.SFX.tap(); C.setName(state, i.value); save(); then(); };
+  w.append(i, ok); b.append(w);
+}
+
+/* 1行ずつ読み進める。画面のどこを押しても次へ */
+function play(scene, { done, ending } = {}) {
+  const { state } = K();
+  if (!state.name) return askName(() => play(scene, { done, ending }));
+  const b = open(scene.sky), head = h('div', 'shead', `<span>${scene.title || scene.n}</span>`), log = h('div', 'slog'), foot = h('div', 'sfoot');
+  const skip = h('button', 'sskip', 'とばす'); skip.dataset.k = 'skip'; head.append(skip); b.append(head, log, foot);
+  const queue = C.storyLines(state, scene.lines).slice();
+  run = { done, queue, mood: ending ? 'ending' : 'story' };
+  let phase = 'lines';
+  const add = (l) => { const p = h('p', l[0] ? (l[0] === '魔核' ? 'core' : 'talk') : 'tell', `${l[0] ? `<b>${l[0]}</b>` : ''}${l[1]}`); log.append(p); log.scrollTop = log.scrollHeight; };
+  const button = (label, fn, key, cls = '') => { const x = h('button', cls, label); x.dataset.k = key; x.onclick = (ev) => { ev.stopPropagation(); F.unlock(); F.SFX.tap(); fn(); }; foot.append(x); };
+  function after() {
+    foot.innerHTML = '';
+    if (phase === 'lines' && scene.choice) {
+      const was = state.tale.choices[scene.id]; phase = 'chosen';
+      const pick = (i) => { foot.innerHTML = ''; C.choose(state, scene.id, i); add(['', `<i>▶ ${scene.choice.a[i]}</i>`]); queue.push(...C.storyLines(state, scene.choice.after[i])); step(); };
+      if (was !== undefined) return pick(was);
+      foot.append(h('p', 'sq', C.named(state, scene.choice.q))); scene.choice.a.forEach((a, i) => button(a, () => pick(i), 'choice' + i, 'schoice')); return;
+    }
+    if (ending) { C.end(state, ending); button('物語を閉じる', close, 'sclose', 'primary'); foot.append(h('p', 'sub', '結末は「記録」からいつでも選び直せます。')); return; }
+    C.markRead(state, scene.id);
+    if (scene.id === 'c12') return endings(foot, button);
+    button('閉じる', close, 'sclose', 'primary');
+  }
+  function step() { if (queue.length) { add(queue.shift()); if (!queue.length) after(); } }
+  b.onclick = (ev) => { if (!ev.target.closest('button') && queue.length) { F.unlock(); B.unlock(); step(); } };
+  skip.onclick = (ev) => { ev.stopPropagation(); F.SFX.tap(); if (!queue.length) return; while (queue.length > 1) add(queue.shift()); step(); };
+  foot.append(h('p', 'stap', 'タップで進む'));
+  step(); if (queue.length) step();
+}
+function endings(foot, button) {
+  const { state } = K(); foot.append(h('p', 'sq', 'あなたは――'));
+  for (const e of C.STORY.ENDINGS) button(`${e.q}${state.tale.endings[e.id] ? '　✓' : ''}`, () => play(e, { ending: e.id, done: run && run.done }), 'end-' + e.id, 'schoice');
+  button('まだ決めない', close, 'sclose');
+}
+
+X.prologue = function () {
+  const { state } = K(); if (!state.seenStory.includes('plain')) state.seenStory.push('plain');
+  askName(() => play(C.SCENE.p));
+};
+X.nextScene = function () { const { state } = K(), sc = C.unread(state)[0]; if (sc) play(sc); };
+
+/* ---------- 記録：物語の読み返し ---------- */
+let showFrag = false;
+X.tales = function (p) {
+  const { el, btn, state, toast, save } = K(), list = C.scenes(state);
+  p.append(el('h2', '', `物語 <small>${state.name ? `名前：${state.name}` : '名前未定'}</small>`));
+  const row = el('div', 'tales');
+  for (const sc of list) { const x = btn(`${sc.title}${state.tale.read[sc.id] ? '' : ' <i>未読</i>'}`, () => { play(sc); return false; }, 'wide'); x.dataset.scene = sc.id; row.append(x); }
+  p.append(row);
+  if (C.canEnd(state)) {
+    p.append(el('p', 'sub', `結末を選び直す（見た結末 ${Object.keys(state.tale.endings).length}/3）`));
+    for (const e of C.STORY.ENDINGS) { const x = btn(`${state.tale.endings[e.id] ? e.n : e.q}${state.tale.ending === e.id ? '（今の結末）' : ''}`, () => { play(e, { ending: e.id }); return false; }, 'wide'); x.dataset.k = 'again-' + e.id; p.append(x); }
+  }
+  p.append(btn(`記憶の欠片 ${C.fragCount(state)}/${C.STORY.FRAGS.length}　${showFrag ? '▲' : '▼'}`, () => { showFrag = !showFrag; }, 'wide'));
+  if (showFrag) p.append(el('ul', 'secrets frags', C.frags(state).map((f) => (f.own ? `<li class="found"><b>${f.n}</b><br>${f.d}</li>` : `<li>？？？ ― ${D.AREAS[f.area].n.length && state.unlocked >= f.area ? D.AREAS[f.area].n : 'まだ見ぬ地'}の主が持っている</li>`)).join('')));
+  const rn = btn('名前を変える', () => { askName(close); return false; }, 'wide'); rn.dataset.k = 'rename'; p.append(rn);
+};
+
+/* ---------- 世界：裏ボス ---------- */
+X.nameless = function (p) {
+  const { el, btn, state, game, setTab, drain } = K(); if (!state.tale.ending) return;
+  const n = C.fragCount(state), max = C.STORY.FRAGS.length, ok = C.canNameless(state);
+  const c = el('article', 'item area nameless', `<b>${ok ? '名を失くしたあなた' : '？？？'}</b><p class="sub">${ok ? (state.tale.nameless ? '呼び戻した。何度でも向き合える。' : '捨ててきた記憶のすべてが、あなたを待っている。非常に強い。') : `記憶の欠片をすべて思い出すと、何かが現れる（${n}/${max}）`}</p>`);
+  const b = btn('向き合う', () => { if (!game.startNameless()) return false; F.reset(); setTab('battle'); drain(); }, 'primary', !ok); b.dataset.k = 'nameless'; c.append(b); p.append(c);
+};
+/* ---------- 道具：変異核の交換 ---------- */
+X.mutants = function (p) {
+  const { el, btn, state, game, toast, drain, save } = K(); if (!state.mutants) return;
+  p.append(el('h2', '', `変異核 <small>×${state.mutcore}　変異個体が落とす</small>`));
+  for (const t of C.TRADES) {
+    if (!t.can(state)) continue;
+    const it = el('article', 'item tool', `<header><b>${t.n}</b><em>変異核${t.cost}</em></header><p class="sub">${t.d}</p>`);
+    const b = btn('交換する', () => { if (!C.trade(state, t.id, (x) => game.emit(x))) return false; F.SFX.learn(); toast(`${t.n}を手に入れた`); drain(); save(); }, 'primary', state.mutcore < t.cost); b.dataset.k = 'trade-' + t.id; it.append(b); p.append(it);
+  }
+};
+
+/* ---------- 毎フレーム：未読の知らせとBGM ---------- */
+let bubble, bubbleT, beat = 0;
+function taunt(text) {
+  if (!bubble) { bubble = h('div'); bubble.id = 'taunt'; document.getElementById('stage').append(bubble); }
+  bubble.textContent = text; bubble.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => (bubble.hidden = true), 3800);
+}
+X.tick = function () {
+  const now = performance.now(); if (now - beat < 200) return; beat = now;
+  const { state, game } = K(), chip = document.getElementById('talechip'), n = C.unread(state).length;
+  chip.hidden = !n || !box().hidden; if (n) chip.textContent = `物語 ${n}`;
+  chip.onclick = () => { F.unlock(); B.unlock(); F.SFX.tap(); X.nextScene(); };
+  B.options(state.settings);
+  const a = D.AREAS[state.area];
+  B.set(run ? run.mood : !box().hidden ? 'story' : game.bossMode ? 'boss' : 'field' + ((a ? a.ch : 3) % 4));
+};
+document.addEventListener('pointerdown', () => B.unlock(), { capture: true });
+
+const prev = X.event;
+X.event = function (e) {
+  prev(e); const { toast, save, state, game, modal } = K();
+  if (e.t === 'spawn') {
+    const en = game.enemy; if (bubble) bubble.hidden = true;
+    if (en && en.nameless) taunt('……おまえは、だれだ。');
+    else if (en && en.boss && !en.bounty && !game.trial && state.area < D.BASE) taunt(C.named(state, C.STORY.TAUNT[state.area]));
+  }
+  if (e.t === 'clear' && C.STORY.FRAGS[(e.area - 1) / 2]) toast(`記憶の欠片「${C.STORY.FRAGS[(e.area - 1) / 2][0]}」を思い出した`);
+  if (e.t === 'mutant') { F.say('変異個体！', '#7dffc0', 1.6, 40); F.SFX.warn(); }
+  if (e.t === 'mutcore') toast(`変異核を手に入れた（×${state.mutcore}）`);
+  if (e.t === 'forget') { F.say(`「${C.SKILL[e.id].n}」を忘れた…`, '#e8ecff', 1.8, 34); F.SFX.warn(); }
+  if (e.t === 'nameless') { save(); if (e.first) modal('名を呼び戻した', '<p class="story">向かいにいた誰かは、もういない。胸の中が、少し重い。</p>', [{ n: '続きを読む', f: () => play(C.SCENE.nm) }], 'shine'); }
+};
+})();
