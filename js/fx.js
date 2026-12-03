@@ -147,7 +147,16 @@ function event(e) {
   if (e.t === 'shield') { SFX.shield(); list.push({ k: 'guard', c: '#7fe8ff', t: 0, d: .7 }); }
   if (e.t === 'charge') { SFX.warn(); say('敵が大技を溜めている！', '#ff4455', 2.6); }
   if (e.t === 'interrupt') { say('大技を阻止！', '#7fffd0', 1.6); quake(20, '#7fffd0'); SFX.boom(); }
-  if (e.t === 'sig') { say(e.text, '#ffb0d0', 1.6, 32); SFX.dark(); }
+  if (e.t === 'sig') { say(e.text, e.good ? '#8ffcff' : '#ffb0d0', 1.6, 32); if (!e.good) SFX.dark(); }
+  if (e.t === 'dodge') { say('かわした！', '#cfe8ff', .9, 30); }
+  if (e.t === 'fusionfx') { const k = window.CORE.SKILL[e.id], E = window.DATA.ELEMENTS, a = E[k.el].c, b = E[k.el2 || k.el].c; burst(FX, FY, a, 26, 520, { s: 8 }); burst(FX, FY, b, 26, 360, { s: 6 }); list.push({ k: 'column', c: b, t: -.12, d: .55 }); if (k.cat) { burst(FX, FY - 60, window.CORE.crestColor(k.cat.i), 30, 600, { g: 500, s: 7 }); SFX.pulse(); } }
+  if (e.t === 'banner' && !window.CORE.calmFx()) { const k = window.CORE.SKILL[e.id], c = k.secret ? '#ffd45a' : window.CORE.crestColor(k.cat.i); flash = { c, a: .42 }; shake = Math.max(shake, 22); banner = null; big = { s: k.n, sub: k.secret ? '秘伝融合' : '触媒融合', c, t: 0, d: 1.35 }; SFX.awaken(); }
+  if (e.t === 'special') { const q = window.CORE.SPECIAL[e.k]; say(`特殊個体「${q.n}」！`, q.c, 2.2, e.k === 'king' ? 60 : 44); SFX.learn(); if (e.k === 'king') { quake(34, q.c); SFX.warn(); } }
+  if (e.t === 'specialwin') { const q = window.CORE.SPECIAL[e.k]; burst(FX, FY, q.c, 90, 700, { g: 600, s: 9 }); quake(30, q.c); SFX.win(); }
+  if (e.t === 'recall') { say(`追想 第${e.st}段階`, '#9fd8ff', 2.4, 64); flash = { c: '#9fd8ff', a: .35 }; SFX.bell(); }
+  if (e.t === 'recallwin') { say('追想を越えた', '#9fd8ff', 2.4, 70); SFX.win(); list.push({ k: 'column', c: '#9fd8ff', t: 0, d: 1.2 }); }
+  if (e.t === 'crest') { SFX.evolve(); }
+  if (e.t === 'bitem') { SFX.learn(); say(e.n, '#ffe6a0', 1.2, 34); list.push({ k: 'column', c: '#ffe6a0', t: 0, d: .6 }); }
   if (e.t === 'lord') { say('回廊の主', '#d0a0ff', 1.8, 44); SFX.warn(); }
   if (e.t === 'barrier') { say('黒い障壁が展開された', '#c9a0ff', 2); SFX.dark(); }
   if (e.t === 'break') { say('障壁破壊！', '#ffe27a', 1.8); quake(30, '#fff'); burst(FX, FY, '#d8c0ff', 120, 650, { sh: 1 }); SFX.ice(); }
@@ -164,6 +173,15 @@ function kill(en, boss, rare) {
   else { SFX.coin(); quake(7); }
 }
 function levelUp(lv) { SFX.level(); burst(HX, HY, '#ffe29a', 60, 380, { g: -250, s: 8 }); list.push({ k: 'column', c: '#ffe29a', t: 0, d: .9 }); texts.push({ s: 'LEVEL UP  Lv' + lv, c: '#ffe29a', t: 0, d: 1.4, y: 665, z: 34 }); texts = texts.slice(-3); }
+let big = null;
+function drawBig(g, dt) {
+  const b = big; if (!b) return; b.t += dt; const p = b.t / b.d; if (p >= 1) { big = null; return; }
+  const W = 720;
+  const a = Math.min(1, p * 7, (1 - p) * 5), x = p < .15 ? (1 - p / .15) * -W : p > .85 ? ((p - .85) / .15) * W : 0, y = 330;
+  g.save(); g.globalAlpha = a; g.translate(x, 0); g.fillStyle = 'rgba(8,5,18,.86)'; g.fillRect(0, y - 70, W, 140); g.fillStyle = b.c; g.fillRect(0, y - 70, W, 5); g.fillRect(0, y + 65, W, 5);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = b.c; g.shadowBlur = 24; g.fillStyle = b.c; g.font = '900 28px sans-serif'; g.fillText(b.sub, W / 2, y - 34);
+  let z = 58; g.font = `900 ${z}px serif`; while (z > 24 && g.measureText(b.s).width > W - 40) g.font = `900 ${(z -= 4)}px serif`; g.fillStyle = '#fff'; g.fillText(b.s, W / 2, y + 20); g.restore();
+}
 function say(s, c, d = 1.6, z = 42) { texts = texts.filter((x) => x.y !== 250); texts.push({ s, c, t: 0, d, y: 250, z }); }
 
 function fmt(n) { n = Math.floor(n); if (n < 100000) return n.toLocaleString('en-US'); const u = ['万', '億', '兆', '京', '垓']; let i = -1, x = n; while (x >= 10000 && i < u.length - 1) { x /= 10000; i++; } return (x >= 100 ? Math.floor(x) : x.toFixed(1)) + u[i]; }
@@ -264,7 +282,7 @@ function render(g, game, t, rdt, mini) {
   if (aw) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < Math.min(6, aw); i++) { const c = ['#9ffcff', '#ff8ae0', '#ffe66a', '#b6ff9a', '#c58bff', '#ffffff'][i]; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 14; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, 20, 120 + i * 11, 34 + i * 7, Math.sin(t * .7 + i) * .5, t * (1 + i * .2), t * (1 + i * .2) + 4.2); g.stroke(); } g.restore(); }
   if (burstOn) { A.glowDot(g, 0, 0, 260, '#9ffcff', .5 + .2 * Math.sin(t * 18)); if (Math.random() < dt * 60) burst(HX + R(-110, 110), HY + R(-40, 150), Math.random() < .5 ? '#9ffcff' : '#ff8ae0', 1, 50, { g: -520, s: 9 }); g.scale(1.1, 1.1); }
   const ls = s.line ? window.CORE.lineStageOf(s) : 0; const gt = ['weapon', 'armor', 'charm'].map((k) => Math.floor(s.gear[k] / 10));
-  A.lineage(g, s.line, ls, t, false); A.gearLook(g, ...gt, t, lunge, false); A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); A.gearLook(g, ...gt, t, lunge, true); A.lineage(g, s.line, ls, t, true); g.restore();
+  A.lineage(g, s.line, ls, t, false); A.gearLook(g, ...gt, t, lunge, false); A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); A.gearLook(g, ...gt, t, lunge, true); A.crestLook(g, s, t, lunge); A.lineage(g, s.line, ls, t, true); g.restore();
   if (game.hero.shield > 0) { g.save(); g.strokeStyle = '#7fe8ff'; g.shadowColor = '#3ad0ff'; g.shadowBlur = 20; g.lineWidth = 4; g.fillStyle = 'rgba(60,180,255,.14)'; g.beginPath(); g.ellipse(HX, HY, 135, 165, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
   if (game.hero.buffs.atk && Math.random() < dt * 30) burst(HX + R(-80, 80), HY + R(0, 140), '#ff8a3a', 1, 30, { g: -380, s: 7 });
   list.forEach((f) => (f.t += dt)); list = list.filter((f) => f.t < f.d); list.forEach((f) => f.t >= 0 && drawFx(g, f));
@@ -296,6 +314,7 @@ function render(g, game, t, rdt, mini) {
   texts.forEach((x) => (x.t += dt)); texts = texts.filter((x) => x.t < x.d);
   for (const x of texts) { g.globalAlpha = Math.min(1, (x.d - x.t) * 3); text(g, x.s, 360, x.y + (x.y === 250 ? 30 : -x.t * 25), x.z * (1 + Math.max(0, .15 - x.t) * 4), x.c, x.c); g.globalAlpha = 1; }
   comboT -= dt; if (comboT <= 0) combo = 0;
+  drawBig(g, dt);
   if (combo > 2) text(g, combo + ' HIT', 700, 650, 32 + Math.min(18, combo), '#ffe27a', '#ff6a00', 'right');
 }
 function abilLine(e) {
@@ -314,7 +333,7 @@ function miniHud(g, game, dt) {
   banner = null; comboT -= dt; if (comboT <= 0) combo = 0;
 }
 function bar(g, x, y, w, h, r, a, b) { g.fillStyle = '#000c'; g.fillRect(x, y, w, h); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(x + 2, y + 2, (w - 4) * Math.max(0, Math.min(1, r)), h - 4); g.strokeStyle = '#f0c46a99'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); }
-function reset() { act = null; trail = []; knock = 0; foeRush = null; slow = 0; zoom = 0; rushing = false; absorb = []; parts = []; list = []; nums = []; texts = []; dying = null; banner = null; flash = null; shake = 0; combo = 0; }
+function reset() { act = null; trail = []; knock = 0; foeRush = null; slow = 0; zoom = 0; rushing = false; absorb = []; parts = []; list = []; nums = []; texts = []; dying = null; banner = null; big = null; flash = null; shake = 0; combo = 0; }
 
 window.FXS = { celebrate, aim, toCanvas, toWorld, FX, FY, MH, W, H, unlock, SFX, event, kill, levelUp, say, render, fmt, reset, set options(o) { opts = o; } };
 })();

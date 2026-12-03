@@ -26,4 +26,23 @@ A.gearLook = function (c, w, a, m, t, lunge, front) {
   }
   c.restore();
 };
+/* 主の武具：武器は刃が、防具は胸と肩が、その主の色をまとう */
+A.crestLook = function (c, s, t, lunge) {
+  const i = s.crestOn; if (!(i >= 0) || !s.crest || !s.crest[i]) return;
+  const col = window.CORE.crestColor(i), lv = s.crest[i], k = lunge > 0 ? Math.sin((1 - lunge / .3) * Math.PI) : 0, b = Math.sin(t * 2.4) * 4;
+  c.save(); c.translate(k * 55, b - k * 40);
+  if (window.CORE.CREST[i][4] === 'w') {
+    c.translate(48, -5); c.rotate(.72 - k * 1.7 + Math.sin(t * 2.4) * .03);
+    const L = 165 + lv * 7, shape = i % 3;
+    c.globalCompositeOperation = 'lighter'; A.glowDot(c, 0, -L * .65, 55 + lv * 8, col, .32);
+    if (shape === 0) path(c, [-9, -30, -13, -L + 30, 0, -L - 14, 13, -L + 30, 9, -30], col, '#fff', 20);
+    else if (shape === 1) { path(c, [-5, -30, -5, -L, 5, -L, 5, -30], col, '#fff', 14); path(c, [5, -L - 8, 52, -L + 20, 36, -L + 70, 5, -L + 46], col, '#fff', 18); }
+    else for (const x of [-18, 0, 18]) path(c, [x - 4, -L + 46, x, -L - 20 + Math.abs(x), x + 4, -L + 46], col, '#fff', 16);
+  } else {
+    for (const d of [-1, 1]) path(c, [d * 18, -66, d * (58 + lv * 4), -92 - lv * 4, d * (70 + lv * 4), -50, d * 40, -30], 'rgba(30,20,50,.92)', col, 18);
+    path(c, [-20, -44, 0, -56, 20, -44, 14, -8, 0, 4, -14, -8], 'rgba(30,20,50,.9)', col, 14); path(c, [0, -38, 8, -26, 0, -12, -8, -26], col, '#fff', 14);
+    c.globalCompositeOperation = 'lighter'; A.glowDot(c, 0, -26, 40 + lv * 7, col, .28);
+  }
+  c.restore();
+};
 })();

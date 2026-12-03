@@ -268,3 +268,27 @@ article.road{border-left:3px solid #6f67a8}article.road.next{border-color:#ffd45
 .boss-info{font-size:11px;text-align:left;color:#f0c0dc}article.title.on{border-color:#ffd45a}article.lord .ahead>div{min-width:0}
 .story-typing{white-space:pre-wrap}
 .seg button{white-space:nowrap;font-size:clamp(11px,3.2vw,15px);letter-spacing:0}
+
+/* 特殊な融合技のボタン */
+#skills .skill.secretfx{border:3px solid transparent;background:linear-gradient(#231b2e,#17121f) padding-box,linear-gradient(110deg,#8a5a10,#ffe27a,#fff8d8,#ffb830,#8a5a10) border-box;background-size:100% 100%,300% 100%;animation:goldflow 2.4s linear infinite;box-shadow:0 0 12px #ffca4a88}
+@keyframes goldflow{from{background-position:0 0,0 0}to{background-position:0 0,-300% 0}}
+#skills .skill.catfx{border:4px double var(--c2);box-shadow:0 0 12px var(--c2),inset 0 0 10px color-mix(in srgb,var(--c2) 45%,transparent)}
+#skills .skill.barred{opacity:.35;filter:grayscale(1)}
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.catgrid button{text-align:left;font-size:13px;line-height:1.35}
+.catgrid button small{display:block;opacity:.8;font-size:11px}
+button.on{outline:2px solid #ffd45a}
+.item.crest{border-left:4px solid var(--c2)}
+.item.crest.on{box-shadow:0 0 14px var(--c2)}
+.item .ahead .num{margin:2px 0}
+#bitembtn{position:absolute;right:8px;top:40%;z-index:4;min-width:76px;max-width:104px;padding:6px 8px;border-radius:12px;border:2px solid #ffe6a0;background:#2a2036ee;color:#fff;font-size:12px;line-height:1.25}
+#bitembtn small{display:block;color:#ffe6a0}
+#bitembtn:disabled{opacity:.45}
+#tradebox{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;background:#102a20f2;border:2px solid #6fe8a0;border-radius:12px;padding:8px;text-align:center;font-size:13px}
+#tradebox p{margin:0 0 6px}
+#tradebox div{display:flex;gap:8px;justify-content:center}
+#tradebox button{min-height:40px;flex:1}
+#rulebar{position:absolute;left:0;right:0;bottom:0;z-index:3;background:#0b1830dd;color:#bfe6ff;font-size:11px;padding:4px 8px;text-align:center;pointer-events:none}
+#bitembtn[hidden],#tradebox[hidden],#rulebar[hidden]{display:none}
+ul.rules{margin:8px 0;padding-left:20px;text-align:left;color:#ffd0d8}
+body:not([data-tab=battle]) #bitembtn,body:not([data-tab=battle]) #tradebox{display:none}

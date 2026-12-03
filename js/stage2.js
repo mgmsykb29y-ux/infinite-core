@@ -143,6 +143,7 @@ function ensureSecret(id) {
 function ensure(id) {
   if (typeof id !== 'string') return null; if (SKILL[id]) return SKILL[id];
   if (id.endsWith('+')) return ensureEvolved(id);
+  if (C.hooks.ensure) { const x = C.hooks.ensure(id); if (x) return (SKILL[id] = x); }
   if (id.startsWith('fh|')) return ensureSecret(id);
   const k = fusedDef(id); return k ? (SKILL[id] = k) : null;
 }
