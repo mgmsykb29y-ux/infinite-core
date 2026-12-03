@@ -209,3 +209,6 @@ body.mini #stancebtn{top:34%;min-width:50px;padding:2px 5px}body.mini #stancebtn
 .dex{display:flex;flex-direction:column;gap:4px}.dexrow{text-align:left;padding:5px 9px;font-size:13px}.dexrow small{display:block;font-size:10.5px;color:var(--sub)}.dexrow.no{opacity:.72}.dexrow div{margin-top:4px;font-size:12px}
 .row .page{flex:none;align-self:center;font-size:12px;padding:0 8px}
 .item.line{border-left:5px solid var(--c)}.item.line.on{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#15101f),#15101f 75%)}
+ul.abil{margin:4px 0 6px;padding-left:16px;font-size:12px;line-height:1.45}ul.abil b{color:#ffb14a}
+.item.won{opacity:.9}.item.set .part{border-top:1px solid #ffffff1a;padding:6px 0 2px}.item.set .part p{margin:2px 0}.item.set .part.on{background:#ffd45a14;border-radius:8px;padding-left:6px;padding-right:6px}.item.set.closed{opacity:.7}.item.gearx{border:2px solid #ffd45a88}
+.seg button{white-space:nowrap}

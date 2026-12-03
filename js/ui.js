@@ -77,9 +77,11 @@ function updateBattle() {
   const trial = game.trial !== null && game.trial !== undefined ? C.TRIALS[game.trial] : null;
   const area = end ? null : D.AREAS[state.area], rg = end ? 0 : state.region[state.area], prog = Math.min(need, end ? state.endlessKills : state.progress[state.area]);
   const boss = end ? '階層の主' : area.boss.n, done = !end && state.beaten[state.area];
-  $('#areaname').textContent = trial ? '高難易度の試練' : end ? `無限回廊 第${state.endless + 1}層` : `${area.n} 第${rg + 1}区`;
+  const hunt = game.bountyAt !== null && game.bountyAt !== undefined ? C.BOUNTY[game.bountyAt] : null;
+  $('#areaname').textContent = hunt ? '賞金首' : trial ? '高難易度の試練' : end ? `無限回廊 第${state.endless + 1}層` : `${area.n} 第${rg + 1}区`;
   let goal, next;
-  if (trial) goal = `${trial.n} と交戦中`;
+  if (hunt) goal = `${hunt.n}　${hunt.abil.map((a) => C.ABIL[a][0]).join('・')}`;
+  else if (trial) goal = `${trial.n} と交戦中`;
   else if (game.bossMode) goal = `${boss} と交戦中`;
   else if (game.enemy && game.enemy.elite) goal = '番人と交戦中';
   else if (done && (area.hidden || state.area < state.unlocked)) goal = area.hidden ? '制覇済みの秘境' : '制覇済み。「世界」から次の地へ';
@@ -88,13 +90,14 @@ function updateBattle() {
   else if (game.eliteDue()) goal = 'まもなく番人が現れる';
   else goal = `あと${need - prog}体で ${end || rg === 2 ? boss + 'に挑戦' : '番人が出現'}`;
   const R = D.rankup(state.lv), claimable = Object.keys(C.MISSIONS).some((k) => C.mission(state, k).ready);
-  if (trial) next = state.trials[trial.ken] ? '再挑戦：魔晶と素材' : `突破で権能「${C.KENID[trial.ken].n}」`;
+  if (hunt) next = state.bounty[hunt.id] ? '再討伐：魔晶・素材・遺片' : `討伐でスキル「${C.SKILL[hunt.skill].n}」`;
+  else if (trial) next = state.trials[trial.ken] ? '再挑戦：魔晶と素材' : `突破で権能「${C.KENID[trial.ken].n}」`;
   else if (end) next = `撃破で第${state.endless + 2}層・強化上限アップ`;
   else if (done) next = `素材「${area.mat}」集めに最適`;
   else if (area.hidden) next = `制覇で権能「${C.KENID[C.SECRETS[area.id].ken].n}」`;
   else next = `制覇で：${state.area + 1 < D.MAIN ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
   $('#goal').textContent = goal; $('#next').textContent = `${next}　／　Lv${R.next.lv}で位階「${R.next.n}」`;
-  const pips = $('#pips'); pips.hidden = end || !!trial;
+  const pips = $('#pips'); pips.hidden = end || !!trial || !!hunt;
   if (!end) [...pips.children].forEach((x, i) => { x.firstChild.style.width = (done || i < rg ? 100 : i === rg ? (prog / need) * 100 : 0) + '%'; });
   $('#tabs [data-t=world]').classList.toggle('dot', claimable || (done && state.area < state.unlocked));
   $('#tabs [data-t=gear]').classList.toggle('dot', Object.keys(C.GEAR).some((k) => { const c = C.gearCost(state, k); return state.gear[k] < C.gearCap(state) && state.gold >= c.gold && state.mats[c.mat] >= c.n; }));
@@ -388,7 +391,10 @@ function pGrow(p) {
   p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、核具を作れます。'));
 }
 function pGear(p) {
-  if (C.open(state) || Object.keys(state.kens).length) segment(p, [['gear', '装備'], ['ken', '権能']], gearView, (v) => (gearView = v)); else gearView = 'gear';
+  const gs = [['gear', '装備']]; if (C.has(state, 'regalia')) gs.push(['regalia', '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
+  if (!gs.some((x) => x[0] === gearView)) gearView = 'gear';
+  if (gs.length > 1) segment(p, gs, gearView, (v) => (gearView = v));
+  if (gearView === 'regalia') return window.UIX.regalia(p);
   if (gearView === 'ken') return pKen(p);
   const cap = C.gearCap(state);
   p.append(el('h2', '', `装備の鍛錬 <small>現在+${cap}まで（制覇で上限アップ）</small>`));
@@ -402,7 +408,10 @@ function pGear(p) {
   p.append(el('h2', '', '素材'), el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
 }
 function pWorld(p) {
-  if (C.open(state)) segment(p, [['map', '地図'], ['trial', '試練'], ['hidden', '秘境']], worldView, (v) => (worldView = v)); else worldView = 'map';
+  const ws = [['map', '地図']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.open(state)) ws.push(['trial', '試練'], ['hidden', '秘境']);
+  if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
+  if (ws.length > 1) segment(p, ws, worldView, (v) => (worldView = v));
+  if (worldView === 'bounty') return window.UIX.bounty(p);
   if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';

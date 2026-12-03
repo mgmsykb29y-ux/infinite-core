@@ -37,7 +37,7 @@ function relicCost(r) { return { gold: Math.floor(250 * Math.pow(r.area + 1, 2.1
 const canCraft = (s, id) => { const r = RELIC[id], c = relicCost(r); return has(s, 'craft') && !s.relics[id] && s.unlocked >= r.area && s.gold >= c.gold && s.mats[c.mat] >= c.n; };
 function craft(s, id) { if (!canCraft(s, id)) return false; const c = relicCost(RELIC[id]); s.gold -= c.gold; s.mats[c.mat] -= c.n; s.relics[id] = 1; if (s.worn.length < relicSlots(s)) s.worn.push(id); return true; }
 function wear(s, id) { const i = s.worn.indexOf(id); if (i >= 0) { s.worn.splice(i, 1); return true; } if (!s.relics[id] || s.worn.length >= relicSlots(s)) return false; s.worn.push(id); return true; }
-const rfx = (s, k) => s.worn.reduce((a, id) => a + ((RELIC[id] && RELIC[id].fx[k]) || 0), 0);
+const rfx = (s, k) => s.worn.reduce((a, id) => a + ((RELIC[id] && RELIC[id].fx[k]) || 0), 0) + (C.hooks.fx ? C.hooks.fx(s, k) : 0);
 
 /* ---------- 覚醒 ---------- */
 const AWAKE_NAMES = ['核の目覚め', '喰界', '不滅', '超越', '星核', '無窮', '創世', '原初', '終焉超え', '無限'];
@@ -327,6 +327,6 @@ function suggestFusion(s) {
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const f = fusion(s, ids[i], ids[j]); if (f && f.ok) { const v = f.rank * 10 + (f.secret ? 25 : 0) - i * .1; if (!best || v > best.v) best = { a: ids[i], b: ids[j], v }; } }
   return best;
 }
-Object.assign(C, { suggestFusion, autoEquip, upgradeEquipped, elemLv, RELICS, RELIC, relicSlots, relicCost, canCraft, craft, wear, PICKS, awakenName, awakenNeed, canAwaken, awaken, evolveNeed, canEvolve, evolve, fusion, fuse, SECRET, ensure, UNLOCKS, has, luck });
+Object.assign(C, { rfx, suggestFusion, autoEquip, upgradeEquipped, elemLv, RELICS, RELIC, relicSlots, relicCost, canCraft, craft, wear, PICKS, awakenName, awakenNeed, canAwaken, awaken, evolveNeed, canEvolve, evolve, fusion, fuse, SECRET, ensure, UNLOCKS, has, luck });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

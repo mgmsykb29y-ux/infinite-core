@@ -1,4 +1,4 @@
-const C = require('../js/stage5.js'), D = require('../js/data4.js'), A = require('assert');
+const C = require('../js/stage6.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -95,4 +95,28 @@ console.log('第3段階OK');
   const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual([back.line, back.stance, back.lineStage], ['ten', 'none', 3]); A.ok(back.skills.ln_ten3);
   const d = C.dex(g.s); A.ok(d.length === D.SKILLS.length && d.every((x) => x.src), '全スキルに入手先がある');
   console.log('中盤①OK', 'スキル', D.SKILLS.length);
+}
+
+/* ---- 中盤の新要素②：賞金首・遺装 ---- */
+{
+  let seed = 11; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const make = (n) => { const s = C.newState(0); s.lv = 600; s.unlocked = n; for (let i = 0; i < n; i++) s.beaten[i] = true; s.gold = 1e12; s.gear.weapon = 400; s.gear.armor = 400; s.stat = { str: 900, vit: 900, grd: 500 }; return new C.Game(s, rng); };
+  A.equal(C.BOUNTY.length, 24); A.equal(C.PARTS.length, 32); A.equal(new Set(C.BOUNTY.map((b) => b.def.art.join())).size, 24);
+  A.ok(C.BOUNTY.every((b) => C.SKILL[b.skill] && b.abil.every((x) => C.ABIL[x]))); A.ok(C.BOUNTY[23].need === 64 && C.BOUNTY[0].need === 26);
+  let g = make(20); A.ok(!g.startBounty(0) && !C.has(g.s, 'regalia'));
+  g = make(64); for (let t = 0; t < 40; t++) g.tick(.1); A.equal(Object.keys(g.s.regalia).length, 8, 'ボス由来の遺装は解放時にまとめて受け取る');
+  g.s.slots = ['ember', 'mend', null, null, null, null]; g.s.autoSkill = true; g.s.settings.autoRush = true;
+  for (let i = 0; i < 24; i++) {
+    A.ok(g.startBounty(i), 'b' + i); let n = 0; g.tick(1); A.ok(g.enemy && g.enemy.bounty);
+    for (; n < 40; n++) g.tick(.1);
+    if (g.enemy && g.enemy.bounty) { const e = g.enemy; e.hp = 1; e.ab.mirage = 0; e.ab.shell = 0; for (let k = 0; k < 600 && !g.s.bounty[C.BOUNTY[i].id]; k++) { g.hero.hp = 1e15; if (g.enemy === e) { e.age = 1; g.hit(1e12, 'none'); } g.tick(.05); } }
+    A.ok(g.s.bounty[C.BOUNTY[i].id], '討伐できる ' + C.BOUNTY[i].n); A.equal(g.bountyAt, null); g.events.length = 0;
+  }
+  A.equal(Object.keys(g.s.regalia).length, 32); A.ok(g.s.skills.bk_b24); A.ok(g.s.shards > 24);
+  g.s.gearx = [null, null]; A.ok(C.equipPart(g.s, 'rg4_0') && C.equipPart(g.s, 'rg4_1') && !C.equipPart(g.s, 'rg5_0'));
+  A.equal(C.setBonuses(g.s).length, 1); A.ok(C.rfx(g.s, 'parry') >= 1); const w = C.rfx(g.s, 'win'); A.ok(C.forge(g.s, 'rg4_0')); A.ok(C.rfx(g.s, 'win') > w);
+  const back = C.importSave(C.exportSave(g.s), 0); A.deepEqual(back.gearx, ['rg4_0', 'rg4_1']); A.equal(back.regalia.rg4_0, 1); A.equal(back.bounty.b01, 1); A.equal(back.shards, g.s.shards);
+  g = make(64); g.startBounty(0); g.tick(1); g.hero.hp = 1; g.lose(); A.equal(g.bountyAt, null); g.tick(3); g.tick(.1); A.ok(g.enemy && !g.enemy.bounty, '敗北後は通常の戦いへ');
+  g.startBounty(3); g.tick(1); g.enemy.age = 80; g.tick(.1); A.equal(g.bountyAt, null);
+  console.log('中盤②OK', 'スキル', D.SKILLS.length, '核具', C.RELICS.length);
 }
