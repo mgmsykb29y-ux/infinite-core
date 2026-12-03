@@ -1,4 +1,4 @@
-const C = require('../js/stage2.js'), D = require('../js/data3.js'), A = require('assert');
+const C = require('../js/stage3.js'), D = require('../js/data4.js'), A = require('assert');
 const s = C.newState(1000000); s.lv = 30; s.gold = 999; s.area = 2; s.unlocked = 3; s.region[2] = 1; s.tut.skill = 1;
 const t = C.exportSave(s); const r = C.importSave(t.replace(/(.{40})/g, '$1\n'), 5000000);
 A.equal(r.lv, 30); A.equal(r.gold, 999); A.equal(r.region[2], 1); A.equal(r.lastSeen, 5000000);
@@ -15,7 +15,7 @@ res = C.offline(o, 3600e3 + 48 * 3600e3); A.equal(res.sec, 43200); A.ok(res.capp
 A.equal(C.offline(o, 1000), null); const g0 = o.gold; C.offline(o, 62000); A.equal(o.gold, g0);
 /* データの整合 */
 const ids = [...D.AREAS.flatMap((a) => [...a.enemies, a.boss]), D.RARE];
-A.equal(D.AREAS.length, 48); A.equal(new Set(ids.map((e) => e.id)).size, ids.length); A.equal(new Set(ids.map((e) => e.art.join())).size, ids.length);
+A.equal(D.AREAS.length, 70); A.equal(D.BASE, 48); A.equal(D.MAIN, 64); A.equal(new Set(ids.map((e) => e.id)).size, ids.length); A.equal(new Set(ids.map((e) => e.art.join())).size, ids.length);
 ids.forEach((e) => A.ok(C.SKILL[e.skill], e.skill)); A.equal(new Set(D.SKILLS.map((k) => k.id)).size, D.SKILLS.length);
 const reachable = new Set([...ids.map((e) => e.skill), 'ember', 'mend', 'coreburst', 'instinct', 'aw1', 'aw2', 'aw3', 'aw4', 'aw5', 'aw6']);
 console.log('入手経路のないスキル:', D.SKILLS.filter((k) => !reachable.has(k.id)).map((k) => k.n).join('、') || 'なし');
@@ -36,8 +36,24 @@ const back = C.importSave(C.exportSave(g), 10);
 for (const id of [f1, sec, 'fang++', 'aw1']) A.ok(back.skills[id] && C.SKILL[id], id);
 A.equal(back.awaken.n, 1); A.deepEqual(back.worn, ['wolfring']); A.equal(back.burst, 55); A.equal(back.evolved.fang, 'fang+');
 /* 別の起動でも融合スキルを復元できる */
-require('child_process').execFileSync(process.execPath, ['-e', `const C=require(${JSON.stringify(require.resolve('../js/stage2.js'))});const s=C.importSave(${JSON.stringify(C.exportSave(g))},0);if(!s.skills[${JSON.stringify(f1)}]||!s.skills['fang++']||!s.skills[${JSON.stringify(sec)}])process.exit(1)`]);
+require('child_process').execFileSync(process.execPath, ['-e', `const C=require(${JSON.stringify(require.resolve('../js/stage3.js'))});const s=C.importSave(${JSON.stringify(C.exportSave(g))},0);if(!s.skills[${JSON.stringify(f1)}]||!s.skills['fang++']||!s.skills[${JSON.stringify(sec)}])process.exit(1)`]);
 /* 16エリア版のセーブ（無限回廊にいた）は、続きの新しい土地へ */
 const v16 = C.newState(0); const raw = JSON.parse(JSON.stringify(v16)); for (const k of ['burst', 'relics', 'worn', 'awaken', 'elem', 'evolved']) delete raw[k]; for (const k of ['mats', 'progress', 'region', 'beaten']) raw[k] = raw[k].slice(0, 16); raw.beaten.fill(true); raw.unlocked = 16; raw.area = 16; raw.endless = 3;
-const u = C.sanitize(raw, 0); A.equal(D.AREAS[u.area].id, 'rift'); A.equal(u.beaten.length, 48); A.equal(u.awaken.n, 0);
+const u = C.sanitize(raw, 0); A.equal(D.AREAS[u.area].id, 'rift'); A.equal(u.beaten.length, 70); A.equal(u.awaken.n, 0);
 console.log('第2段階OK 融合組', pairs);
+
+/* 第3段階：旧版の回廊セーブ、権能、秘境、試練、構成の保存 */
+const old = JSON.parse(JSON.stringify(C.newState(0))); delete old.layout; old.unlocked = 48; old.area = 48; for (const k of ['mats', 'progress', 'region', 'beaten']) old[k] = old[k].slice(0, 48); old.beaten.fill(true);
+const q = C.sanitize(old, 0); A.equal(q.area, D.ENDLESS); A.equal(q.beaten.length, 70); A.ok(C.isEndless(q)); A.ok(C.open(q));
+const gm = new C.Game(q, () => .5); A.ok(gm.setArea(48)); A.ok(!gm.setArea(D.MAIN + 1), '未発見の秘境には入れない'); A.ok(gm.setArea(D.ENDLESS));
+A.equal(C.endlessLv(q), D.AREAS[47].lv + 8);
+q.lv = 600; q.eats = 400; C.discover(q); A.ok(q.found.banquet); const hi = D.AREAS.findIndex((a) => a.id === 'banquet'); A.ok(gm.setArea(hi));
+q.beaten[hi] = true; C.discover(q); A.ok(q.kens.boushoku); A.equal(C.kenSlots(q), 1); A.deepEqual(q.kenOn, ['boushoku']);
+for (const k of C.KEN) C.grant(q, k.id); q.trials = { rai: 1, kyou: 1, fushi: 1 }; for (let i = 48; i < 70; i++) q.beaten[i] = true; q.unlocked = 64;
+A.equal(C.kenSlots(q), 5); C.autoKen(q, 'boss'); A.equal(q.kenOn.length, 5); A.ok(C.resonance(q).includes('atk') || q.kenOn.length === 5); C.savePreset(q, 1); C.autoKen(q, 'idle'); A.ok(C.loadPreset(q, 1)); A.equal(q.kenOn[0], 'banshou');
+const r3 = C.importSave(C.exportSave(q), 5); A.deepEqual(r3.kenOn, q.kenOn); A.ok(r3.found.banquet); A.deepEqual(r3.presets[1].ken, q.presets[1].ken); A.equal(Object.keys(r3.kens).length, 20);
+/* すべての権能を付け替えながら、試練・秘境・回廊を戦ってもおかしな値にならない */
+const g3 = new C.Game(r3, (() => { let x = 7; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; })()); r3.autoSkill = true; r3.gear = { weapon: 200, armor: 200, charm: 80 };
+for (let k = 0; k < C.KEN.length; k += 1) { r3.kenOn = [0, 1, 2, 3, 4].map((j) => C.KEN[(k + j) % 20].id); if (k % 3 === 0) g3.startTrial(k % 10); else if (k % 3 === 1) g3.setArea(D.MAIN + (k % 6)) || g3.setArea(50); else g3.setArea(D.ENDLESS);
+  for (let t = 0; t < 600; t++) { g3.tick(.1); g3.unleash(); g3.parry(); g3.events.length = 0; } for (const v of [g3.hero.hp, r3.gold, r3.exp, r3.lv]) A.ok(Number.isFinite(v), 'nan ' + r3.kenOn); }
+console.log('第3段階OK');

@@ -39,6 +39,7 @@ const SFX = {
   burst: () => { tone('sawtooth', 60, 900, .5, .35); noise(200, 7000, .5, .4, 0, 'bandpass'); tone('sine', 160, 24, 1.3, .9, .5); noise(3000, 40, 1.5, .9, .5); arp([262, 392, 523, 784, 1047, 1568, 2093], .06, .22, .55); [0, .12, .24].forEach((t) => noise(9000, 2000, .2, .3, .7 + t, 'highpass')); },
   parry: () => { [2637, 3520, 4699].forEach((f) => tone('square', f, f * .98, .35, .12)); noise(9000, 4000, .16, .6, 0, 'highpass'); tone('triangle', 1760, 880, .5, .25, .02); tone('sine', 150, 28, .8, .85, .16); noise(2200, 50, .8, .75, .16); arp([880, 1319, 1760], .06, .18, .3); },
   parrymiss: () => tone('sawtooth', 220, 90, .2, .22),
+  path: () => { arp([330, 494, 659, 988], .09, .22); noise(300, 2000, .5, .2, 0, 'bandpass'); },
   eat: () => { tone('sine', 420, 110, .16, .35); tone('sine', 180, 520, .14, .25, .13); noise(900, 120, .2, .25, 0, 'bandpass'); },
   eatgood: () => arp([659, 880, 1109, 1319], .06, .2, .2), eatgreat: () => { tone('sine', 110, 40, .8, .6, .2); arp([523, 784, 1047, 1319, 1568, 2093, 2637], .07, .24, .2); noise(8000, 2000, 1, .2, .25, 'highpass'); },
   evolve: () => { tone('sawtooth', 80, 640, .7, .25); arp([392, 523, 659, 784, 1047, 1319, 1568], .09, .22, .5); tone('sine', 130, 35, .9, .7, .55); noise(4000, 60, 1, .6, .55); },
@@ -54,6 +55,12 @@ function burst(x, y, col, n, sp, o = {}) { for (let i = 0; i < n; i++) { const a
 function quake(p, col) { shake = Math.max(shake, p); if (col) flash = { c: col, a: Math.min(.6, p / 55) }; if (opts.shake && p > 18 && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(Math.round(p * 2)); } catch (e) {} }
 function buzz(p) { if (opts.shake && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
 let absorb = [];
+function stage3Event(e) {
+  if (e.t === 'trialwin') { SFX.awaken(); buzz([100, 60, 100, 60, 250]); quake(44, '#ffe66a'); say('試練突破！！', '#ffe66a', 2.4, 96); list.push({ k: 'column', c: '#ffe66a', t: 0, d: 1.3 }, { k: 'ring', c: '#fff', t: 0, d: .8 }); burst(FX, FY, '#ffe66a', 150, 760, { sh: 1, s: 9, life: 1.4 }); }
+  if (e.t === 'ken') { SFX.evolve(); buzz([60, 40, 140]); }
+  if (e.t === 'found') { SFX.path(); buzz(80); }
+  if (e.t === 'undying') { SFX.evolve(); buzz([120, 50, 120]); quake(36, '#ff9a5a'); say('不死！', '#ffb060', 1.8, 80); list.push({ k: 'column', c: '#ff9a5a', t: 0, d: 1 }); }
+}
 function stage2Event(e) {
   if (e.t === 'burstready') { SFX.burstready(); say('魔核が満ちた！', '#8ffcff', 1.6); }
   if (e.t === 'burst') { SFX.burst(); buzz([40, 40, 60, 40, 200]); quake(46, '#bff8ff'); say('魔核解放', '#9ffcff', 2, 110); list.push({ k: 'column', c: '#9ffcff', t: 0, d: 1.4 }, { k: 'ring', c: '#9ffcff', t: 0, d: .7 }, { k: 'ring', c: '#ff6bd5', t: -.2, d: .8 }, { k: 'rift', c: '#ff6bd5', t: 0, d: .8 }); burst(HX, HY, '#9ffcff', 150, 780, { sh: 1, s: 9, life: 1.3 }); burst(FX, FY, '#ff8ae0', 100, 650, { s: 10 }); }
@@ -85,7 +92,7 @@ function damage(e) {
   if (e.crit) { quake(10); if (performance.now() - dn > 150) { SFX.crit(); dn = performance.now(); } burst(FX, FY, '#fff6b0', 14, 520, { sh: 1, s: 5 }); }
 }
 function event(e) {
-  stage2Event(e);
+  stage2Event(e); stage3Event(e);
   if (e.t === 'dmg') damage(e);
   if (e.t === 'skill') { const sk = window.CORE.SKILL[e.id]; skill(sk); }
   if (e.t === 'swing') { lunge = .3; list.push({ k: 'slash', c: '#9fc4ff', t: 0, d: .26, a: R(-1, -.4), x: R(-40, 40), y: R(-30, 50) }); burst(FX, FY + 20, '#cfe0ff', 8, 340, { s: 4, sh: 1 }); shake = Math.max(shake, 4); SFX.swing(); }

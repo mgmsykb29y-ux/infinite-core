@@ -1,13 +1,14 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage2.js'), D = require('../js/data3.js');
+const C = require('../js/stage3.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */
-function run(seed, { casual = false, lazy = false, idle = false, hours = 30 } = {}) {
-  const s = C.newState(0); s.autoSkill = true; s.autoStat = true; const g = new C.Game(s, rnd(seed));
-  let t = 0, cool = 0, lastClear = 0, fails = 0, elosses = 0, fight = [], born = 0; const out = []; let done = null;
+function run(seed, { casual = false, lazy = false, idle = false, hours = 30, from = null, extras = true, snap = null } = {}) {
+  const s = from ? C.importSave(from, 0) : C.newState(0); s.autoSkill = true; s.autoStat = true; const g = new C.Game(s, rnd(seed));
+  if (from) g.setArea(s.area === D.ENDLESS ? D.BASE : s.area);
+  let side = 0, t = 0, cool = 0, lastClear = 0, fails = 0, elosses = 0, fight = [], born = 0; const out = []; let done = null;
   while (t < hours * 3600) {
     g.tick(.1); t += .1;
     const e = g.enemy;
@@ -20,9 +21,15 @@ function run(seed, { casual = false, lazy = false, idle = false, hours = 30 } = 
       if (v.t === 'spawn') born = t;
       if (v.t === 'win' && !v.boss && !v.elite) fight.push(t - born);
       if (v.t === 'lose') { if (v.boss) { fails++; cool = t + (casual ? 60 : 30); } if (v.elite) elosses++; }
-      if (v.t === 'clear') { const f = fight.reduce((a, b) => a + b, 0) / (fight.length || 1); out.push(`${String(v.area + 1).padStart(2)} ${D.AREAS[v.area].n.padEnd(10, '　')} ${((t - lastClear) / 60).toFixed(1).padStart(5)}分 計${(t / 60).toFixed(0).padStart(4)}分 Lv${s.lv} (推奨${D.AREAS[v.area].lv}) 雑魚${f.toFixed(1)}秒 ボス敗北${fails} 番人敗北${elosses} スキル${Object.keys(s.skills).length} 覚醒${s.awaken.n} 進化${s.evolutions} 融合${s.fusions} 核具${Object.keys(s.relics).length}`); lastClear = t; fails = 0; elosses = 0; fight = []; g.setArea(s.unlocked); if (s.unlocked === D.AREAS.length) done = t; }
+      if (v.t === 'clear') { const f = fight.reduce((a, b) => a + b, 0) / (fight.length || 1); out.push(`${String(v.area + 1).padStart(2)} ${D.AREAS[v.area].n.padEnd(10, '　')} ${((t - lastClear) / 60).toFixed(1).padStart(5)}分 計${(t / 60).toFixed(0).padStart(4)}分 Lv${s.lv} (推奨${D.AREAS[v.area].lv}) 雑魚${f.toFixed(1)}秒 ボス敗北${fails} 番人敗北${elosses} スキル${Object.keys(s.skills).length} 覚醒${s.awaken.n} 進化${s.evolutions} 融合${s.fusions} 核具${Object.keys(s.relics).length}`); lastClear = t; fails = 0; elosses = 0; fight = []; g.setArea(s.unlocked); if (s.unlocked === D.BASE && snap && !D.AREAS[v.area].hidden) snap(C.exportSave(s), t); if (s.unlocked === D.MAIN) done = t; }
+      if (v.t === 'trialwin') out.push(`   試練突破 ${v.id} 計${(t / 60).toFixed(0)}分`);
     }
     g.events.length = 0;
+    /* 第3段階：権能を装着し、試練と秘境にも挑む */
+    if (C.open(s) && extras && !lazy && Math.round(t * 10) % 600 === 0) {
+      C.autoKen(s, g.bossMode ? 'boss' : 'idle');
+      if (!g.bossMode && t > side) { const i = C.TRIALS.findIndex((x, k) => !s.trials[x.ken] && g.canTrial(k)); if (i >= 0) { C.autoKen(s, 'boss'); g.startTrial(i); side = t + 240; } }
+    }
     if (Math.round(t * 10) % (casual ? 600 : 50) === 0) {
       for (const k in C.MISSIONS) C.claim(s, k);
       if (s.pts) C.spreadStats(s);

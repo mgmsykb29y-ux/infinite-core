@@ -74,22 +74,27 @@ function updateBattle() {
   const xp = C.expNeed(state.lv);
   $('#lv').textContent = 'Lv ' + state.lv; $('#title').textContent = D.rankup(state.lv).cur.n; $('#expfill').style.width = (state.exp / xp) * 100 + '%'; $('#gold').textContent = fmt(state.gold);
   const end = C.isEndless(state), ready = game.bossReady(), need = game.need();
+  const trial = game.trial !== null && game.trial !== undefined ? C.TRIALS[game.trial] : null;
   const area = end ? null : D.AREAS[state.area], rg = end ? 0 : state.region[state.area], prog = Math.min(need, end ? state.endlessKills : state.progress[state.area]);
   const boss = end ? '階層の主' : area.boss.n, done = !end && state.beaten[state.area];
-  $('#areaname').textContent = end ? `無限回廊 第${state.endless + 1}層` : `${area.n} 第${rg + 1}区`;
+  $('#areaname').textContent = trial ? '高難易度の試練' : end ? `無限回廊 第${state.endless + 1}層` : `${area.n} 第${rg + 1}区`;
   let goal, next;
-  if (game.bossMode) goal = `${boss} と交戦中`;
+  if (trial) goal = `${trial.n} と交戦中`;
+  else if (game.bossMode) goal = `${boss} と交戦中`;
   else if (game.enemy && game.enemy.elite) goal = '番人と交戦中';
+  else if (done && (area.hidden || state.area < state.unlocked)) goal = area.hidden ? '制覇済みの秘境' : '制覇済み。「世界」から次の地へ';
   else if (done && state.area < state.unlocked) goal = '制覇済み。「世界」から次の地へ';
   else if (ready) goal = `${boss} に挑戦できる！`;
   else if (game.eliteDue()) goal = 'まもなく番人が現れる';
   else goal = `あと${need - prog}体で ${end || rg === 2 ? boss + 'に挑戦' : '番人が出現'}`;
   const R = D.rankup(state.lv), claimable = Object.keys(C.MISSIONS).some((k) => C.mission(state, k).ready);
-  if (end) next = `撃破で第${state.endless + 2}層・強化上限アップ`;
+  if (trial) next = state.trials[trial.ken] ? '再挑戦：魔晶と素材' : `突破で権能「${C.KENID[trial.ken].n}」`;
+  else if (end) next = `撃破で第${state.endless + 2}層・強化上限アップ`;
   else if (done) next = `素材「${area.mat}」集めに最適`;
-  else next = `制覇で：${state.area + 1 < D.AREAS.length ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
+  else if (area.hidden) next = `制覇で権能「${C.KENID[C.SECRETS[area.id].ken].n}」`;
+  else next = `制覇で：${state.area + 1 < D.MAIN ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
   $('#goal').textContent = goal; $('#next').textContent = `${next}　／　Lv${R.next.lv}で位階「${R.next.n}」`;
-  const pips = $('#pips'); pips.hidden = end;
+  const pips = $('#pips'); pips.hidden = end || !!trial;
   if (!end) [...pips.children].forEach((x, i) => { x.firstChild.style.width = (done || i < rg ? 100 : i === rg ? (prog / need) * 100 : 0) + '%'; });
   $('#tabs [data-t=world]').classList.toggle('dot', claimable || (done && state.area < state.unlocked));
   $('#tabs [data-t=gear]').classList.toggle('dot', Object.keys(C.GEAR).some((k) => { const c = C.gearCost(state, k); return state.gear[k] < C.gearCap(state) && state.gold >= c.gold && state.mats[c.mat] >= c.n; }));
@@ -116,6 +121,9 @@ function drain() {
       else { F.say(`スキル習得「${k.n}」`, D.RANKS[k.rank].c, 2, 36); toast(`新スキル「${k.n}」（${D.TYPES[k.type]}）を習得`); }
     }
     if (e.t === 'eat') { dirty = true; }
+    if (e.t === 'trialwin') { dirty = true; save(); if (!e.first) toast('試練を再び突破した'); }
+    if (e.t === 'ken') { const k = C.KENID[e.id]; dirty = true; save(); modal('権能を手に入れた', `<div class="get" style="--c:${C.FAM[k.fam].c}"><span class="rank" style="--c:${C.FAM[k.fam].c}">${C.FAM[k.fam].n}の系統</span><strong>${k.n}</strong><p>${k.d}</p></div><p class="sub">「装備」の「権能」で付け替えできます。</p>`, [{ n: '宿した' }], 'shine'); }
+    if (e.t === 'found') { const a = D.AREAS[e.area]; dirty = true; save(); modal('秘境を発見', `<div class="get" style="--c:#ffd45a"><strong>${a.n}</strong><p>${a.story}</p></div><p class="sub">「世界」の「秘境」から向かえます。</p>`, [{ n: '心に刻む' }], 'shine'); }
     if (e.t === 'evolved') { buildSkillBar(); dirty = true; }
     if (e.t === 'rankup') { F.SFX.learn(); modal('存在の位階が上がった', `<div class="get" style="--c:#ffd876"><strong>${e.n}</strong><p>全能力が上昇し、姿が変化した</p></div>`, [{ n: '受け入れる' }], 'shine'); }
     if (e.t === 'eliteready') { F.say('番人の気配…！', '#ffb050', 1.6); F.SFX.warn(); }
@@ -124,9 +132,10 @@ function drain() {
     if (e.t === 'bossready') { F.say('ボスに挑戦可能！', '#ff8a96', 2); F.SFX.warn(); }
     if (e.t === 'floor') { F.say(`無限回廊 第${e.n}層`, '#d8a8ff', 2.4); dirty = true; save(); }
     if (e.t === 'clear') {
-      const a = D.AREAS[e.area], nx = D.AREAS[e.area + 1];
+      const a = D.AREAS[e.area], nx = !a.hidden && e.area + 1 < D.MAIN ? D.AREAS[e.area + 1] : null;
       buildSkillBar(); save();
-      modal(`${a.n} 制覇`, `<p>${a.boss.n}の魂が、胸の魔核に溶けていく。</p><ul class="unlock">${C.UNLOCKS.filter((u) => u.area === e.area + 1).map((u) => `<li class="gain">新要素解放：${u.n}</li>`).join('')}<li>新天地：${nx ? nx.n : '無限回廊（終わりなき上位世界）'}</li><li>強化上限：スキルLv${C.skillCap(state)}・装備+${C.gearCap(state)}まで</li>${D.UNLOCK[a.id] && D.UNLOCK[a.id] !== '無限回廊' ? `<li>特典：${D.UNLOCK[a.id]}</li>` : ''}</ul>`, [{ n: nx ? '次の地へ進む' : '回廊へ進む', cls: 'primary', f: () => { game.setArea(e.area + 1); F.reset(); dirty = true; story(); } }, { n: 'ここに残る' }], 'shine');
+      if (a.hidden) { modal(`秘境「${a.n}」制覇`, `<p>${a.boss.n}の力が、権能となって宿った。</p>`, [{ n: '手に入れた' }], 'shine'); continue; }
+      modal(`${a.n} 制覇`, `<p>${a.boss.n}の魂が、胸の魔核に溶けていく。</p><ul class="unlock">${C.UNLOCKS.filter((u) => u.area === e.area + 1).map((u) => `<li class="gain">新要素解放：${u.n}</li>`).join('')}${e.area + 1 === D.BASE ? '<li class="gain">第3段階解放：上位世界・試練・秘境・権能、そして無限回廊</li>' : ''}<li>新天地：${nx ? nx.n : '無限回廊'}</li><li>強化上限：スキルLv${C.skillCap(state)}・装備+${C.gearCap(state)}まで</li>${D.UNLOCK[a.id] && D.UNLOCK[a.id] !== '無限回廊' ? `<li>特典：${D.UNLOCK[a.id]}</li>` : ''}</ul>`, [{ n: nx ? '次の地へ進む' : '回廊へ進む', cls: 'primary', f: () => { game.setArea(e.area + 1); F.reset(); dirty = true; story(); } }, { n: 'ここに残る' }], 'shine');
     }
     if (e.t === 'lose') {
       F.SFX.lose(); F.say('力尽きた…', '#ff7080', 2);
@@ -140,15 +149,15 @@ function drain() {
 function story() {
   const i = state.area, key = D.AREAS[i] ? D.AREAS[i].id : 'endless'; if (state.seenStory.includes(key)) return; state.seenStory.push(key);
   const a = D.AREAS[i];
-  if (a) modal(a.n, `<p class="sub">${D.CHAPTERS[a.ch]}（${i + 1}/${D.AREAS.length}）</p><p class="story">${a.story}</p>`, [{ n: '進む' }]);
+  if (a) modal(a.n, `<p class="sub">${D.CHAPTERS[a.ch]}${a.hidden ? '' : `（${i + 1}/${D.MAIN}）`}</p><p class="story">${a.story}</p>`, [{ n: '進む' }]);
   else modal('無限回廊', '<p class="story">神を喰らった先に、扉があった。その向こうに終わりはない。上位の世界が、層をなしてあなたを待っている。</p>', [{ n: '踏み込む' }]);
 }
 
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
-let skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
+let worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
 function chapterChips(maxArea) {
-  const a = D.AREAS[Math.min(state.area, D.AREAS.length - 1)], top = D.AREAS[Math.min(maxArea, D.AREAS.length - 1)].ch;
+  const a = D.AREAS[state.area < D.MAIN ? state.area : Math.min(state.unlocked, D.MAIN - 1)], top = D.AREAS[Math.min(maxArea, D.MAIN - 1)].ch;
   if (chapterView === null || chapterView > top) chapterView = a.ch;
   const box = el('div', 'chapters'); box.setAttribute('aria-label', '章を選ぶ');
   for (let i = 0; i <= top; i++) { const b = el('button', 'ch' + (i % 4), String(i + 1) + '章'); b.setAttribute('aria-pressed', i === chapterView); b.onclick = () => { chapterView = i; renderPanel(); }; box.append(b); }
@@ -205,7 +214,7 @@ function updateStage() {
   const s = state, h = game.hero, e = game.enemy;
   const bb = $('#burstbtn'); bb.hidden = !C.has(s, 'burst');
   const full = s.burst >= 100, on = h.burstT > 0;
-  bb.style.setProperty('--p', (on ? (h.burstT / 8) * 100 : s.burst) + '%'); bb.classList.toggle('ready', full && !on); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? Math.ceil(h.burstT) + '秒' : full ? '押せ！' : Math.floor(s.burst) + '%';
+  bb.style.setProperty('--p', (on ? (h.burstT / (game.burstMax || 8)) * 100 : s.burst) + '%'); bb.classList.toggle('ready', full && !on); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? Math.ceil(h.burstT) + '秒' : full ? '押せ！' : Math.floor(s.burst) + '%';
   const pb = $('#parrybtn'), charging = !!(C.has(s, 'parry') && e && !e.done && e.charge > 0 && h.hp > 0);
   pb.hidden = !charging;
   if (charging) { const now = !e.parryLock && e.charge <= game.parryWindow(); pb.className = e.parryLock ? 'locked' : now ? 'now' : ''; pb.firstElementChild.textContent = e.parryLock ? '早すぎた' : now ? '今だ！見切れ！' : '見切り…待て'; pb.lastElementChild.textContent = e.parryLock ? '盾スキルで防ごう' : now ? '押す！' : 'ゲージが残りわずかで押す'; pb.style.setProperty('--p', (e.charge / e.chargeT) * 100 + '%'); pb.style.setProperty('--w', (game.parryWindow() / e.chargeT) * 100 + '%'); }
@@ -220,6 +229,57 @@ function renderPanel() {
 const act = (fn) => () => { F.unlock(); if (fn() !== false) { F.SFX.tap(); save(); } renderPanel(); };
 function btn(label, fn, cls = '', disabled = false) { const b = el('button', cls, label); b.disabled = disabled; b.onclick = act(fn); return b; }
 
+function segment(p, items, now, set) {
+  const seg = el('div', 'seg');
+  for (const [v, label] of items) { const b = el('button', '', label); b.setAttribute('aria-pressed', now === v); b.dataset.k = v + 'tab'; b.onclick = () => { F.unlock(); F.SFX.tap(); set(v); $('#panel').scrollTop = 0; renderPanel(); }; seg.append(b); }
+  p.append(seg);
+}
+function pKen(p) {
+  const s = state, n = C.kenSlots(s), w = C.worn(s), lock = game.bossMode;
+  p.append(el('h2', '', `権能 <small>装着 ${w.length}/${n}枠　所持 ${Object.keys(s.kens).length}/${C.KEN.length}</small>`));
+  if (lock) p.append(el('p', 'hint', 'ボス戦・試練の最中は付け替えできません。'));
+  const slots = el('div', 'kenslots');
+  for (let i = 0; i < 5; i++) { const id = w[i], k = id && C.KENID[id], b = btn(i >= n ? '<small>未解放</small>' : k ? `<b>${k.n}</b><small>外す</small>` : '<small>空き</small>', () => { if (!k || lock) return false; C.toggleKen(s, id); }, k ? 'filled' : i >= n ? 'locked' : 'empty'); if (k) b.style.setProperty('--k', C.FAM[k.fam].c); slots.append(b); }
+  p.append(slots);
+  const next = C.SLOTS.find((x) => !x.ok(s)); if (next) p.append(el('p', 'sub', `次の枠：${next.d}`));
+  const r = C.resonance(s);
+  p.append(el('ul', 'reson', Object.entries(C.FAM).map(([k, f]) => `<li class="${r.includes(k) ? 'found' : ''}" style="--k:${f.c}"><b>${f.n}の共鳴</b> ${w.filter((id) => C.KENID[id].fam === k).length}/3　${f.d}</li>`).join('')));
+  const auto = el('div', 'row'); for (const [m, label] of [['boss', 'おまかせ：ボス用'], ['idle', 'おまかせ：放置用']]) auto.append(btn(label, () => { C.autoKen(s, m); }, '', lock || !n)); p.append(auto);
+  p.append(el('h2', '', '構成の保存 <small>スキル・核具・権能</small>'));
+  s.presets.forEach((q, i) => { const row = el('div', 'row preset'); row.append(el('span', '', `構成${i + 1}<small>${q ? q.ken.map((id) => C.KENID[id] && C.KENID[id].n).filter(Boolean).join('・') || '権能なし' : '未保存'}</small>`), btn('保存', () => { C.savePreset(s, i); toast(`構成${i + 1}に保存した`); }), btn('呼び出す', () => { if (!C.loadPreset(s, i)) return false; buildSkillBar(); toast(`構成${i + 1}に切り替えた`); }, 'primary', !q || lock)); p.append(row); });
+  p.append(el('h2', '', '権能の一覧'));
+  const list = el('div', 'kenlist');
+  const src = (k) => { if (k.src === 'trial') { const t = C.TRIALS.find((x) => x.ken === k.id); return `試練「${t.n}」を突破`; } if (k.src === 'hidden') return '秘境を制覇して入手'; const q = C.CONDS[k.id]; return `${q.hint}（${fmt(Math.min(q.goal, q.val(s)))}/${fmt(q.goal)}${q.unit}）`; };
+  C.KEN.slice().sort((a, b) => !!s.kens[b.id] - !!s.kens[a.id]).forEach((k) => {
+    const own = s.kens[k.id], using = w.includes(k.id), c = el('article', 'item ken' + (using ? ' on' : '') + (own ? '' : ' closed'), `<header><span class="rank" style="--c:${C.FAM[k.fam].c}">${C.FAM[k.fam].n}</span><b>${k.n}</b><em>${using ? '装着中' : own ? '所持' : '未入手'}</em></header><p>${k.d}</p>${own ? '' : `<p class="sub">${src(k)}</p>`}`);
+    c.style.setProperty('--k', C.FAM[k.fam].c);
+    if (own) c.append(btn(using ? '外す' : '装着する', () => { if (!C.toggleKen(s, k.id)) { toast('空き枠がありません。先に外してください'); return false; } }, '', lock));
+    list.append(c);
+  });
+  p.append(list);
+}
+function pTrials(p) {
+  p.append(el('h2', '', `高難易度の試練 <small>突破 ${Object.keys(state.trials).length}/${C.TRIALS.length}</small>`), el('p', 'sub', '好きな時に挑めます。弱点以外の攻撃は通りにくく、大技が速いので、属性をそろえて見切りましょう。負けても失うものはなく、解析で有利になります。'));
+  C.TRIALS.forEach((t, i) => {
+    const can = game.canTrial(i), done = state.trials[t.ken], k = C.KENID[t.ken], weak = (D.WEAK[t.el] || []).map((x) => D.ELEMENTS[x].n).join('・');
+    const c = el('article', 'item area trial ch3' + (can ? '' : ' closed')), head = el('div', 'ahead'); head.append(thumb(t.def, 64, !can));
+    head.append(el('div', '', `<b>${can ? t.n : '？？？'}</b><p class="sub">${can ? `${elTag(t.el)} 弱点：<b>${weak}</b>` : `エリアを${t.need}制覇で挑戦可能`}${done ? '　★突破済み' : ''}</p><p class="sub gain">権能「${k.n}」：${k.d}</p>`));
+    c.append(head);
+    if (can) { const row = el('div', 'row'); row.append(btn('弱点に合わせて装備', () => { C.autoEquip(state, t.el); C.autoKen(state, 'boss'); buildSkillBar(); toast('試練に向けた構成にした'); }), btn(done ? '再挑戦' : '挑戦する', () => { if (!game.startTrial(i)) return false; F.reset(); F.SFX.warn(); setTab('battle'); F.say(t.n, '#ff6a7a', 1.8, 52); }, 'primary')); c.append(row); }
+    p.append(c);
+  });
+}
+function pHidden(p) {
+  p.append(el('h2', '', `秘境 <small>発見 ${Object.keys(state.found).length}/${C.hiddenAreas.length}</small>`), el('p', 'sub', '条件を満たすと現れる土地。制覇すると、それぞれの権能が手に入ります。'));
+  for (const { a, i } of C.hiddenAreas) {
+    const q = C.SECRETS[a.id], found = state.found[a.id], k = C.KENID[q.ken];
+    const c = el('article', 'item area ch1' + (state.area === i ? ' here' : '') + (found ? '' : ' closed')), head = el('div', 'ahead'); head.append(thumb(a.boss, 64, !found));
+    head.append(el('div', '', `<b>${found ? a.n : '？？？'}</b><p class="sub">${found ? `敵Lv ${a.lv}〜　${state.beaten[i] ? '★制覇済み' : `第${state.region[i] + 1}区 ${state.progress[i]}/${a.need[state.region[i]]}`}` : `手がかり：${q.hint}`}</p>${found ? '' : `<p class="sub">${fmt(Math.min(q.goal, q.val(state)))}/${fmt(q.goal)}${q.unit}</p>`}<p class="sub gain">権能「${k.n}」</p>`));
+    c.append(head);
+    if (found) c.append(btn(state.area === i ? '現在地' : 'ここで戦う', () => { if (!game.setArea(i)) return false; F.reset(); setTab('battle'); story(); }, 'primary', state.area === i));
+    p.append(c);
+  }
+}
 function pSkill(p) {
   const seg = el('div', 'seg');
   for (const [v, label] of [['list', 'スキル一覧'], ['fuse', '融合']]) { const b = el('button', '', label); b.setAttribute('aria-pressed', skillView === v); b.dataset.k = v + 'tab'; b.onclick = () => { F.unlock(); F.SFX.tap(); skillView = v; $('#panel').scrollTop = 0; renderPanel(); }; seg.append(b); }
@@ -284,6 +344,8 @@ function pGrow(p) {
   p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、核具を作れます。'));
 }
 function pGear(p) {
+  if (C.open(state) || Object.keys(state.kens).length) segment(p, [['gear', '装備'], ['ken', '権能']], gearView, (v) => (gearView = v)); else gearView = 'gear';
+  if (gearView === 'ken') return pKen(p);
   const cap = C.gearCap(state);
   p.append(el('h2', '', `装備の鍛錬 <small>現在+${cap}まで（制覇で上限アップ）</small>`));
   for (const [k, g] of Object.entries(C.GEAR)) {
@@ -296,6 +358,8 @@ function pGear(p) {
   p.append(el('h2', '', '素材'), el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
 }
 function pWorld(p) {
+  if (C.open(state)) segment(p, [['map', '地図'], ['trial', '試練'], ['hidden', '秘境']], worldView, (v) => (worldView = v)); else worldView = 'map';
+  if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';
   for (const k in C.MISSIONS) {
@@ -304,8 +368,8 @@ function pWorld(p) {
     ms.append(it);
   }
   p.append(ms);
-  p.append(el('h2', '', `世界 <small>制覇 ${state.beaten.filter(Boolean).length}/${D.AREAS.length}</small>`));
-  p.append(chapterChips(Math.floor(Math.min(state.unlocked, D.AREAS.length - 1))));
+  p.append(el('h2', '', `世界 <small>制覇 ${state.beaten.slice(0, D.MAIN).filter(Boolean).length}/${C.open(state) ? D.MAIN : D.BASE}</small>`));
+  p.append(chapterChips(Math.floor(Math.min(state.unlocked, D.MAIN - 1))));
   const ch = chapterView;
   p.append(el('h3', 'chapter ch' + (ch % 4), D.CHAPTERS[ch]));
   D.AREAS.forEach((a, i) => {
@@ -318,16 +382,22 @@ function pWorld(p) {
     if (open) { const t = el('div', 'thumbs'); a.enemies.forEach((e) => t.append(thumb(e, 44, !state.kills[e.id]))); c.append(t); c.append(btn(state.area === i ? '現在地' : 'ここで戦う', () => { game.setArea(i); F.reset(); setTab('battle'); story(); }, 'primary', state.area === i)); }
     p.append(c);
   });
-  const open = state.unlocked >= D.AREAS.length;
+  const open = state.unlocked >= D.BASE;
   const c = el('article', 'item area ch3' + (C.isEndless(state) ? ' here' : '') + (open ? '' : ' closed'), `<b>${open ? '無限回廊' : '？？？'}</b><p class="sub">${open ? `現在 第${state.endless + 1}層。終わりのない上位世界。層を越えるたび強化上限が伸びる` : `全${D.AREAS.length}エリア制覇で解放される、終わりのない世界`}</p>`);
-  if (open) c.append(btn(C.isEndless(state) ? '現在地' : '回廊へ', () => { game.setArea(D.AREAS.length); F.reset(); setTab('battle'); story(); }, 'primary', C.isEndless(state)));
+  if (open) c.append(btn(C.isEndless(state) ? '現在地' : '回廊へ', () => { game.setArea(D.ENDLESS); F.reset(); setTab('battle'); story(); }, 'primary', C.isEndless(state)));
   p.append(c);
 }
 function pBook(p) {
   const all = [...D.AREAS.flatMap((a) => [...a.enemies, a.boss]), D.RARE], seen = all.filter((e) => state.kills[e.id]).length;
   p.append(el('h2', '', `魔物図鑑 <small>${seen}/${all.length}種</small>`), el('p', 'sub', `総討伐 ${fmt(state.totalKills)}　ボス撃破 ${fmt(state.bossWins)}。同じ魔物を倒し続けると、その力は必ず習得できます（序盤は5体、以降は12体）。`));
+  const top = D.AREAS[Math.min(state.unlocked, D.MAIN - 1)].ch, hid = Object.keys(state.found).length > 0;
+  if (chapterView === null || (chapterView > top && !(hid && chapterView === 16))) chapterView = D.AREAS[state.area < D.AREAS.length ? state.area : 0].ch;
+  const chips = el('div', 'chapters');
+  for (const c of [...Array(top + 1).keys(), ...(hid ? [16] : [])]) { const b = el('button', 'ch' + (c % 4), c === 16 ? '秘境' : `${c + 1}章`); b.setAttribute('aria-pressed', c === chapterView); b.onclick = () => { chapterView = c; renderPanel(); }; chips.append(b); }
+  p.append(chips);
+  const list = [...D.AREAS.filter((a) => a.ch === chapterView).flatMap((a) => [...a.enemies, a.boss]), ...(chapterView === 0 ? [D.RARE] : [])];
   const grid = el('div', 'book');
-  for (const e of all) {
+  for (const e of list) {
     const k = state.kills[e.id] || 0, b = el('button', 'entry'); b.append(thumb(e, 78, !k), el('span', '', k ? e.n : '？？？'));
     b.onclick = () => { F.unlock(); F.SFX.tap(); const sk = C.SKILL[e.skill]; const body = el('div', 'mbody'); body.append(thumb(e, 190, !k)); body.append(el('div', '', k ? `<p>${elTag(e.el)} 弱点：${D.WEAK[e.el].map((x) => D.ELEMENTS[x].n).join('・') || 'なし'}</p><p>討伐数 ${fmt(k)}</p><p>喰らえる力：${state.skills[e.skill] ? sk.n : '？？？'} ${rankTag(sk.rank)}</p>${e.hint ? `<p class="hint">${e.hint}</p>` : ''}` : '<p class="sub">まだ倒していない魔物。</p>')); modal(k ? e.n : '？？？', body, [{ n: '閉じる' }]); };
     grid.append(b);
@@ -360,7 +430,7 @@ function pSys(p) {
   p.append(r4, el('p', 'sub', '音量'), vol);
   p.append(el('h2', '', '案内（チュートリアル）'));
   const r5 = el('div', 'row'); r5.append(btn('最初から案内を見る', () => { state.tut = {}; state.tutOff = false; T.replay(); setTab('battle'); }, 'primary'), btn(state.tutOff ? '案内 OFF' : '案内 ON', () => { state.tutOff = !state.tutOff; T.reset(); })); p.append(r5);
-  p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>攻撃で魔核ゲージが溜まったら「魔核解放」。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
+  p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>攻撃で魔核ゲージが溜まったら「魔核解放」。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
   p.append(el('h2', '', '最初からやり直す'));
   const del = el('button', 'danger', 'データを消去'); del.onclick = () => modal('本当に消去しますか？', '<p>現在の冒険をすべて消して最初から始めます。直前のデータは「直前に戻す」に残ります。</p>', [{ n: '消去する', cls: 'danger', f: () => { store.set(PREV, JSON.stringify(state)); start(C.newState(Date.now())); save(); autoBackup(); setTab('battle'); story(); } }, { n: 'やめる' }]); p.append(del);
   p.append(el('p', 'sub', `無窮の魔核 v${D.VERSION}`));
@@ -376,7 +446,7 @@ function welcome() {
   if (!r) return;
   const h = Math.floor(r.sec / 3600), m = Math.floor((r.sec % 3600) / 60);
   F.SFX.level(); dirty = true; buildSkillBar();
-  modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? '（上限の12時間）' : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
+  modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? '（上限の${r.capHours}時間）' : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
 }
 
 /* ---- 起動とループ ---- */
@@ -417,7 +487,7 @@ function boot() {
     const paused = !$('#modal').hidden || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle') { F.render(g, game, t, dt); updateStage(); }
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pending(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', !!nt && nt.tab === b.dataset.t)); T.update({ state, game, tab, busy: !$('#modal').hidden || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; if (step.id === 'travel') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }

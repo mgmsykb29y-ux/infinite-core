@@ -96,5 +96,6 @@ delete D.UNLOCK.void;
 D.POWER = D.AREAS.filter((a, i) => i >= 16 && i % 4 === 3).map((a) => a.id);
 D.POWER.forEach((id) => (D.UNLOCK[id] = '全能力+7%'));
 D.UNLOCK.infinite = '無限回廊';
+D.GEN = { hex, deco, attack, support, ultimate, TRAIT_HINT };
 if (typeof module !== 'undefined') module.exports = D;
 })(typeof window !== 'undefined' ? window : globalThis);

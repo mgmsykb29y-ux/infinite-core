@@ -147,6 +147,11 @@ button.evolve{background:linear-gradient(#7a2aa8,#3a1058);border-color:#ff9af2;c
 .picks{display:flex;flex-direction:column;gap:5px}.picks button{text-align:left;padding:6px 10px;border:2px solid var(--pc)}.picks small{display:block;font-size:10.5px;color:var(--sub)}.pk-power{--pc:#ff6b6b}.pk-guard{--pc:#5fb4ff}.pk-hunger{--pc:#ffd45a}
 .item.relic{border-left:5px solid #ffa24a}.item.relic.on{border-color:#ffd45a;background:linear-gradient(160deg,#3a2810,#15101f 70%)}
 .chapters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.chapters button{flex:1 0 46px;font-size:11.5px;padding:5px 0;border-color:var(--ch);color:var(--ch)}.chapters button[aria-pressed=true]{background:var(--ch);color:#0b0812;font-weight:700}
+/* ---- 第3段階 ---- */
+.kenslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:4px}.kenslots button{min-height:56px;padding:3px 1px;line-height:1.25}.kenslots b{display:block;font-size:13px}.kenslots small{font-size:8.5px;color:var(--sub)}.kenslots .filled{border:2px solid var(--k);background:color-mix(in srgb,var(--k) 28%,#15101f)}.kenslots .locked{opacity:.4}
+.reson{list-style:none;font-size:11.5px;margin:6px 0;color:var(--sub)}.reson li{padding:3px 8px;border-left:3px solid var(--k)}.reson li.found{color:#fff;background:color-mix(in srgb,var(--k) 25%,transparent)}
+.preset{align-items:center;margin-bottom:4px}.preset span{flex:2;font-size:12.5px;min-width:0}.preset span small{display:block;font-size:9.5px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.item.ken{border-left:5px solid var(--k)}.item.ken.on{background:linear-gradient(160deg,color-mix(in srgb,var(--k) 30%,#15101f),#15101f 75%)}.item.ken.closed{opacity:.6}.item.ken p{font-size:12px}
 /* ---- 案内 ---- */
 .tut{position:fixed;inset:0;z-index:8;pointer-events:none}.tut[hidden]{display:none}
 .tut .shade{position:fixed;background:#02010ad4;pointer-events:auto;touch-action:none}

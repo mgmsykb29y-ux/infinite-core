@@ -45,7 +45,7 @@ const awakenName = (n) => AWAKE_NAMES[n - 1] || `第${n}の深化`;
 const PICKS = { power: { n: '攻の覚醒', d: '攻撃力+12%' }, guard: { n: '護の覚醒', d: '最大HPと防御+12%' }, hunger: { n: '喰の覚醒', d: '喰らう幸運と魔核ゲージの溜まりが上がる' } };
 function awakenNeed(s) {
   const n = s.awaken.n;
-  return { n: n + 1, lv: 20 + n * 40 + (n > 5 ? (n - 5) * 20 : 0), areas: 2 + n * 4 + (n > 5 ? (n - 5) * 2 : 0), gold: Math.floor(1500 * Math.pow(n + 1, 3.4)), mat: Math.min(D.AREAS.length - 1, 1 + n * 4), count: 25 + n * 15 };
+  return { n: n + 1, lv: 20 + n * 40 + (n > 5 ? (n - 5) * 20 : 0), areas: 2 + n * 4 + (n > 5 ? (n - 5) * 2 : 0), gold: Math.floor(1500 * Math.pow(n + 1, 3.4)), mat: Math.min(D.MAIN - 1, 1 + n * 4), count: 25 + n * 15 };
 }
 const clearedCount = (s) => s.beaten.filter(Boolean).length;
 function canAwaken(s) { const q = awakenNeed(s); return has(s, 'awaken') && s.lv >= q.lv && clearedCount(s) >= q.areas && s.gold >= q.gold && s.mats[q.mat] >= q.count; }
@@ -79,7 +79,7 @@ function ensureEvolved(id) {
 function evolveNeed(s, id) {
   const k = SKILL[id], me = s.skills[id]; if (!k || !me || !has(s, 'evolve') || (k.stage || 0) >= 2 || k.rank >= TOP || k.id.startsWith('aw')) return null;
   const st = k.stage || 0;
-  return { lv: (st ? 16 : 7) + k.rank, pro: st ? 3 : 1, gold: Math.floor(220 * Math.pow(k.rank + 1, 2.6) * (st ? 3 : 1)), mat: Math.max(0, Math.min(s.unlocked, k.rank * 4 + 1 + st * 3, D.AREAS.length - 1)), n: 15 + k.rank * 6 + st * 15 };
+  return { lv: (st ? 16 : 7) + k.rank, pro: st ? 3 : 1, gold: Math.floor(220 * Math.pow(k.rank + 1, 2.6) * (st ? 3 : 1)), mat: Math.max(0, Math.min(s.unlocked, k.rank * 4 + 1 + st * 3, D.MAIN - 1)), n: 15 + k.rank * 6 + st * 15 };
 }
 const canEvolve = (s, id) => { const q = evolveNeed(s, id); return !!q && s.skills[id].lv >= q.lv && C.proLevel(s.skills[id].pro) >= q.pro && s.gold >= q.gold && s.mats[q.mat] >= q.n; };
 function evolve(s, id, ev) {
@@ -153,7 +153,7 @@ function fusion(s, a, b) {
     let x = SKILL[a], y = SKILL[b]; if (y.rank > x.rank || (y.rank === x.rank && y.el < x.el)) [x, y] = [y, x];
     id = `fz|${x.el}|${y.el}|${fusedType(x.type, y.type)}|${[x.type, y.type].sort().join('.')}|${rank}`;
   }
-  const out = ensure(id), cost = { gold: Math.floor(180 * Math.pow(rank + 1, 2.8)), mat: Math.max(0, Math.min(s.unlocked, rank * 4, D.AREAS.length - 1)), n: 12 + rank * 8 };
+  const out = ensure(id), cost = { gold: Math.floor(180 * Math.pow(rank + 1, 2.8)), mat: Math.max(0, Math.min(s.unlocked, rank * 4, D.MAIN - 1)), n: 12 + rank * 8 };
   const low = s.skills[a].lv < 5 || s.skills[b].lv < 5, owned = !!s.skills[id] || !!s.evolved[id];
   return { id, out, rank, cost, secret: !!secOk, owned, low, ok: has(s, 'fuse') && !low && !owned && s.gold >= cost.gold && s.mats[cost.mat] >= cost.n };
 }
@@ -186,7 +186,7 @@ hooks.stats = (s, st) => {
 };
 /* 後半の敵は、進化・覚醒などで伸びる分だけ強くなる */
 /* エリアごとの敵の強さの倍率。tests/sim.js の自動プレイで合わせた値 */
-const HP = [1, 1.4, 2.1, 3.6, 6, 9, 11.52, 12.38, 12.61, 12.48, 12.36, 12.24, 12.12, 12.0, 11.88, 11.76, 11.64, 11.52, 11.4, 11.29, 11.18, 11.09, 11.21, 12.36, 15.01, 18.06, 20.72, 21.72, 22.52, 27.64, 35.51, 40.04, 47.04, 58.09, 62.38, 62.66, 68.77, 79.16, 89.29, 101.66, 116.03, 127.9, 136.13, 155.66, 188.08, 207.57, 214.46, 219.89];
+const HP = [1, 1.4, 2.1, 3.6, 6, 9, 11.52, 12.38, 12.61, 12.48, 12.36, 12.24, 12.12, 12.0, 11.88, 11.76, 11.64, 11.52, 11.4, 11.29, 11.18, 11.09, 11.21, 12.36, 15.01, 18.06, 20.72, 21.72, 22.52, 27.64, 35.51, 40.04, 47.04, 58.09, 62.38, 62.66, 68.77, 79.16, 89.29, 101.66, 116.03, 127.9, 136.13, 155.66, 188.08, 207.57, 214.46, 219.89, 310.3, 324.1, 357.2, 487.1, 477.5, 516.6, 557.9, 671.0, 757.1, 772.7, 782.6, 1016.6, 1023.5, 1022.3, 991.6, 961.9];
 const TUNE = { hp: HP.map((v, i) => [i, v]), atk: HP.map((v, i) => [i, i < 3 ? 1 + i * .05 : +Math.min(5, Math.pow(v, .42)).toFixed(2)]), boss: [[0, 1], [2, 1], [7, 1.15], [15, 1.35], [47, 1.6]] };
 const curve = (pts, x) => { let p = pts[0]; for (const q of pts) { if (x <= q[0]) return q === p ? q[1] : p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]); p = q; } return p[1]; };
 hooks.scale = (ai, kind) => { const b = kind === 'boss' ? curve(TUNE.boss, ai) : 1; return [curve(TUNE.hp, ai) * b, curve(TUNE.atk, ai) * (kind === 'boss' ? 1 + (b - 1) * .5 : 1)]; };
@@ -256,7 +256,7 @@ P.spawn = function () {
 };
 P.win = function () {
   const e = this.enemy, s = this.s; if (!e || e.done) return;
-  const extra = rfx(s, 'mats'), area = C.isEndless(s) ? Math.floor(this.rng() * D.AREAS.length) : s.area;
+  const extra = rfx(s, 'mats'), area = C.isEndless(s) ? Math.floor(this.rng() * D.BASE) : s.area;
   o.win.call(this);
   let m = 0; if (extra && this.rng() < extra) m += e.boss ? 8 : 1; s.mats[area] += m;
   this.gauge(1.5);
@@ -266,13 +266,13 @@ P.win = function () {
 };
 const TIERS = [{ n: '喰らった', c: '#cfd3e6' }, { n: '美味！', c: '#6fe8a0' }, { n: '極上！！', c: '#c58bff' }, { n: '神の味！！！', c: '#ffd45a' }];
 /* 喰らう：少しの成長。運が良いほど大きく、稀にスキルを得る */
-P.eat = function () {
+P.eat = function (eff = 1) {
   const f = this.offer, s = this.s; if (!f) return null;
   this.offer = null; this.eatCd = 3; s.eats++;
-  const lk = luck(s), k = (f.big ? 2 : 1) * (1 + lk), roll = this.rng();
-  const p3 = .012 * k, p2 = p3 + .055 * k, p1 = p2 + .2 * (1 + lk * .4);
+  const lk = luck(s), k = (f.big ? 2 : 1) * (1 + lk) * eff, roll = this.rng();
+  const p3 = .012 * k, p2 = p3 + .055 * k, p1 = p2 + .2 * (1 + lk * .4) * eff;
   const tier = roll < p3 ? 3 : roll < p2 ? 2 : roll < p1 ? 1 : 0, gains = [];
-  const exp = Math.max(1, Math.round(f.exp * (f.big ? .3 : 1) * [.15, .45, 1.5, 2.5][tier] * C.expMod(s.lv, f.lv)));
+  const exp = Math.max(1, Math.round(f.exp * (f.big ? .3 : 1) * [.15, .45, 1.5, 2.5][tier] * eff * C.expMod(s.lv, f.lv)));
   gains.push('経験値+' + exp.toLocaleString('en-US'));
   if (tier === 0 && this.rng() < .35) { s.mats[f.area] += 1; gains.push(D.AREAS[f.area].mat + '+1'); }
   if (tier === 1) { s.pts += 1; gains.push('能力ポイント+1'); for (const id of s.slots) if (id) s.skills[id].pro += 2; }
@@ -281,7 +281,7 @@ P.eat = function () {
   if (tier === 3) {
     const has = (id) => s.skills[hooks.alias(s, id)];
     if (!has(f.skill)) skill = f.skill;
-    else { const pool = D.AREAS.slice(0, Math.min(D.AREAS.length, s.unlocked + 2)).flatMap((a) => [...a.enemies, a.boss].map((x) => x.skill)).filter((id, i, a) => !has(id) && a.indexOf(id) === i); if (pool.length) skill = pool[Math.floor(this.rng() * pool.length)]; }
+    else { const pool = D.AREAS.slice(0, Math.min(D.MAIN, s.unlocked + 2)).flatMap((a) => [...a.enemies, a.boss].map((x) => x.skill)).filter((id, i, a) => !has(id) && a.indexOf(id) === i); if (pool.length) skill = pool[Math.floor(this.rng() * pool.length)]; }
     if (skill) gains.push(`スキル「${SKILL[skill].n}」`);
     else { const id = s.slots.filter((x) => x && s.skills[x].lv < C.skillCap(s))[0]; if (id) { s.skills[id].lv++; gains.push(`「${SKILL[id].n}」Lv+1`); } else { s.pts += 8; gains.push('ポイント+8'); } }
   }
