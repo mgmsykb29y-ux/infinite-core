@@ -4,7 +4,7 @@ const D = typeof module !== 'undefined' ? require('./data4.js') : root.DATA;
 const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = .5, REGIONS = 3;
 
 /* 第2段階の仕組み（stage2.js）が差し込む場所 */
-const hooks = { offline: () => ({ cap: OFFLINE_CAP, rate: 1 }), extra: () => ({}), prepare: () => {}, sanitize: () => {}, stats: (s, st) => st, alias: (s, id) => id, learned: () => {}, scale: () => [1, 1] };
+const hooks = { offline: () => ({ cap: OFFLINE_CAP, rate: 1 }), extra: () => ({}), prepare: () => {}, sanitize: () => {}, stats: (s, st) => st, alias: (s, id) => id, power: () => 1, cd: () => 1, learned: () => {}, scale: () => [1, 1] };
 const SKILL = Object.fromEntries(D.SKILLS.map((s) => [s.id, s]));
 const ENEMY = {};
 D.AREAS.forEach((a, ai) => [...a.enemies, a.boss].forEach((e) => (ENEMY[e.id] = { ...e, area: ai, isBoss: e === a.boss })));
@@ -105,12 +105,12 @@ function skillPower(s, id) {
   const k = s.skills[id], sk = SKILL[id];
   /* Lv50を超えると伸びはゆるやかになる（後半の強さが跳ね上がりすぎないように） */
   const step = Math.floor(k.lv / 10);
-  return D.RANKS[sk.rank].m * (1 + .1 * (Math.min(k.lv, 50) - 1) + .025 * Math.max(0, k.lv - 50)) * (1 + .2 * Math.min(5, step) + .03 * Math.max(0, step - 5)) * (1 + .05 * Math.min(12, proLevel(k.pro)));
+  return D.RANKS[sk.rank].m * (1 + .1 * (Math.min(k.lv, 50) - 1) + .025 * Math.max(0, k.lv - 50)) * (1 + .2 * Math.min(5, step) + .03 * Math.max(0, step - 5)) * (1 + .05 * Math.min(12, proLevel(k.pro))) * hooks.power(s, id);
 }
 const proLevel = (p) => Math.floor(Math.sqrt(p / 12));
 const upgradeCost = (s, id) => Math.floor(30 * D.RANKS[SKILL[id].rank].m ** 2 * Math.pow(s.skills[id].lv, 1.55));
 /* 強化Lv5ごとに再使用時間が短くなる（最大30%） */
-const cooldown = (s, id) => +(SKILL[id].cd * (1 - Math.min(.3, .05 * Math.floor(((s.skills[id] || {}).lv || 1) / 5)))).toFixed(1);
+const cooldown = (s, id) => +(SKILL[id].cd * (1 - Math.min(.3, .05 * Math.floor(((s.skills[id] || {}).lv || 1) / 5))) * hooks.cd(s, id)).toFixed(1);
 /* 強化の上限はエリア制覇と回廊の踏破で伸び続ける */
 const capDepth = (s) => Math.max(s.deep || 0, s.oldFloor || 0);
 const skillCap = (s) => 5 + s.unlocked * 3 + capDepth(s);

@@ -392,7 +392,7 @@ function pSkill(p) {
     const c = el('article', 'item skillcard t-' + k.type);
     c.innerHTML = `<header>${typeTag(k.type)}${rankTag(k.rank)}${elTag(k.el)}<em>Lv${me.lv}</em></header><h4>${k.n}</h4><p>${k.d}</p><p class="num">${fx}</p><p class="sub">熟練度 ${pl}（${Math.floor(me.pro)}）${k.branch ? '　第3進化' : k.stage ? '　進化' + k.stage + '段階' : ''}${k.fused ? '　融合スキル' : ''}</p>`;
     const row = el('div', 'row');
-    const eb = btn(on >= 0 && on < n ? '外す' : '装備', () => { if (on >= 0 && on < n) state.slots[on] = null; else { const free = state.slots.findIndex((x, i) => !x && i < n); if (free < 0) { toast('空き枠がありません。装備中を外してください'); return false; } state.slots[free] = id; } buildSkillBar(); }); eb.dataset.k = 'equip'; c.dataset.id = id; row.append(eb);
+    const eb = btn(C.isSealed(state, id) ? '熟成中' : on >= 0 && on < n ? '外す' : '装備', () => { if (C.isSealed(state, id)) return false; if (on >= 0 && on < n) state.slots[on] = null; else { const free = state.slots.findIndex((x, i) => !x && i < n); if (free < 0) { toast('空き枠がありません。装備中を外してください'); return false; } state.slots[free] = id; } buildSkillBar(); }); eb.dataset.k = 'equip'; c.dataset.id = id; row.append(eb);
     const cost = C.upgradeCost(state, id);
     const capped = me.lv >= C.skillCap(state), up = btn(capped ? '上限（制覇で解放）' : `強化 ${fmt(cost)}魔晶`, () => { if (!C.upgradeSkill(state, id)) return false; F.SFX.level(); toast(`${k.n} が Lv${me.lv} になった`); buildSkillBar(); }, 'primary', capped || state.gold < cost); up.dataset.k = 'upskill'; row.append(up);
     const q = C.evolveNeed(state, id);
@@ -418,6 +418,7 @@ function pGrow(p) {
   }
   const row = el('div', 'row'), a = btn('おまかせで割り振る', () => C.spreadStats(state), 'primary', !state.pts), b = btn('自動割り振り ' + (state.autoStat ? 'ON' : 'OFF'), () => { state.autoStat = !state.autoStat; if (state.autoStat) C.spreadStats(state); });
   a.dataset.k = 'spread'; b.dataset.k = 'autostat'; b.setAttribute('aria-pressed', state.autoStat); row.append(a, b); p.append(row);
+  window.UIX.endgame(p);
   window.UIX.lineage(p);
   pAwaken(p);
   p.append(el('h2', '', '属性の熟練 <small>使うほど、その属性が強くなる</small>'));
@@ -619,7 +620,7 @@ function boot() {
     const paused = !$('#modal').hidden || !$('#story').hidden || holding() || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); updateTabs(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'recall') chapterView = 0; renderPanel(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); updateTabs(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'recall' || step.id === 'vow') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }

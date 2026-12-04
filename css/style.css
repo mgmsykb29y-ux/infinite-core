@@ -307,3 +307,9 @@ body:not([data-tab=battle]) #bitembtn,body:not([data-tab=battle]) #tradebox{disp
 #panel>p.sub.help.open{white-space:normal}#panel>p.sub.help.open::after{content:"▲"}
 button.only{display:block;width:100%;margin:6px 0;padding:7px;font-size:calc(12.5px*var(--fs,1))}button.only[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2a1c38}
 @media (prefers-reduced-motion:reduce){#tabs button.born{animation:none}}
+#skills .skill.rx{box-shadow:0 0 0 2px #ffd45a,0 0 14px #ffd45a;animation:rxg .5s ease-in-out infinite alternate}@keyframes rxg{to{filter:brightness(1.45)}}
+.ripe{margin-top:4px}.ripe .row button small{display:block;font-size:calc(10px*var(--fs,1));color:var(--sub);white-space:normal}.ripe p{margin:3px 0;font-size:calc(12px*var(--fs,1))}
+.card.vowcard{max-height:94vh;max-height:94dvh;overflow:auto;padding-top:12px;padding-bottom:12px}.vowgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.vowgrid button{padding:5px 4px;font-size:calc(12px*var(--fs,1))}.vowgrid button small,.vowrank small{display:block;font-size:calc(10px*var(--fs,1));color:var(--sub)}.vowgrid button[aria-pressed=true]{border-color:#9fd8ff;background:#123048;color:#fff}.vowrank{align-items:center;margin-top:8px}.vowrank button{flex:0 0 48px;font-size:18px}.vowrank span{flex:1;font-size:calc(13px*var(--fs,1))}
+@media (prefers-reduced-motion:reduce){#skills .skill.rx{animation:none}}
+.card.vowcard .mrow{position:sticky;bottom:-12px;background:#0f0b1c;padding:6px 0}
+@media (max-height:640px){.vowcard .vowbody>.sub{display:none}.vowgrid{gap:4px}.vowgrid button{padding:2px;font-size:11px;min-height:34px}.vowgrid button small{display:inline;margin-left:4px}.vowrank{margin-top:4px}.vowbody .gain{margin:4px 0}}

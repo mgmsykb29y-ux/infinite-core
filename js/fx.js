@@ -153,7 +153,7 @@ function event(e) {
   if (e.t === 'banner' && !window.CORE.calmFx()) { const k = window.CORE.SKILL[e.id], c = k.secret ? '#ffd45a' : window.CORE.crestColor(k.cat.i); flash = { c, a: .42 }; shake = Math.max(shake, 22); banner = null; big = { s: k.n, sub: k.secret ? '秘伝融合' : '触媒融合', c, t: 0, d: 1.35 }; SFX.awaken(); }
   if (e.t === 'special') { const q = window.CORE.SPECIAL[e.k]; say(`特殊個体「${q.n}」！`, q.c, 2.2, e.k === 'king' ? 60 : 44); SFX.learn(); if (e.k === 'king') { quake(34, q.c); SFX.warn(); } }
   if (e.t === 'specialwin') { const q = window.CORE.SPECIAL[e.k]; burst(FX, FY, q.c, 90, 700, { g: 600, s: 9 }); quake(30, q.c); SFX.win(); }
-  if (e.t === 'recall') { say(`追想 第${e.st}段階`, '#9fd8ff', 2.4, 64); flash = { c: '#9fd8ff', a: .35 }; SFX.bell(); }
+  if (e.t === 'recall') { say(e.vow ? '誓約戦' : `追想 第${e.st}段階`, '#9fd8ff', 2.4, 64); flash = { c: '#9fd8ff', a: .35 }; SFX.bell(); }
   if (e.t === 'recallwin') { say('追想を越えた', '#9fd8ff', 2.4, 70); SFX.win(); list.push({ k: 'column', c: '#9fd8ff', t: 0, d: 1.2 }); }
   if (e.t === 'crest') { SFX.evolve(); }
   if (e.t === 'bitem') { SFX.learn(); say(e.n, '#ffe6a0', 1.2, 34); list.push({ k: 'column', c: '#ffe6a0', t: 0, d: .6 }); }

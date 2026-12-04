@@ -46,7 +46,7 @@ function ensureUnique(id) {
     const el = p === 'none' ? q : p, st = NSTAT[el];
     pair = { n: el === 'none' ? '純核' : `${D.ELEMENTS[el].n}核`, d: `${STN[st]}が起きやすく、長く続く`, f: { statusUp: 1, stat: st, ...(el === 'none' ? { powUp: .15 } : {}) } };
   }
-  if (!b.react && pair) { k.n = `${pair.n}の${b.n.split('の').pop()}`; k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。固有効果「${pair.n}」：${pair.d}。`; }
+  if (!b.react && pair) { k.n = `${pair.n}の${b.n.split('の').pop()}`; k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。固有効果「${pair.n}」：${pair.d.replace(/。+$/, '')}。`; }
   else k.d = b.d;
   return withEffects(k, pair, cat);
 }
@@ -265,7 +265,7 @@ P.spawn = function () {
       empower(this, e); const r = this.recall.rules;
       if (r.includes('half')) this.hero.hp = Math.min(this.hero.hp, maxhp(this) / 2);
       if (r.includes('noshield')) this.hero.shield = 0;
-      this.emit({ t: 'recall', i: this.recall.i, st: this.recall.st, rules: r });
+      this.emit({ t: 'recall', i: this.recall.i, st: this.recall.st, rules: r, vow: !!this.recall.vow });
     } else this.recall = null;
   }
   if (!e.boss && !e.elite && !e.def.rare && !e.mutant && !e.bounty && !e.nameless && e.lord === undefined && s.unlocked >= 6 && this.trial == null) {

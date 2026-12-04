@@ -2,7 +2,7 @@
 (function (root) {
 const D = typeof module !== 'undefined' ? require('./data3.js') : root.DATA;
 const { hex, deco, attack, support, ultimate, TRAIT_HINT } = D.GEN;
-D.VERSION = '10.2.0';
+D.VERSION = '11.0.0';
 D.RANKS.push({ n: '原初級', c: '#7fffd4', m: 5 }, { n: '天外級', c: '#fff07a', m: 5.8 });
 D.CHAPTERS.push('第十三章　天外の門域', '第十四章　神々の墓標', '第十五章　虚数の海', '第十六章　原初の彼方', '秘境　記されざる地');
 

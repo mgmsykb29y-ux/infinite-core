@@ -85,6 +85,15 @@ const STEPS = [
     text: '2回進化したスキルと覚醒スキルは、さらに<b>2つの道</b>のどちらかへ進化できる。道ごとの条件を満たそう。後から魔晶で切り替えられる。', ok: true },
   { id: 'trial', notice: true, at: 48, label: '第3段階の試練', title: '高難易度の試練', tab: 'world', target: '[data-k=trialtab]', when: (s) => C.open(s), need: (s) => Object.keys(s.trials).length === 0,
     text: '<b>ここを押すと</b>、強大な試練の主に挑める。突破すると、常時効果の<b>権能</b>が手に入る。', done: () => !!q('.trial') },
+  /* 終盤：一つ覚えてから次を知らせる */
+  { id: 'react', notice: true, at: 50, label: '状態の連鎖', title: '状態の連鎖', tab: 'grow', target: '#reactbox', ok: true, when: (s) => C.has(s, 'chain'),
+    text: '燃焼や毒などを帯びた敵に、組になる属性の技を当てると<b>反応</b>が起きる。反応できる技は戦闘画面で<b>金色</b>に光る。組み合わせはこの一覧で確かめよう。' },
+  { id: 'crave', notice: true, at: 53, label: '魔核の渇き', title: '魔核の渇き', tab: 'grow', target: '#cravebox', ok: true, when: (s) => C.has(s, 'crave') && !!s.tut.react && !!s.crave,
+    text: '魔核が<b>欲求</b>を示すようになった。満たすたびに全能力が伸び、次の欲求が現れる。難しければ別の渇きに替えてもいい。' },
+  { id: 'ripen', notice: true, at: 57, label: '力の熟成', title: '力の熟成', tab: 'skill', target: '[data-k=ripen]', ok: true, when: (s) => C.has(s, 'ripen') && !!s.tut.crave, need: (s) => !s.ripens && !s.ripening,
+    text: '技を一つ<b>手放して</b>熟成させられる。その間は使えないが、戦いを重ねると熟し、性質を伸ばして取り戻せる。急がなくていい。' },
+  { id: 'vow', notice: true, at: 61, label: '追想戦の誓約', title: '追想戦の誓約', tab: 'world', target: '[data-k^=vow]', ok: true, when: (s) => C.has(s, 'vow') && !!s.tut.ripen, need: (s) => !C.vowTotal(s),
+    text: '倒した主に、<b>縛りと主の格を自分で選んで</b>挑める。これまでの最高より重い誓いを果たすたび、全能力が伸びる。' },
   { id: 'ken', notice: true, at: 48, label: '権能', title: '権能を宿す', tab: 'gear', target: '[data-k=kentab]', when: (s) => Object.keys(s.kens).length > 0,
     text: '手に入れた<b>権能</b>は常に効果を発揮する。<b>ここを押して</b>付け替えや構成の保存ができる。', done: () => !!q('.kenlist') },
 ];
