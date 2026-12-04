@@ -1,6 +1,6 @@
 /* 装備の段階が主人公の姿に表れる。back=体の後ろ、front=体の前 */
 (function () {
-const TAU = Math.PI * 2, A = window.ART, P = A.h;
+const TAU = Math.PI * 2, A = window.ART;
 const TONE = ['#8d96b8', '#7fd0ff', '#6fe8a0', '#c58bff', '#ff7ab8', '#ff6a4a', '#ffb23d', '#ffe27a', '#e8fbff', '#9ffcff', '#ffc8f4', '#ffffff'];
 const tone = (n) => TONE[Math.min(TONE.length - 1, n)];
 function path(c, p, fill, line, blur = 10) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = line; c.shadowColor = line; c.shadowBlur = blur; c.lineWidth = 2.5; c.stroke(); c.shadowBlur = 0; }

@@ -54,7 +54,7 @@ X.fuseExtra = function (p) {
 /* ---------- 装備：主の武具 ---------- */
 let allCrest = false;
 X.crest = function (p) {
-  const { el, btn, state, toast, save, game, drain, thumb } = K(), owned = Object.keys(state.crest).length;
+  const { el, btn, state, save, game, drain, thumb } = K(), owned = Object.keys(state.crest).length;
   p.append(el('h2', '', `主の武具 <small>${owned}/${C.CREST.length}　装備は1つ　追想の結晶 ${state.stones}</small>`), el('p', 'sub', `主を倒すと素材が手に入ります（初回3個・再戦で1個）。5個で、その主の力を宿した武器・防具を作れます。強化には追想の結晶を使います。鍛えている装備はそのままで、上に重ねる形です。`));
   if (state.crestOn >= 0) p.append(btn('主の武具を外す', () => { C.wearCrest(state, -1); save(); }, 'wide'));
   const ids = C.CREST.map((_, i) => i).filter((i) => state.crest[i] || state.bmat[i] || state.beaten[i]);
@@ -148,7 +148,7 @@ X.autoOps = function (p) {
 
 const prev = X.event;
 X.event = function (e) {
-  prev(e); const { toast, save, state, modal, buildSkillBar } = K();
+  prev(e); const { toast, save, modal, buildSkillBar } = K();
   if (e.t === 'bmat') { toast(`主の素材「${C.CREST[e.i][0]}」×${e.n}`); save(); }
   if (e.t === 'crest') toast(e.lv === 1 ? `主の武具「${C.CREST[e.i][1]}」を作った` : `「${C.CREST[e.i][1]}」を+${e.lv}に強化`);
   if (e.t === 'bitem') { toast(`「${e.n}」を使った`); save(); }

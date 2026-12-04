@@ -73,7 +73,7 @@ P.spawn = function () {
 P.key = function (e) { return e.nameless ? NMID : o.key.call(this, e); };
 P.win = function () {
   const e = this.enemy, s = this.s;
-  if (!e || e.done || !e.nameless) { const r = o.win.call(this); if (e && e.done && e.mutant) { s.mutcore++; s.mutants++; this.emit({ t: 'mutcore' }); } return r; }
+  if (!e || e.done || !e.nameless) { const r = o.win.call(this); if (e && e.done && e.mutant) { s.proof++; s.mutants++; this.emit({ t: 'mutcore' }); } return r; }
   if (this.rush && !this.rush.final) { e.hp = 1; return; }
   const say = (x) => this.emit(x), first = !s.tale.nameless;
   e.done = true; e.hp = 0; s.tale.nameless = 1; s.gold += e.gold; s.shards += first ? 20 : 3; s.bossWins++; s.totalKills++; delete s.analysis[NMID];
@@ -92,14 +92,6 @@ P.tick = function (dt) {
   return o.tick.call(this, dt);
 };
 
-/* ---------- 変異核の交換 ---------- */
-const TRADES = [
-  { id: 'items', n: '道具の包み', d: '経験の書と魔晶袋を1つずつ', cost: 2, can: () => true, get: (s) => { s.items.exp = Math.min(999, (s.items.exp || 0) + 1); s.items.gold = Math.min(999, (s.items.gold || 0) + 1); } },
-  { id: 'shards', n: '遺片の束', d: '遺装を鍛える遺片+5', cost: 3, can: (s) => C.has(s, 'regalia'), get: (s) => { s.shards += 5; } },
-  { id: 'mark', n: '刻印の欠片', d: '刻印を1つ入手（または強化）', cost: 5, can: (s) => C.has(s, 'mark') && C.MARKS.some((m) => (s.marks.have[m.id] || 0) < C.MARKMAX), get: (s, ev) => C.giveMark(s, ev) },
-];
-function trade(s, id, ev) { const t = TRADES.find((x) => x.id === id); if (!t || s.mutcore < t.cost || !t.can(s)) return false; s.mutcore -= t.cost; t.get(s, ev); return true; }
-
 const prevExtra = hooks.extra, prevClean = hooks.sanitize;
 hooks.extra = () => ({ ...prevExtra(), name: '', tale: { read: {}, choices: {}, ending: '', endings: {}, nameless: 0 }, mutcore: 0, mutants: 0 });
 hooks.sanitize = (raw, s) => {
@@ -115,6 +107,6 @@ hooks.sanitize = (raw, s) => {
   s.settings.bgm = !(raw.settings && raw.settings.bgm === false);
 };
 
-Object.assign(C, { STORY: T, SCENE, ENDING, cleanName, randomName, setName, named, scenes, unread, storyLines: lines, choose, markRead, canEnd, end, frags, fragCount, canNameless, TRADES, trade, MUTANT_AREA });
+Object.assign(C, { STORY: T, SCENE, ENDING, cleanName, randomName, setName, named, scenes, unread, storyLines: lines, choose, markRead, canEnd, end, frags, fragCount, canNameless, MUTANT_AREA });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -28,7 +28,7 @@ function save() {
 function autoBackup() { if (!frozen && !stopped) store.set(AUTO, JSON.stringify(state)); }
 
 function start(s) {
-  state = s; game = new C.Game(state); F.options = state.settings; F.reset(); T.reset(); dirty = true; buildSkillBar();
+  state = s; game = new C.Game(state); F.options = state.settings; applySettings(); F.reset(); T.reset(); dirty = true; buildSkillBar();
 }
 
 /* ---- モーダル（alert/confirm は使わない） ---- */
@@ -264,6 +264,7 @@ function renderPanel() {
 const act = (fn) => () => { F.unlock(); if (fn() !== false) { F.SFX.tap(); save(); } renderPanel(); };
 function btn(label, fn, cls = '', disabled = false) { const b = el('button', cls, label); b.disabled = disabled; b.onclick = act(fn); return b; }
 
+function applySettings() { document.body.classList.toggle('bigtext', state.settings.textSize === 2); document.documentElement.style.setProperty('--fs', [1, 1.12, 1.25][state.settings.textSize] || 1); }
 function segment(p, items, now, set) {
   const seg = el('div', 'seg');
   for (const [v, label] of items) { const b = el('button', '', label); b.setAttribute('aria-pressed', now === v); b.dataset.k = v + 'tab'; b.onclick = () => { F.unlock(); F.SFX.tap(); set(v); $('#panel').scrollTop = 0; renderPanel(); }; seg.append(b); }
@@ -475,11 +476,24 @@ function pBook(p) {
 }
 function pSys(p) {
   window.UIX.tales(p);
-  p.append(el('h2', '', '演出と音'));
+  p.append(el('h2', '', '音'));
   const s = state.settings, r4 = el('div', 'row');
-  r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }), btn('画面振動 ' + (s.shake ? 'ON' : 'OFF'), () => { s.shake = !s.shake; }), btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
-  const vol = el('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = .05; vol.value = s.vol; vol.setAttribute('aria-label', '音量'); vol.oninput = () => { s.vol = +vol.value; }; vol.onchange = () => { F.unlock(); F.SFX.coin(); save(); };
-  p.append(r4, el('p', 'sub', '音量'), vol);
+  r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }));
+  p.append(r4);
+  for (const [k, n] of [['bgmVol', 'BGMの音量'], ['vol', '効果音の音量']]) {
+    const bar = el('input'); bar.type = 'range'; bar.min = 0; bar.max = 1; bar.step = .05; bar.value = s[k]; bar.dataset.k = k; bar.setAttribute('aria-label', n);
+    bar.oninput = () => { s[k] = +bar.value; }; bar.onchange = () => { F.unlock(); if (k === 'vol') F.SFX.coin(); save(); };
+    p.append(el('p', 'sub', n), bar);
+  }
+  p.append(el('h2', '', '画面と振動'));
+  const choice = (n, items, now, set) => { const row = el('div', 'row'); for (const [v, label, k] of items) { const b = btn(label, () => { set(v); applySettings(); save(); }); b.dataset.k = k; b.setAttribute('aria-pressed', now === v); row.append(b); } p.append(el('p', 'sub', n), row); };
+  choice('文字の大きさ（戦闘画面の絵の中の文字は変わりません）', [[0, '標準', 'fs0'], [1, '大', 'fs1'], [2, '特大', 'fs2']], s.textSize, (v) => { s.textSize = v; });
+  const quake = !s.shake ? 2 : s.shakeSoft ? 1 : 0;
+  choice('画面の揺れと閃光', [[0, '標準', 'quake0'], [1, '弱め', 'quake1'], [2, '揺れなし', 'quake2']], quake, (v) => { s.shake = v < 2; s.shakeSoft = v === 1; });
+  const r6 = el('div', 'row'), vibe = btn('端末の振動 ' + (s.vibe ? 'ON' : 'OFF'), () => { s.vibe = !s.vibe; if (s.vibe && navigator.vibrate) navigator.vibrate(30); }); vibe.dataset.k = 'vibe';
+  r6.append(vibe, btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
+  p.append(r6);
+  if (!navigator.vibrate) p.append(el('p', 'sub', '※この端末（ブラウザ）は振動に対応していません。'));
   window.UIX.autoOps(p);
   p.append(el('h2', '', 'セーブとバックアップ'), el('p', 'sub', saveOk ? '10秒ごとに自動保存、10分ごとに予備セーブも作ります。端末の故障やブラウザのデータ削除に備えて、ときどき書き出してください。' : '⚠ この環境では端末に保存できません。下の書き出しを使ってください。'));
   const box = el('textarea'); box.id = 'backup'; box.rows = 4; box.placeholder = 'ここにバックアップ文字列を貼り付けて「読み込む」'; box.setAttribute('aria-label', 'バックアップ文字列');

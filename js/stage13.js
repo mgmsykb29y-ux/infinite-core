@@ -55,7 +55,7 @@ const modern = (id) => id.startsWith('fz|') ? `fx|${id.slice(3)}|-` : id.startsW
 const rootOf = (id) => id.replace(/(\+|\*[ab])+$/, '');
 const bare = (id) => rootOf(id).split('|').slice(0, rootOf(id).startsWith('fy|') ? 3 : rootOf(id).startsWith('fh|') ? 3 : 6).join('|').replace(/^fx\|/, 'fz|').replace(/^fy\|/, 'fh|');
 const owners = (s) => [...Object.keys(s.skills), ...Object.keys(s.evolved)];
-const prevFusion = C.fusion, prevFuse = C.fuse;
+const prevFusion = C.fusion;
 const catOk = (s, c) => { const x = parseCat(c); return !!(x && (s.bmat[x.i] || 0) >= 1 && C.bossInfo(x.i).sig.concat('base').includes(x.sig)); };
 function catalysts(s) {
   const out = [];
@@ -142,22 +142,16 @@ P.useBattleItem = function () {
   if (!this.canBattleItem()) return false;
   const s = this.s, id = s.bslot, e = this.enemy, h = this.hero, max = C.heroStats(s).hp; spend(this);
   if (id === 'potion') { h.hp = Math.min(max, h.hp + max * .5); this.emit({ t: 'heal', v: Math.round(max * .5) }); }
-  if (id === 'ward') { h.shield = Math.max(h.shield, Math.round(max * .8)); h.shieldT = 10; this.emit({ t: 'shield', v: h.shield }); }
   if (id === 'surge') { s.burst = 100; this.emit({ t: 'burstready' }); }
   if (id === 'rewind') for (const k in this.cds) this.cds[k] = 0;
-  if (id === 'wedge') { e.barrier = 0; e.st.break = { t: 15, atk: 0 }; if (e.sg) e.sg.veil = 99; }
   if (id === 'hush') { e.charge = 0; e.chargeCd = 14; e.st.stun = { t: 2.5 }; this.emit({ t: 'interrupt' }); }
-  if (id === 'flame') { this.direct(Math.min(e.max * .12, this.effAtk() * 14), 'fire'); if (this.enemy === e && !e.done) e.st.burn = { t: 14, atk: this.effAtk() * 1.6 }; }
-  if (id === 'venom') e.st.poison = { t: 25, atk: this.effAtk() * 2.2 };
   if (id === 'mirror') e.mirrorT = 10;
-  if (id === 'horn') e.horn = true;
-  if (id === 'salt') this.salted = true;
   return true;
 };
 function autoItem(g) {
   const s = g.s, id = s.bslot, e = g.enemy, h = g.hero; if (!g.canBattleItem() || !(e.boss || e.elite || e.king)) return;
   const max = C.heroStats(s).hp, low = h.hp < max * .4;
-  const when = { potion: low, ward: e.charge > 0 && !h.shield, surge: s.burst < 60 && e.boss && C.has(s, 'burst'), rewind: e.boss && e.age > 8 && s.slots.filter((x) => x && g.cds[x] > 3).length >= 3, wedge: e.barrier > 0, hush: e.charge > 0, flame: e.age > 3, venom: e.age > 3, mirror: e.age > 3, horn: e.age > 1, salt: e.age > 1 && C.has(s, 'eat') };
+  const when = { potion: low, surge: s.burst < 60 && e.boss && C.has(s, 'burst'), rewind: e.boss && e.age > 8 && s.slots.filter((x) => x && g.cds[x] > 3).length >= 3, hush: e.charge > 0, mirror: e.age > 3 };
   if (when[id]) g.useBattleItem();
 }
 
@@ -233,7 +227,7 @@ P.direct = function (v, el = 'none') {
 };
 
 /* ---------- 保存 ---------- */
-C.UNLOCKS.push({ k: 'bmat', area: 6, n: '主の素材と製作' }, { k: 'recall', area: 14, n: '追想戦' });
+C.UNLOCKS.push({ k: 'bmat', area: 11, n: '主の素材と製作' }, { k: 'recall', area: 18, n: '追想戦' });
 C.UNLOCKS.sort((a, b) => a.area - b.area);
 const prevExtra = hooks.extra, prevClean = hooks.sanitize, prevFx = hooks.fx, prevPrepare = hooks.prepare;
 hooks.extra = () => ({ ...prevExtra(), bmat: {}, stones: 0, crest: {}, crestOn: -1, bitems: {}, bslot: '', bitemsUsed: 0, recall: {}, specials: {}, remakes: 0, fxSeen: 1 });
@@ -325,8 +319,8 @@ function before(g, k, e, m) {
 }
 /* 使ったあとの効果 */
 function after(g, k, e, dealt) {
-  const h = g.hero, s = g.s, max = maxhp(g), alive = () => g.enemy === e && !e.done, ratio = () => h.hp / max, el = k.el;
-  const later = (t, v) => g.later.push({ t, v, el, e }), once = (n) => !g.fxUsed[n] && (g.fxUsed[n] = true);
+  const h = g.hero, max = maxhp(g), alive = () => g.enemy === e && !e.done, ratio = () => h.hp / max, el = k.el;
+  const later = (t, v) => g.later.push({ t, v, el, e });
   for (const f of k.fxs) {
     if (f.cost && h.hp > 0) h.hp = Math.max(1, h.hp - max * f.cost);
     if (f.cleanse) { if (h.buffs.atk && h.buffs.atk.v < 0) delete h.buffs.atk; g.ward = Math.max(g.ward || 0, 6); }
@@ -494,7 +488,7 @@ P.win = function () {
     this.emit({ t: 'recallwin', i, st, first, mat, stone }); return;
   }
   const areaBoss = e.boss && !e.bounty && !e.nameless && e.lord === undefined && !C.isEndless(s) && this.trial == null && CREST[s.area];
-  const i = s.area, first = areaBoss && !s.beaten[i], k = e.special, horn = e.horn, before = areaBoss || horn ? s.mats.reduce((a, b) => a + b, 0) : 0;
+  const i = s.area, first = areaBoss && !s.beaten[i], k = e.special;
   const r = o.win.call(this); if (!e.done) return r;
   this.endure = 0;
   const say = (x) => this.emit(x);
@@ -503,7 +497,6 @@ P.win = function () {
     s.bmat[i] = Math.min(9999, (s.bmat[i] || 0) + n); this.rematching = false;
     if (C.has(s, 'bmat')) say({ t: 'bmat', i, n, first });
   }
-  if (horn) { const got = s.mats.reduce((a, b) => a + b, 0) - before; s.mats[Math.min(D.MAIN - 1, e.ai)] += Math.max(3, got); }
   if (cfx(s, 'x_kill')) heal(this, maxhp(this) * cfx(s, 'x_kill'));
   if (k) {
     s.specials[k] = (s.specials[k] || 0) + 1; const ai = Math.min(D.MAIN - 1, C.isEndless(s) ? D.BASE - 1 : e.ai);
@@ -518,7 +511,6 @@ P.eat = function (eff = 1) {
   const s = this.s, f = this.offer; if (!f) return o.eat.call(this, eff);
   let k = eff * (this.feast ? 2 : 1); this.feast = false;
   if (cfx(s, 'x_eatExp')) f.exp *= 1 + cfx(s, 'x_eatExp');
-  if (this.salted) { this.salted = false; const rng = this.rng; let first = true; this.rng = () => { const v = rng(); if (first) { first = false; return v * .2; } return v; }; const r = o.eat.call(this, k); this.rng = rng; return r; }
   return o.eat.call(this, k);
 };
 const SEEK = ['ward', 'leech', 'triple'];
@@ -578,7 +570,7 @@ C.upgradeEquipped = refund(C.upgradeEquipped, 'x_skillCost');
 
 /* ---------- 称号 ---------- */
 const past = (s) => Object.values(s.recall || {}).filter((v) => v >= 3).length;
-const T = (id, n, d, val, goal, fx, fd) => ({ id, n, d, val, goal, fx, fd });
+const T = (id, n, how, val, goal, fx, d) => ({ id, n, how, val, goal, fx, d });
 const NT = [
   T('t_past5', '記憶を拾う者', '追想の第3段階を5体の主で達成', past, 5, { exp: .06 }, '経験値+6%'),
   T('t_past20', '過去の聞き手', '追想の第3段階を20体の主で達成', past, 20, { atk: .08 }, '攻撃力+8%'),

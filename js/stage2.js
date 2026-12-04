@@ -165,8 +165,8 @@ function fuse(s, a, b, ev) {
 
 /* ---------- 新要素の解放：制覇したエリア数に応じて1つずつ ---------- */
 const UNLOCKS = [
-  { k: 'eat', area: 2, n: '喰らう' }, { k: 'core', area: 3, n: '弱点コアと追撃' }, { k: 'burst', area: 4, n: '魔核解放' }, { k: 'parry', area: 5, n: '見切り' }, { k: 'evolve', area: 6, n: 'スキル進化' },
-  { k: 'fuse', area: 10, n: 'スキル融合' }, { k: 'awaken', area: 12, n: '覚醒' },
+  { k: 'eat', area: 2, n: '喰らう' }, { k: 'core', area: 3, n: '弱点コアと追撃' }, { k: 'burst', area: 5, n: '魔核解放' }, { k: 'parry', area: 7, n: '見切り' }, { k: 'evolve', area: 8, n: 'スキル進化' },
+  { k: 'fuse', area: 13, n: 'スキル融合' }, { k: 'awaken', area: 15, n: '覚醒' },
 ];
 /* 前の版ですでに使った要素は、使えるままにする */
 const USED = { eat: (s) => s.eats, core: (s) => s.cores, burst: (s) => s.bursts, parry: (s) => s.parries, evolve: (s) => s.evolutions, fuse: (s) => s.fusions, awaken: (s) => s.awaken && s.awaken.n };
@@ -291,7 +291,7 @@ P.eat = function (eff = 1) {
   return { tier, gains, skill };
 };
 P.tick = function (dt) {
-  const h = this.hero, s = this.s;
+  const h = this.hero;
   if (h.burstT > 0 && (h.burstT -= dt) <= 0) { h.burstT = 0; this.emit({ t: 'burstend' }); }
   if (this.offer && (this.offer.t -= dt) <= 0) { this.offer = null; this.eatCd = 3; }
   else if (!this.offer && this.eatCd > 0) this.eatCd -= dt;

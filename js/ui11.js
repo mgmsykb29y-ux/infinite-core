@@ -68,7 +68,7 @@ X.condHtml = function (id) {
 };
 const opened = new Set();
 X.cond = function (box, id) {
-  const { el, state } = K(), show = opened.has(id), w = el('div', 'condbox');
+  const { el } = K(), show = opened.has(id), w = el('div', 'condbox');
   const head = el('button', 'markhead', `進化・融合の条件　${show ? '▲' : '▼'}`); head.dataset.k = 'condhead';
   head.onclick = () => { F.SFX.tap(); if (show) opened.delete(id); else opened.add(id); K().render(); };
   w.append(head); if (show) w.append(el('div', 'cond', X.condHtml(id))); box.append(w);

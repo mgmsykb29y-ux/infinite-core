@@ -1,36 +1,10 @@
 /* 中盤の新要素の画面 */
 (function () {
-const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK;
-let dexEl = 'all', dexOwn = 'all', dexPage = 0, open = null;
+const C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK;
 const X = (window.UIX = window.UIX || {});
 
-X.dex = function (p) {
-  const { el, state, rankTag, elTag, typeTag } = K(), all = C.dex(state), own = all.filter((x) => x.owned).length;
-  p.append(el('h2', '', `スキル図鑑 <small>${own}/${all.length}種　融合で生んだ数 ${Object.keys(state.skills).filter((i) => C.SKILL[i].fused).length}</small>`));
-  const row = el('div', 'filters');
-  const a = el('select'); a.setAttribute('aria-label', '属性'); a.innerHTML = '<option value="all">すべての属性</option>' + Object.entries(D.ELEMENTS).map(([k, v]) => `<option value="${k}">${v.n}属性</option>`).join(''); a.value = dexEl; a.onchange = () => { dexEl = a.value; dexPage = 0; K().render(); };
-  const b = el('select'); b.setAttribute('aria-label', '入手状況'); b.innerHTML = '<option value="all">すべて</option><option value="no">未習得のみ</option><option value="yes">習得済みのみ</option>'; b.value = dexOwn; b.onchange = () => { dexOwn = b.value; dexPage = 0; K().render(); };
-  row.append(a, b); p.append(row);
-  const list = all.filter((x) => (dexEl === 'all' || x.k.el === dexEl) && (dexOwn === 'all' || (dexOwn === 'yes') === x.owned)).sort((x, y) => x.k.rank - y.k.rank);
-  const pages = Math.max(1, Math.ceil(list.length / 30)); dexPage = Math.min(dexPage, pages - 1);
-  const box = el('div', 'dex');
-  for (const x of list.slice(dexPage * 30, dexPage * 30 + 30)) {
-    const c = el('button', 'dexrow' + (x.owned ? '' : ' no'), `<span>${rankTag(x.k.rank)} ${elTag(x.k.el)} <b>${x.owned ? x.k.n : '？？？'}</b></span><small>${x.src}</small>`);
-    c.onclick = () => { F.unlock(); F.SFX.tap(); open = open === x.id ? null : x.id; K().render(); };
-    if (open === x.id) {
-      let more = '';
-      if (x.owned) { const e1 = C.ensure(x.id + '+'), e2 = e1 && C.ensure(x.id + '++'); more += `<p>${x.k.d}</p>`; if (e1 && !/^aw/.test(x.id)) more += `<p class="sub">進化：${e1.n}${e2 ? ' → ' + e2.n : ''}</p>`; more += `<p class="sub">融合：Lv5以上で他のスキルと融合できる${x.fuse.length ? '。秘伝：' + x.fuse.join('・') : ''}</p>`; }
-      else more = `<p class="sub">${D.TYPES[x.k.type]}の力。手がかり：${x.src}。同じ魔物を倒し続けると必ず喰らえます。</p>`;
-      c.append(el('div', '', `${typeTag(x.k.type)}${more}`));
-    }
-    box.append(c);
-  }
-  p.append(box);
-  if (pages > 1) { const n = el('div', 'row'); const go = (d) => () => { dexPage += d; document.querySelector('#panel').scrollTop = 0; K().render(); }; const l = el('button', '', '前へ'), r = el('button', '', '次へ'); l.disabled = !dexPage; r.disabled = dexPage >= pages - 1; l.onclick = go(-1); r.onclick = go(1); n.append(l, el('span', 'page', `${dexPage + 1}/${pages}`), r); p.append(n); }
-};
-
 X.lineage = function (p) {
-  const { el, btn, state, game, toast, modal } = K(); if (!C.has(state, 'line')) return;
+  const { el, btn, state, game, toast } = K(); if (!C.has(state, 'line')) return;
   const n = C.lineStageOf(state), next = C.LINE_AT[n], cost = C.lineCost(state);
   p.append(el('h2', '', `異形の系譜 <small>${state.line ? C.LINES[state.line].names[n - 1] : '未選択'}　第${n}段階</small>`));
   p.append(el('p', 'sub', `主人公の進化の道。${next ? `制覇${next}エリアで次の段階へ。` : '最終段階。'}${state.line ? `選び直しは魔晶${fmt(cost)}（成長も習得したスキルも失いません）。` : '最初の選択は無料です。'}`));

@@ -109,7 +109,6 @@ const COND = {
   awaken: ['覚醒の回数', (s) => s.awaken.n], casts: ['スキル発動回数', (s) => s.casts], core: ['コアを砕いた回数', (s) => s.cores], secret: ['見つけた秘伝', (s) => count(s.secrets)],
 };
 const mul = (k, key, m, d = 0) => (k[key] = +((k[key] || d) * m).toFixed(2));
-const max = (k, key, v) => (k[key] = Math.max(k[key] || 0, v));
 const BR = {
   atk: [
     { w: '滅星', d: '一撃が重くなり、瀕死の敵を大きく削る', c: ['bounty', 5], f: (k) => { mul(k, 'pow', 1.35, 6); add(k, 'exec', .8); k.cd = +(k.cd + 1).toFixed(1); } },

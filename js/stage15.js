@@ -70,29 +70,67 @@ function reach(g, d) {
   DEPTHS.forEach((m, i) => { if (d < m || s.dm[m]) return; s.dm[m] = 1; const r = depthReward(i); s.stones += r.stones; s.proof += r.proof; g.emit({ t: 'depthmile', d: m, r, rank: i + 1 }); });
 }
 
+/* ---------- 敗因：最後の戦いで何に押し負けたか ---------- */
+const CAUSE = {
+  fire: ['火力が足りない', '弱点の属性を突く技、武器の強化、技の鍛錬を見直そう。'],
+  tired: ['傷を残したまま挑んだ', '回復の技や、強化の「啜る核」「出会いの殻」で消耗を抑えよう。'],
+  big: ['大技が痛かった', '赤く光ったら「見切り」。盾の技や、動きを止める技でも防げる。'],
+  extra: ['毒気や棘に削られた', '長引くほど不利になる。回復を1つ入れるか、火力で早く倒そう。'],
+  hits: ['通常の攻撃に耐えきれなかった', '防具の強化、盾や回復の技で守りを厚くしよう。'],
+};
+const miasma = (e) => (e.abil && e.abil.includes('miasma') ? .006 : 0) + (e.sig && e.sig.includes('miasma') ? .007 : 0);
+function diagnose(g, how, e) {
+  const f = g.fight; if (!e || !f || f.e !== e) return null;
+  const s = g.s, run = s.run, max = C.heroStats(s).hp, foe = Math.max(0, Math.min(100, Math.ceil((e.hp / e.max) * 100)));
+  const big = f.big / max, extra = f.extra / max + miasma(e) * e.age, hits = f.hits / max, taken = big + extra + hits || 1;
+  const keys = [];
+  if (how === 'time') keys.push('fire');
+  else {
+    if (big >= .35 && big / taken >= .35) keys.push('big');
+    if (extra >= .2 && extra / taken >= .25) keys.push('extra');
+    if (e.age > FURY) keys.push('fire');
+    if (f.hp < .5) keys.push('tired');
+    if (!keys.length) keys.push('hits');
+  }
+  const facts = [`相手：${e.name}（残りHP ${foe}%）`, `戦った時間：${Math.round(e.age)}秒${e.age > FURY ? '（敵が猛っていた）' : ''}`, `戦い始めのHP：${Math.round(f.hp * 100)}%`];
+  if (how !== 'time') facts.push(`受けた傷の内訳：通常${Math.round((hits / taken) * 100)}%・大技${Math.round((big / taken) * 100)}%・毒気や棘${Math.round((extra / taken) * 100)}%`);
+  const weak = D.WEAK[e.def.el] || [], els = myEls(s);
+  if (weak.length && !els.some((x) => weak.includes(x) || x === 'space' || x === 'time')) facts.push(`弱点（${weak.map((x) => D.ELEMENTS[x].n).join('・')}）を突ける技が装備にない`);
+  else if (els.length && els.every((x) => x === e.def.el)) facts.push('装備の攻撃属性が、相手に軽減されている');
+  const bad = { big: ['atk', 'big'], extra: ['heal'], hits: ['atk', 'life', 'shield'], tired: ['heal', 'life'], fire: ['hp', 'cd', 'slot', 'veil', ...els.map((x) => 'el:' + x)] };
+  const curses = [...new Set(keys.flatMap((k) => bad[k]))].filter((id) => run.curses[id]).map((id) => `${CURSE[id].n}${run.curses[id] > 1 ? '×' + run.curses[id] : ''}`);
+  if (curses.length) facts.push(`響いた制約：${curses.join('、')}`);
+  return { keys: keys.slice(0, 2), facts };
+}
+
 /* ---------- 挑戦の始まりと終わり ---------- */
 function startRun(g) {
   const s = g.s; if (s.unlocked < D.BASE) return false;
   if (s.run) return g.setArea(D.ENDLESS);
   const run = { depth: 0, kills: 0, start: s.deep, curses: {}, boons: {}, pick: null, used: 0 };
   s.run = run; if (!g.setArea(D.ENDLESS)) { s.run = null; return false; }
-  s.endless = 0; s.endlessKills = 0; g.cds = {}; g.emit({ t: 'runstart' }); return true;
+  run.kills = 0; s.endless = 0; s.endlessKills = 0; g.cds = {}; g.emit({ t: 'runstart' }); return true;
 }
 function endReward(run, depth) {
   const m = mult(run);
   return { proof: Math.floor((Math.max(0, depth - Math.floor(run.start * .5)) / 5) * m), stones: Math.floor((Math.max(0, depth - Math.floor(run.start * .8)) / 10) * m), mult: m };
 }
-function endRun(g, how) {
+function endRun(g, how, foe = g.enemy) {
   const s = g.s, run = s.run; if (!run) return false;
-  const here = C.isEndless(s), r = endReward(run, run.depth), record = run.depth > run.start;
-  s.proof += r.proof; s.stones += r.stones; s.runs = [{ d: run.depth, m: r.mult }, ...s.runs].slice(0, 5); s.run = null;
+  const here = C.isEndless(s), r = endReward(run, run.depth), record = run.depth > run.start, why = how === 'return' || !here ? null : diagnose(g, how, foe);
+  s.proof += r.proof; s.stones += r.stones; s.runs = [{ d: run.depth, m: r.mult, w: why ? why.keys[0] : '' }, ...s.runs].slice(0, 5); s.run = null; g.fight = null;
   if (here) { s.endless = farmFloor(s); s.endlessKills = 0; g.bossMode = false; g.lordAt = null; g.enemy = null; g.wait = 1.2; g.reset(); g.cds = {}; if (g.resetRush) g.resetRush(); }
-  g.emit({ t: 'runend', how, depth: run.depth, record, best: s.deep, ...r }); return true;
+  g.emit({ t: 'runend', how, depth: run.depth, record, best: s.deep, why, ...r }); return true;
 }
 
 /* ---------- 戦闘 ---------- */
 const o = {};
-for (const k of ['setArea', 'spawn', 'win', 'lose', 'tick', 'use', 'hurt', 'mult', 'cdRate', 'gauge', 'parryWindow', 'canUse', 'canBattleItem', 'retreat', 'startTrial', 'startBounty', 'startLord', 'startNameless']) o[k] = P[k];
+for (const k of ['emit', 'setArea', 'spawn', 'win', 'lose', 'tick', 'use', 'hurt', 'mult', 'cdRate', 'gauge', 'parryWindow', 'canUse', 'canBattleItem', 'retreat', 'startTrial', 'startBounty', 'startLord', 'startNameless']) o[k] = P[k];
+P.emit = function (ev) {
+  const f = this.fight;
+  if (ev.t === 'hurt' && f && f.e === this.enemy) f[this.rawHit ? 'extra' : ev.big ? 'big' : 'hits'] += ev.v;
+  return o.emit.call(this, ev);
+};
 P.setArea = function (i) {
   const s = this.s, to = i === D.MAIN && s.unlocked >= D.MAIN ? D.ENDLESS : i, was = inRun(s), kills = s.endlessKills;
   if (!o.setArea.call(this, i)) return false;
@@ -113,6 +151,7 @@ P.spawn = function () {
   const d = s.run.depth, hp = wall(d, 'hp') * Math.pow(1.35, cur(s, 'hp')), atk = wall(d, 'atk') * Math.pow(1.3, cur(s, 'atk'));
   e.max = e.hp = Math.round(e.max * hp); e.atk = Math.round(e.atk * atk); if (e.barrier) e.barrier *= hp;
   if (cur(s, 'veil')) e.barrier = Math.max(e.barrier || 0, e.max * .15);
+  this.fight = { e, hp: Math.min(1, this.hero.hp / C.heroStats(s).hp), big: 0, extra: 0, hits: 0 };
   const w = bn(s, 'ward'); if (w) { const max = C.heroStats(s).hp; this.hero.shield = Math.round(Math.max(this.hero.shield, max * .12 * w * Math.pow(.5, cur(s, 'shield')))); this.hero.shieldT = Math.max(this.hero.shieldT || 0, 12); }
 };
 P.win = function () {
@@ -132,9 +171,9 @@ P.win = function () {
 P.lose = function () {
   const s = this.s; if (!inRun(s)) return o.lose.call(this);
   if (bn(s, 'second') > s.run.used) { s.run.used++; this.hero.hp = C.heroStats(s).hp * .5; this.emit({ t: 'undying' }); return; }
-  const slot = s.bslot; if (cur(s, 'item')) s.bslot = '';
+  const slot = s.bslot, foe = this.enemy; if (cur(s, 'item')) s.bslot = '';
   const r = o.lose.call(this); s.bslot = slot;
-  if (this.hero.hp <= 0 && inRun(s)) endRun(this, 'fall');
+  if (this.hero.hp <= 0 && inRun(s)) endRun(this, 'fall', foe);
   return r;
 };
 /* 回復と盾を減らす制約は、行動の前後の差で効かせる */
@@ -161,7 +200,10 @@ P.tick = function (dt) {
   }
   return s.run === run ? dampen(this, () => o.tick.call(this, dt)) : undefined;
 };
-P.hurt = function (v, big, ...a) { return o.hurt.call(this, big && cur(this.s, 'big') ? v * (1 + .5 * cur(this.s, 'big')) : v, big, ...a); };
+P.hurt = function (v, big, raw) {
+  const was = this.rawHit; this.rawHit = !!raw;
+  try { return o.hurt.call(this, big && cur(this.s, 'big') ? v * (1 + .5 * cur(this.s, 'big')) : v, big, raw); } finally { this.rawHit = was; }
+};
 P.mult = function (el) { return o.mult.call(this, el) * Math.pow(.5, cur(this.s, 'el:' + el)) * (1 + .6 * bn(this.s, 'el:' + el)); };
 P.cdRate = function () { return (o.cdRate.call(this) * (1 + .12 * bn(this.s, 'cd'))) / (1 + .25 * cur(this.s, 'cd')); };
 P.gauge = function (v) { return o.gauge.call(this, v * (cur(this.s, 'gauge') ? .5 : 1) * (1 + .4 * bn(this.s, 'gauge'))); };
@@ -207,15 +249,17 @@ C.goals = (s) => {
 
 /* ---------- 保存 ---------- */
 const prevExtra = hooks.extra, prevClean = hooks.sanitize;
-hooks.extra = () => ({ ...prevExtra(), v9: 1, deep: 0, oldFloor: 0, run: null, runs: [], dm: {}, notice9: 0 });
+hooks.extra = () => ({ ...prevExtra(), guideRun: 0, v9: 1, deep: 0, oldFloor: 0, run: null, runs: [], dm: {}, notice9: 0 });
 hooks.sanitize = (raw, s) => {
   prevClean(raw, s);
   const int = (v, max = 1e6) => (Number.isFinite(v) && v > 0 ? Math.floor(Math.min(v, max)) : 0);
   s.v9 = 1; s.deep = int(raw.deep);
   /* 前の回廊で登った層は「旧回廊の記録」として残す（強化の上限もそのまま） */
   s.oldFloor = raw.v9 ? int(raw.oldFloor) : int(raw.endless);
+  /* 回廊に挑んだことがある人には、初回の案内を出さない */
+  s.guideRun = int(raw.guideRun, 1) || int(raw.deep) || raw.run ? 1 : 0;
   s.notice9 = raw.v9 ? int(raw.notice9) : s.oldFloor;
-  s.runs = (Array.isArray(raw.runs) ? raw.runs : []).slice(0, 5).map((x) => ({ d: int(x && x.d), m: Number(x && x.m) || 1 }));
+  s.runs = (Array.isArray(raw.runs) ? raw.runs : []).slice(0, 5).map((x) => ({ d: int(x && x.d), m: Number(x && x.m) || 1, w: x && CAUSE[x.w] ? x.w : '' }));
   s.dm = Object.fromEntries(DEPTHS.filter((d) => (raw.dm || {})[d]).map((d) => [d, 1]));
   const r = raw.v9 && raw.run && typeof raw.run === 'object' && s.unlocked >= D.BASE ? raw.run : null;
   const tally = (src, list) => Object.fromEntries(Object.entries(src || {}).filter(([k]) => list[k]).map(([k, n]) => [k, Math.min(int(n), list[k].max)]).filter((x) => x[1]));
@@ -223,9 +267,10 @@ hooks.sanitize = (raw, s) => {
   s.run = r ? { depth: int(r.depth), kills: int(r.kills, NEED), start: int(r.start), curses: tally(r.curses, CURSE), boons: tally(r.boons, BOON), used: int(r.used, 9),
     pick: p && Array.isArray(p.curses) && Array.isArray(p.boons) ? { curses: p.curses.filter((k) => CURSE[k]), boons: p.boons.filter((k) => BOON[k]), curse: CURSE[p.curse] ? p.curse : null } : null } : null;
   if (s.run && s.run.pick && !(s.run.pick.curses.length && s.run.pick.boons.length)) s.run.pick = null;
-  if (s.run && s.area === D.ENDLESS) { s.endless = s.run.depth; s.endlessKills = s.run.kills; } else { s.endless = farmFloor(s); s.endlessKills = 0; }
+  /* 挑戦中の階層にいるときは、今の討伐数が正しい（run.kills は離れたときの控え） */
+  if (s.run && s.area === D.ENDLESS) { s.run.kills = raw.v9 ? int(raw.endlessKills, NEED) : 0; s.endless = s.run.depth; s.endlessKills = s.run.kills; } else { s.endless = farmFloor(s); s.endlessKills = 0; }
 };
 
-Object.assign(C, { FURY, LIMIT, WALL, CURSES, CURSE, BOONS, BOON, DEPTHS, depthReward, depthRank, farmFloor, inRun, startRun, endRun, endReward, pickCurse, pickBoon, autoPick, runMult: mult, usableSlots: usable, RUN_NEED: NEED });
+Object.assign(C, { CAUSE, FURY, LIMIT, WALL, CURSES, CURSE, BOONS, BOON, DEPTHS, depthReward, depthRank, farmFloor, inRun, startRun, endRun, endReward, pickCurse, pickBoon, autoPick, runMult: mult, usableSlots: usable, RUN_NEED: NEED });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

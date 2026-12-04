@@ -1,7 +1,7 @@
 /* 後半の魔物の形と装飾 */
 (function () {
 const TAU = Math.PI * 2;
-const { poly, paint, shape, pg, oval, eye, glowDot, line, tube, mix, both, batWing, featherWing } = window.ART.h;
+const { shape, pg, oval, eye, glowDot, line, tube, mix, both, featherWing } = window.ART.h;
 const fangs = (c, x0, x1, y, h, n) => { for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * i) / (n - 1); pg(c, [x - 7, y, x, y + h, x + 7, y], '#fff', '#fff', 0, 1); } };
 Object.assign(window.ART.SHAPES, {
   moth(c, F, r) { glowDot(c, 0, 0, 170, r, .3); both(c, () => { shape(c, [12, -40, 80, -185, 175, -130, 200, -30, 100, -5, 50, 0, 12, -40], F, r, 18, 3); shape(c, [12, 10, 130, 0, 150, 85, 115, 165, 55, 110, 20, 75, 12, 10], mix(F, '#ffffff', .18), r, 14, 3); oval(c, 112, -80, 30, 30, '#0a0610', r); eye(c, 112, -80, 13, 17, r); oval(c, 88, 68, 17, 22, r, r, 0, 14, 1); line(c, [8, -95, 30, -170, 75, -190], r, 5, 10); }); oval(c, 0, 20, 24, 85, '#1c1220', r); [5, 35, 65].forEach((y) => line(c, [-20, y, 0, y + 12, 20, y], r, 3)); oval(c, 0, -80, 32, 28, F, r); eye(c, -15, -84, 11, 11, '#fff35a'); eye(c, 15, -84, 11, 11, '#fff35a'); return { head: [0, -115], hand: [150, 60] }; },

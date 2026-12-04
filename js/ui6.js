@@ -1,6 +1,6 @@
 /* 中盤の新要素②の画面：賞金首・遺装 */
 (function () {
-const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK, X = window.UIX;
+const D = window.DATA, C = window.CORE, F = window.FXS, K = () => window.UIK, X = window.UIX;
 
 X.bounty = function (p) {
   const { el, btn, state, game, thumb, elTag, setTab, buildSkillBar } = K();
@@ -46,7 +46,7 @@ X.regalia = function (p) {
 
 const prev = X.event;
 X.event = function (e) {
-  prev(e); const { toast, save, buildSkillBar, game } = K();
+  prev(e); const { toast, save } = K();
   if (e.t === 'bountywin') { save(); F.celebrate('awaken'); F.say('賞金首、討伐！', '#ffb14a', 2.4, 80); toast(`${C.BOUNTY[e.i].n}を討伐　遺片+${e.shards}`); }
   if (e.t === 'regalia') { save(); F.SFX.awaken(); toast(`遺装「${C.PART[e.id].n}」を手に入れた（装備タブ）`); }
   if (e.t === 'clones') F.say('幻影', '#b9a0ff', 1, 40);

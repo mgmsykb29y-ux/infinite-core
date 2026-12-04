@@ -93,7 +93,7 @@ X.dex = function (p) {
 
 const prev = X.event;
 X.event = function (e) {
-  prev(e); const { toast, save, modal, state, buildSkillBar } = K();
+  prev(e); const { toast, save, modal, buildSkillBar } = K();
   if (e.t === 'drop') toast(`道具「${C.ITEM[e.id].n}」を手に入れた`);
   if (e.t === 'hidden') { save(); buildSkillBar(); const h = C.HIDDEN.find((x) => x.id === e.id); F.celebrate('awaken'); modal('隠し使命を達成した', `<div class="get" style="--c:#d0b0ff"><span>${h.how}</span><strong>隠しスキル「${C.SKILL[h.skill].n}」</strong><p>${C.SKILL[h.skill].d}</p><p class="sub">道具：${C.rewardText(h.r)}</p></div>`, [{ n: '手に入れた' }], 'shine'); }
   if (e.t === 'gearup') { save(); X.gearUp(e.k, e.n); }

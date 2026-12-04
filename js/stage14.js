@@ -4,34 +4,13 @@ const node = typeof module !== 'undefined';
 const C = node ? require('./stage13.js') : root.CORE, D = node ? require('./data4.js') : root.DATA;
 const { Game, hooks } = C, P = Game.prototype;
 
-/* ---------- 解放の間隔をならす。核具と構えは廃止（解放しない） ---------- */
-const AT = { eat: 2, core: 3, burst: 5, parry: 7, evolve: 8, bmat: 11, fuse: 13, awaken: 15, recall: 18, line: 20, blood: 24, bounty: 26, mark: 28, regalia: 32, third: 40, };
-for (const u of C.UNLOCKS) if (AT[u.k] !== undefined) u.area = AT[u.k];
-C.UNLOCKS.sort((a, b) => a.area - b.area);
-
 /* ---------- 道具：似た物をまとめる ---------- */
 const ITEMMAP = { pro: 'exp', gauge: 'hunt', smith: 'gold', shard: 'mats' };
-const BREMOVED = ['venom', 'flame', 'horn', 'salt', 'ward', 'wedge'];
-const bold = Object.fromEntries(BREMOVED.map((id) => [id, C.BITEM[id]]));
-for (let i = C.ITEMS.length - 1; i >= 0; i--) if (ITEMMAP[C.ITEMS[i].id]) C.ITEMS.splice(i, 1);
-for (const [a, b] of Object.entries(ITEMMAP)) C.ITEM[a] = C.ITEM[b];
-for (let i = C.BITEMS.length - 1; i >= 0; i--) if (BREMOVED.includes(C.BITEMS[i].id)) C.BITEMS.splice(i, 1);
-const remap = (r) => { const out = {}; for (const [k, n] of Object.entries(r || {})) { const id = ITEMMAP[k] || k; out[id] = (out[id] || 0) + n; } return out; };
-function normalize(s) {
-  for (const [a, b] of Object.entries(ITEMMAP)) if (s.items[a]) { s.items[b] = Math.min(999, (s.items[b] || 0) + s.items[a]); delete s.items[a]; }
-  if (s.mutcore > 0) { s.proof += s.mutcore; s.mutcore = 0; }
-}
-for (const q of C.QUESTS) q.r = remap(q.r);
-for (const h of C.HIDDEN) h.r = remap(h.r);
-const q09 = C.QUESTS.find((q) => q.id === 'q09');
-Object.assign(q09, { n: '主の武具を作る', from: 11, goal: 1, val: (s) => Object.keys(s.crest || {}).length });
-const mission = C.mission, claim = C.claim, claimQuest = C.claimQuest;
-C.mission = (s, k) => { const m = mission(s, k); return m.item ? { ...m, item: remap(m.item) } : m; };
-C.claim = (s, k) => { const r = claim(s, k); normalize(s); return r && r.item ? { ...r, item: remap(r.item) } : r; };
-C.claimQuest = (s, id) => { const r = claimQuest(s, id); normalize(s); return r; };
-
-/* ---------- 通貨：変異核と回廊の証を「異界の証」にまとめる ---------- */
-C.TRADES.length = 0;
+/* 廃止した戦闘道具の作成に使った素材（古いセーブに返すため） */
+const bold = { venom: { need: { 35: 2 } }, flame: { need: { 6: 2 } }, horn: { need: { 65: 2 } }, salt: { need: { 13: 2 } }, ward: { need: { 1: 1, 14: 1 } }, wedge: { need: { 46: 2 } } };
+const BREMOVED = Object.keys(bold);
+/* 古いセーブの変異核は異界の証にする */
+function normalize(s) { if (s.mutcore > 0) { s.proof += s.mutcore; s.mutcore = 0; } }
 
 /* ---------- 節目の主：8エリアごとの大きな報酬 ---------- */
 const MILE = [7, 15, 23, 31, 39, 47, 55, 63];
@@ -93,9 +72,9 @@ hooks.sanitize = (raw, s) => {
 
 /* ---------- 戦闘 ---------- */
 const tick = P.tick, win = P.win;
-P.win = function () { const r = win.apply(this, arguments); normalize(this.s); grantMiles(this.s, (x) => this.emit(x)); return r; };
+P.win = function () { const r = win.apply(this, arguments); grantMiles(this.s, (x) => this.emit(x)); return r; };
 P.tick = function (dt) {
-  if ((this.v8 = (this.v8 || 0) + dt) > 2) { this.v8 = 0; normalize(this.s); grantMiles(this.s, (x) => this.emit(x)); }
+  if ((this.v8 = (this.v8 || 0) + dt) > 2) { this.v8 = 0; grantMiles(this.s, (x) => this.emit(x)); }
   return tick.call(this, dt);
 };
 

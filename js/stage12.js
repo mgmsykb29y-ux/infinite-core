@@ -1,11 +1,11 @@
 /* 通常敵の能力と階級、地域の主の専用能力と耐性、無限回廊の限定の主、称号、おまかせ操作。画面に依存しない */
 (function (root) {
 const node = typeof module !== 'undefined';
-const C = node ? require('./stage11.js') : root.CORE, D = node ? require('./data4.js') : root.DATA, T = node ? require('./story.js') : root.STORY;
+const C = node ? require('./stage11.js') : root.CORE, D = node ? require('./data4.js') : root.DATA;
 const { SKILL, Game, hooks, addSkill } = C, P = Game.prototype;
 const o = {}; for (const k of ['spawn', 'win', 'lose', 'tick', 'key', 'hit', 'hurt', 'mult', 'status', 'setArea', 'retreat', 'challenge', 'startTrial', 'startBounty', 'startNameless']) o[k] = P[k];
 const TUNE = { hp: 1.07 };
-const NORMAL_FROM = 9, SIG_FROM = 4, TWO_FROM = 16, ELITE2 = 24;
+const NORMAL_FROM = 9, SIG_FROM = 4, ELITE2 = 24;
 
 /* ---------- 通常の敵の能力 ---------- */
 const MOB = {

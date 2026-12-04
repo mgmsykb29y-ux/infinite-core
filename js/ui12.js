@@ -37,7 +37,7 @@ function read(i) {
   X.play(sc, { done: () => { state.corridor[i] = 1; save(); K().render(); } });
 }
 X.corridor = function (p) {
-  const { el, btn, state, game, toast, setTab, drain, save, thumb } = K(), n = C.lordCount(state);
+  const { el, btn, state, game, setTab, drain, thumb } = K(), n = C.lordCount(state);
   window.UIX.runPanel(p);
   p.append(el('h2', '', `回廊の主 <small>${n}/${C.LORDS.length}</small>`), el('p', 'sub', '挑戦中の10層ごとに現れます。記録が届いた主は、ここから何度でも挑めます。'));
   const next = C.LORDS.findIndex((x) => !state.lords[x.i]);
@@ -66,7 +66,7 @@ X.tick = function () {
 };
 const prev = X.event;
 X.event = function (e) {
-  prev(e); const { toast, save, state, modal } = K();
+  prev(e); const { toast, save, modal } = K();
   if (e.t === 'lordwin') { save(); toast(`回廊の主を撃破！ 異界の証+${e.proof}`); if (e.first) modal('回廊の主を倒した', `<p class="story">${C.STORY.CORRIDOR[e.i].title}が読めるようになった。</p>`, [{ n: '読む', cls: 'primary', f: () => read(e.i) }, { n: 'あとで' }]); }
 };
 })();

@@ -1,7 +1,7 @@
 /* 追加の魔物の形と装飾 */
 (function () {
 const TAU = Math.PI * 2;
-const { poly, paint, shape, pg, oval, eye, glowDot, line, tube, mix, both, batWing, featherWing } = window.ART.h;
+const { shape, pg, oval, eye, glowDot, line, tube, mix, both, batWing, featherWing } = window.ART.h;
 const teeth = (c, x0, x1, y, h, n) => { for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * i) / (n - 1); pg(c, [x - 8, y, x, y + h, x + 8, y], '#fff', '#fff', 0, 1); } };
 Object.assign(window.ART.SHAPES, {
   rat(c, F, r) { tube(c, [90, 90, 210, 120, 150, 10], '#d88a8a', r, 8); both(c, () => { oval(c, 66, -85, 42, 46, F, r); oval(c, 66, -85, 24, 28, '#d88a8a', r, 0, 0, 1); tube(c, [55, 90, 85, 125, 65, 150], F, r, 18); });

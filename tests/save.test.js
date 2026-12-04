@@ -326,3 +326,26 @@ console.log('第3段階OK');
   A.ok(e(100) > e(50) * 5 && e(200) > e(100) * 20);
   console.log('v9.0 OK');
 }
+{
+  const A = require('assert'), C = require('../js/stage15.js'), D = require('../js/data4.js');
+  A.ok(C.TITLES.every((t) => typeof t.how === 'string' && typeof t.d === 'string'), '称号の条件と効果の文章');
+  const s = C.newState(0); s.unlocked = 48; for (let i = 0; i < 48; i++) s.beaten[i] = true; s.lv = 600; s.slots = ['ember', null, null, null, null, null];
+  const g = new C.Game(s, () => .5); A.strictEqual(s.guideRun, 0);
+  const fight = (fn) => { A.ok(C.startRun(g)); g.enemy = null; g.spawn(); g.events.length = 0; fn(g.enemy); const v = g.events.find((x) => x.t === 'runend'); g.events.length = 0; return v; };
+  /* 大技で倒れる */
+  let v = fight(() => { g.hurt(1e9, true); }); A.ok(v && v.why && v.why.keys[0] === 'big', JSON.stringify(v && v.why)); A.strictEqual(s.runs[0].w, 'big');
+  /* 棘などの追加の傷 */
+  v = fight(() => { g.hurt(1e9, false, true); }); A.strictEqual(v.why.keys[0], 'extra');
+  /* 消耗したまま */
+  v = fight((e) => { g.fight.hp = .2; g.hurt(1e9); }); A.ok(v.why.keys.includes('tired'));
+  /* 時間切れは火力 */
+  v = fight((e) => { e.age = C.LIMIT + 1; g.tick(.1); }); A.ok(v.how === 'time' && v.why.keys[0] === 'fire');
+  /* 帰還には敗因を出さない */
+  v = fight(() => { C.endRun(g, 'return'); }); A.strictEqual(v.why, null); A.strictEqual(s.runs[0].w, '');
+  A.strictEqual(C.importSave(C.exportSave(s), 0).runs[1].w, 'fire');
+  /* 回廊に挑んだことがある人には初回の案内を出さない */
+  s.deep = 5; A.strictEqual(C.importSave(C.exportSave(s), 0).guideRun, 1);
+  /* 挑戦中の討伐数は読み直しても同じ */
+  s.endlessKills = 13; g.setArea(D.ENDLESS); s.endlessKills = 13; A.ok(C.startRun(g)); A.strictEqual(s.run.kills, 0); s.endlessKills = 2; const b = C.importSave(C.exportSave(s), 0); A.deepStrictEqual([b.endlessKills, b.run.kills], [2, 2]);
+  console.log('v10 回廊 OK');
+}

@@ -39,5 +39,5 @@ function pump() {
   }
 }
 function set(m) { if (m !== mood) { mood = MOODS[m] ? m : ''; step = 0; seed = 7 + m.length * 131; } }
-window.BGM = { unlock, set, options(o) { on = o.bgm !== false; vol = o.vol; }, get mood() { return mood; }, MOODS };
+window.BGM = { unlock, set, options(o) { on = o.bgm !== false; vol = o.bgmVol ?? o.vol; }, get mood() { return mood; }, MOODS };
 })();

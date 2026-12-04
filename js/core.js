@@ -15,7 +15,7 @@ function newState(now) {
     skills: { ember: { lv: 1, pro: 0 }, mend: { lv: 1, pro: 0 } }, slots: ['ember', 'mend', null, null, null, null], autoSkill: false,
     mats: D.AREAS.map(() => 0), gear: { weapon: 0, armor: 0, charm: 0 }, area: 0, unlocked: 0, progress: D.AREAS.map(() => 0), region: D.AREAS.map(() => 0),
     analysis: {}, beaten: D.AREAS.map(() => false), endless: 0, endlessKills: 0, kills: {}, totalKills: 0, bossWins: 0, eliteWins: 0, upgrades: 0, deaths: 0, pity: {},
-    missions: { kill: 0, learn: 0, up: 0, gear: 0, elite: 0 }, tut: {}, tutOff: false, seenStory: [], settings: { sound: true, shake: true, vol: .6 } };
+    missions: { kill: 0, learn: 0, up: 0, gear: 0, elite: 0 }, tut: {}, tutOff: false, seenStory: [], settings: { sound: true, shake: true, shakeSoft: false, vibe: true, vol: .6, bgmVol: .6, textSize: 0 } };
 }
 /* 旧版（エリア8つ）のセーブを新しい世界に引き継ぐ */
 function migrate(raw, now) {
@@ -52,6 +52,9 @@ function sanitize(raw, now) {
   s.layout = 3;
   if (!(s.area === D.ENDLESS && s.unlocked >= D.BASE) && !(D.AREAS[s.area] && D.AREAS[s.area].hidden)) s.area = Math.min(s.area, s.unlocked, D.MAIN - 1);
   s.settings = { ...b.settings, ...(raw.settings || {}) };
+  { const o = s.settings, r = raw.settings || {}, v = (x, d) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : d);
+    /* 以前は音量が1つ、画面の揺れと端末の振動も1つだった */
+    o.vol = v(o.vol, .6); o.bgmVol = v(r.bgmVol, o.vol); o.vibe = (r.vibe === undefined ? o.shake : r.vibe) !== false; o.shakeSoft = !!o.shakeSoft; o.textSize = [1, 2].includes(o.textSize) ? o.textSize : 0; }
   s.missions = { ...b.missions, ...(raw.missions || {}) }; s.tut = { ...(raw.tut || {}) }; s.analysis = { ...(raw.analysis || {}) };
   s.kills = { ...(raw.kills || {}) }; s.pity = { ...(raw.pity || {}) }; s.seenStory = Array.isArray(raw.seenStory) ? raw.seenStory : [];
   s.lastSeen = num(raw.lastSeen, now); s.maxSeen = num(raw.maxSeen, s.lastSeen);

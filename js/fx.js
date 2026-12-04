@@ -77,8 +77,8 @@ const SFX = {
 /* ---- 画面効果 ---- */
 let parts = [], list = [], nums = [], texts = [], shake = 0, flash = null, hurtT = 0, lunge = 0, heroHurt = 0, combo = 0, comboT = 0, dying = null, banner = null;
 function burst(x, y, col, n, sp, o = {}) { for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .2, sp); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (o.up || 0), g: o.g ?? 300, l: R(.3, o.life || .9), t: 0, s: R(2, o.s || 7), c: col, sh: o.sh || 0 }); } if (parts.length > 700) parts.splice(0, parts.length - 700); }
-function quake(p, col) { shake = Math.max(shake, p); if (col) flash = { c: col, a: Math.min(.6, p / 55) }; if (opts.shake && p > 18 && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(Math.round(p * 2)); } catch (e) {} }
-function buzz(p) { if (opts.shake && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
+function quake(p, col) { shake = Math.max(shake, p); if (col) flash = { c: col, a: Math.min(.6, p / 55) }; if (opts.vibe !== false && p > 18 && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(Math.round(p * 2)); } catch (e) {} }
+function buzz(p) { if (opts.vibe !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
 let absorb = [];
 function stage4Event(e) {
   if (e.t === 'lineage') { const c = window.CORE.LINES[e.line].c; list.push({ k: 'column', c, t: 0, d: 1.4 }, { k: 'ring', c, t: 0, d: .9 }); burst(HX, HY, c, 140, 700, { sh: 1, s: 9, life: 1.4 }); quake(40, c); }
@@ -238,7 +238,7 @@ function render(g, game, t, rdt, mini) {
   g.save();
   if (mini) { g.drawImage(bg.cv, 0, 190, W + 120, 400, 0, 0, W, MH); g.translate(360, 0); g.scale(MK, MK); g.translate(-360, -MY); }
   if (zoom > 0) { const z = 1 + Math.min(1, zoom) * .14; g.translate(FX - 70, FY + 60); g.scale(z, z); g.translate(70 - FX, -FY - 60); }
-  if (shake > .5 && opts.shake) { g.translate(R(-shake, shake), R(-shake, shake)); const z = 1 + shake * .0015; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); }
+  if (shake > .5 && opts.shake) { const q = opts.shakeSoft ? shake * .4 : shake; g.translate(R(-q, q), R(-q, q)); const z = 1 + q * .0015; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); }
   shake *= Math.pow(.004, dt);
   if (!mini) g.drawImage(bg.cv, -60, -60);
   if (game.rush) { g.fillStyle = 'rgba(10,0,40,.42)'; g.fillRect(-60, -60, W + 120, H + 120); g.save(); g.strokeStyle = '#9ffcff'; g.lineWidth = 2; for (let i = 0; i < 16; i++) { const y = (i * 131 + t * 40) % H, x = W - ((t * (900 + (i % 5) * 220) + i * 233) % (W + 300)); g.globalAlpha = .28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 150, y); g.stroke(); } g.restore(); }
@@ -290,7 +290,7 @@ function render(g, game, t, rdt, mini) {
   g.save(); g.globalCompositeOperation = 'lighter'; for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.l; if (a <= 0) continue; g.globalAlpha = a; g.fillStyle = p.c; if (p.sh) { g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(p.vy, p.vx)); g.fillRect(-p.s * 2, -p.s / 4, p.s * 4 * a, p.s / 2); g.restore(); } else { g.beginPath(); g.arc(p.x, p.y, p.s * a, 0, TAU); g.fill(); } } g.restore(); parts = parts.filter((p) => p.t < p.l);
   for (const n of nums) { n.t += dt; const z = n.s * (1 + Math.max(0, .14 - n.t) * 6); g.globalAlpha = Math.max(0, Math.min(1, (1 - n.t) * 3)); text(g, n.v, n.x, n.y - n.t * 80, z, n.c, n.s > 40 ? n.c : null); if (n.tag) text(g, n.tag, n.x, n.y - n.t * 80 - z * .9, 24, n.c); g.globalAlpha = 1; } nums = nums.filter((n) => n.t < 1);
   g.restore();
-  if (flash) { g.globalAlpha = flash.a * (opts.shake ? 1 : .35); g.fillStyle = flash.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; flash.a -= dt * 3; if (flash.a <= 0) flash = null; }
+  if (flash) { g.globalAlpha = flash.a * (!opts.shake ? .35 : opts.shakeSoft ? .6 : 1); g.fillStyle = flash.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; flash.a -= dt * 3; if (flash.a <= 0) flash = null; }
   if (mini) return miniHud(g, game, dt);
   /* 上部の敵情報 */
   if (e && !e.done) {

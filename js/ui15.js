@@ -1,12 +1,24 @@
 /* v9：無限回廊の挑戦の画面 */
 (function () {
-const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK, X = window.UIX;
+const D = window.DATA, C = window.CORE, F = window.FXS, K = () => window.UIK, X = window.UIX;
 
 const curseLine = (id) => { const x = C.CURSE[id]; return `<b>${x.n}</b><small>${x.d}　<i>報酬+${x.w * 12}%</i></small>`; };
 const boonLine = (id) => { const x = C.BOON[id]; return `<b>${x.n}</b><small>${x.d}</small>`; };
 const list = (o, T) => Object.entries(o).map(([k, n]) => `<li>${T[k].n}${n > 1 ? ' ×' + n : ''}<small>　${T[k].d}</small></li>`).join('');
 
-function enter() { const { game, setTab, drain } = K(); if (!C.startRun(game)) return false; F.reset(); setTab('battle'); drain(); return true; }
+function enter() { const { state, game, setTab, drain } = K(); if (!state.run && !state.guideRun) { guide(enter); return false; } if (!C.startRun(game)) return false; F.reset(); setTab('battle'); drain(); return true; }
+/* 回廊の案内：初めて挑むときに一度出す。回廊の画面からいつでも読める */
+const GUIDE = [
+  ['潜る', '第1層から始まる。1層は魔物3体と階層の主。主の前でもHPは全回復しない。'],
+  ['選ぶ', '10層ごとに、制約（敵が有利になる）と強化を1つずつ選ぶ。制約が重いほど報酬が増える。'],
+  ['終わる', '倒れるか、1体に150秒かかると終了（60秒から敵が猛る）。いつでも帰還できる。記録と手に入れた物は残る。'],
+  ['鍛え直す', '20層より先は敵が急に強くなる。終了時に敗因が出るので、装備や技を組み替えて再挑戦。稼ぎ場なら放置で素材を集められる。'],
+];
+function guide(next) {
+  const { state: s, modal, save } = K();
+  modal('無限回廊の歩き方', `<ul class="guide10">${GUIDE.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ul>`,
+    next ? [{ n: 'あとで' }, { n: '挑戦する', cls: 'primary', f: () => { s.guideRun = 1; save(); next(); } }] : [{ n: '閉じる', cls: 'primary' }], 'guidecard');
+}
 function leave() {
   const { state, modal, game, drain, save } = K(), run = state.run; if (!run) return;
   const r = C.endReward(run, run.depth);
@@ -15,12 +27,12 @@ function leave() {
 X.runEnter = enter; X.runLeave = leave;
 
 /* ---------- 回廊の画面（上半分） ---------- */
-let showBuild = false;
 X.runPanel = function (p) {
   const { el, btn, state: s, game, setTab, drain, save } = K(), run = s.run;
   p.append(el('h2', '', `無限回廊 <small>自己記録 第${s.deep}層${s.oldFloor ? `　旧回廊の記録 第${s.oldFloor}層` : ''}</small>`),
     el('p', 'sub', '入口から潜る挑戦です。10層ごとに制約と強化を1つずつ選びます。倒れると終わりですが、手に入れた物は残ります。20層より先は敵が急に強くなるので、装備と技の組み方で突破します。1体に150秒かかると押し返されます。'));
-  const go = btn(run ? `挑戦を再開（第${run.depth + 1}層）` : '挑戦する（第1層から）', () => enter(), 'primary wide'); go.dataset.k = 'runstart'; p.append(go);
+  const how = btn('回廊の歩き方', () => { guide(); return false; }, 'wide'); how.dataset.k = 'runguide';
+  const go = btn(run ? `挑戦を再開（第${run.depth + 1}層）` : '挑戦する（第1層から）', () => enter(), 'primary wide'); go.dataset.k = 'runstart'; p.append(go, how);
   if (run) {
     p.append(el('article', 'item runbuild', `<header><b>今の挑戦</b><em>報酬×${C.runMult(run)}</em></header><p class="sub">制約</p><ul>${list(run.curses, C.CURSE) || '<li>なし</li>'}</ul><p class="sub">強化</p><ul>${list(run.boons, C.BOON) || '<li>なし</li>'}</ul>`));
     const q = btn('この挑戦を終えて報酬を受け取る', () => { leave(); return false; }, 'wide'); q.dataset.k = 'runend'; p.append(q);
@@ -30,7 +42,8 @@ X.runPanel = function (p) {
   const auto = btn('制約と強化のおまかせ選択 ' + (s.settings.autoPick ? 'ON' : 'OFF'), () => { s.settings.autoPick = !s.settings.autoPick; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.settings.autoPick); auto.dataset.k = 'autopick'; p.append(auto);
   const next = C.DEPTHS.findIndex((d) => !s.dm[d]);
   if (next >= 0) { const r = C.depthReward(next); p.append(el('p', 'hint', `次の節目：第${C.DEPTHS[next]}層 → 追想の結晶×${r.stones}・異界の証×${r.proof}・主人公の光輪が増える`)); }
-  if (s.runs.length) p.append(el('p', 'sub', `最近の挑戦：${s.runs.map((x) => `第${x.d}層（×${x.m}）`).join('、')}`));
+  const last = s.runs[0]; if (last && C.CAUSE[last.w]) p.append(el('p', 'hint', `前回の敗因：${C.CAUSE[last.w][0]}。${C.CAUSE[last.w][1]}`));
+  if (s.runs.length) p.append(el('p', 'sub', `最近の挑戦：${s.runs.map((x) => `第${x.d}層（×${x.m}${C.CAUSE[x.w] ? '・' + C.CAUSE[x.w][0] : ''}）`).join('、')}`));
 };
 
 /* ---------- 制約と強化を選ぶ ---------- */
@@ -48,15 +61,17 @@ function askPick() {
   }
 }
 
+const whyHtml = (w) => `<div class="why10box"><h3>敗因：${w.keys.map((k) => C.CAUSE[k][0]).join('・')}</h3><ul>${w.facts.map((x) => `<li>${x}</li>`).join('')}</ul><p>${w.keys.map((k) => C.CAUSE[k][1]).join('<br>')}</p></div>`;
+
 const event = X.event;
 X.event = function (e) {
-  const { state: s, modal, toast, save, buildSkillBar } = K();
+  const { modal, toast, save, buildSkillBar } = K();
   if (e.t === 'pick') return;
   if (e.t === 'skip') { F.say(`駆け抜けた！ +${e.n}層`, '#9fffd0', 1.2); return; }
   if (e.t === 'runstart') { asking = false; toast('回廊に踏み込んだ'); buildSkillBar(); return; }
   if (e.t === 'runend') {
     asking = false; save(); buildSkillBar();
-    modal(e.how === 'fall' ? '回廊で倒れた' : e.how === 'time' ? '回廊に押し返された' : '回廊から帰還した', `<div class="get" style="--c:#d8a8ff"><span>${e.record ? '自己記録を更新！' : `自己記録 第${e.best}層`}</span><strong>第${e.depth}層まで到達</strong><p>異界の証×${e.proof}・追想の結晶×${e.stones}（制約の倍率×${e.mult}）</p></div><p class="sub">装備や技、権能を組み替えると、もっと深くへ行けます。</p>`, [{ n: '受け取る', cls: 'primary' }], 'shine');
+    modal(e.how === 'fall' ? '回廊で倒れた' : e.how === 'time' ? '回廊に押し返された' : '回廊から帰還した', `<div class="get" style="--c:#d8a8ff"><span>${e.record ? '自己記録を更新！' : `自己記録 第${e.best}層`}</span><strong>第${e.depth}層まで到達</strong><p>異界の証×${e.proof}・追想の結晶×${e.stones}（制約の倍率×${e.mult}）</p></div>${e.why ? whyHtml(e.why) : '<p class="sub">装備や技、権能を組み替えると、もっと深くへ行けます。</p>'}`, [{ n: '受け取る', cls: 'primary' }], 'shine why10');
     return;
   }
   if (e.t === 'depthmile') { save(); F.celebrate('awaken'); modal(`回廊の節目：第${e.d}層`, `<div class="get" style="--c:#9ffcff"><p>追想の結晶×${e.r.stones}・異界の証×${e.r.proof}</p><p>光輪が${e.rank}本になった</p></div>`, [{ n: '刻む', cls: 'primary' }], 'shine'); return; }

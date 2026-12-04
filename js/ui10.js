@@ -18,12 +18,23 @@ function askName(then) {
   w.append(i, ok); b.append(w);
 }
 
+/* 挿絵と一枚絵（絵は illust.js がその場で描く） */
+function art(id, name) { const w = h('div', 'sart'), v = document.createElement('canvas'); if (!window.ILLUST.render(v, id)) return null; v.setAttribute('role', 'img'); v.setAttribute('aria-label', `${name}の挿絵`); w.append(v); return w; }
+function picture(id, name, back) {
+  const w = h('div', 'spic'), a = art(id, name); if (!a) return;
+  const x = h('button', 'primary', '絵を閉じる'); x.dataset.k = 'picclose'; x.onclick = (ev) => { ev.stopPropagation(); F.SFX.tap(); w.remove(); back && back(); };
+  w.onclick = (ev) => ev.stopPropagation(); w.append(a, h('p', 'stitle', name), x); box().append(w);
+}
+X.picture = (id, name) => { const sc = C.STORY.ENDINGS.find((e) => e.id === id); open(sc.sky); run = null; picture(id, name, close); };
+
 /* 1行ずつ読み進める。画面のどこを押しても次へ */
 function play(scene, { done, ending } = {}) {
   const { state } = K();
   if (!state.name) return askName(() => play(scene, { done, ending }));
   const b = open(scene.sky), head = h('div', 'shead', `<span>${scene.title || scene.n}</span>`), log = h('div', 'slog'), foot = h('div', 'sfoot');
-  const skip = h('button', 'sskip', 'とばす'); skip.dataset.k = 'skip'; head.append(skip); b.append(head, log, foot);
+  const skip = h('button', 'sskip', 'とばす'); skip.dataset.k = 'skip'; head.append(skip); b.append(head);
+  const pic = !ending && art(scene.id, scene.title); if (pic) b.append(pic);
+  b.append(log, foot);
   const queue = C.storyLines(state, scene.lines).slice();
   run = { done, queue, mood: ending ? 'ending' : 'story' };
   let phase = 'lines';
@@ -41,13 +52,19 @@ function play(scene, { done, ending } = {}) {
   const button = (label, fn, key, cls = '') => { const x = h('button', cls, label); x.dataset.k = key; x.onclick = (ev) => { ev.stopPropagation(); F.unlock(); F.SFX.tap(); fn(); }; foot.append(x); };
   function after() {
     foot.innerHTML = '';
+    /* 下のボタンが増えても、最後の行が隠れないようにする */
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
     if (phase === 'lines' && scene.choice) {
       const was = state.tale.choices[scene.id]; phase = 'chosen';
       const pick = (i) => { foot.innerHTML = ''; C.choose(state, scene.id, i); add(['', `<i>▶ ${scene.choice.a[i]}</i>`]); queue.push(...C.storyLines(state, scene.choice.after[i])); step(); };
       if (was !== undefined) return pick(was);
       foot.append(h('p', 'sq', C.named(state, scene.choice.q))); scene.choice.a.forEach((a, i) => button(a, () => pick(i), 'choice' + i, 'schoice')); return;
     }
-    if (ending) { C.end(state, ending); button('物語を閉じる', close, 'sclose', 'primary'); foot.append(h('p', 'sub', '結末は「記録」からいつでも選び直せます。')); return; }
+    if (ending) {
+      /* 最後の行を読み終えてから絵へ。見ずに閉じようとしても一度は見せる */
+      let shown = false; const see = (back) => { finish(); shown = true; picture(scene.id, scene.n, back); };
+      C.end(state, ending); button('結末の一枚絵を見る', () => see(), 'picture', 'primary'); button('物語を閉じる', () => (shown ? close() : see(close)), 'sclose'); foot.append(h('p', 'sub', '結末は「記録」からいつでも選び直せます。')); return;
+    }
     C.markRead(state, scene.id);
     if (scene.id === 'c12') return endings(foot, button);
     button('閉じる', close, 'sclose', 'primary');
@@ -74,7 +91,7 @@ X.nextScene = function () { const { state } = K(), sc = C.unread(state)[0]; if (
 /* ---------- 記録：物語の読み返し ---------- */
 let showFrag = false, showTales = false;
 X.tales = function (p) {
-  const { el, btn, state, toast, save } = K(), list = C.scenes(state);
+  const { el, btn, state } = K(), list = C.scenes(state);
   p.append(el('h2', '', `物語 <small>${state.name ? `名前：${state.name}` : '名前未定'}</small>`));
   const un = list.filter((x) => !state.tale.read[x.id]);
   p.append(btn(`物語の読み返し（${list.length}話${un.length ? `・未読${un.length}` : ''}）　${showTales ? '▲' : '▼'}`, () => { showTales = !showTales; }, 'wide'));
@@ -85,6 +102,8 @@ X.tales = function (p) {
   if (C.canEnd(state)) {
     p.append(el('p', 'sub', `結末を選び直す（見た結末 ${Object.keys(state.tale.endings).length}/3）`));
     for (const e of C.STORY.ENDINGS) { const x = btn(`${state.tale.endings[e.id] ? e.n : e.q}${state.tale.ending === e.id ? '（今の結末）' : ''}`, () => { play(e, { ending: e.id }); return false; }, 'wide'); x.dataset.k = 'again-' + e.id; p.append(x); }
+    const seen = C.STORY.ENDINGS.filter((e) => state.tale.endings[e.id]);
+    if (seen.length) { const r = el('div', 'row'); for (const e of seen) { const x = btn(`絵：${e.n.replace(/^結末/, '')}`, () => { X.picture(e.id, e.n); return false; }); x.dataset.k = 'pic-' + e.id; r.append(x); } p.append(r); }
   }
   p.append(btn(`記憶の欠片 ${C.fragCount(state)}/${C.STORY.FRAGS.length}　${showFrag ? '▲' : '▼'}`, () => { showFrag = !showFrag; }, 'wide'));
   if (showFrag) p.append(el('ul', 'secrets frags', C.frags(state).map((f) => (f.own ? `<li class="found"><b>${f.n}</b><br>${f.d}</li>` : `<li>？？？ ― ${D.AREAS[f.area].n.length && state.unlocked >= f.area ? D.AREAS[f.area].n : 'まだ見ぬ地'}の主が持っている</li>`)).join('')));

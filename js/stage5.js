@@ -8,7 +8,7 @@ const { SKILL, Game, hooks } = C, P = Game.prototype;
 const SOURCES = {};
 function addSkill(id, n, el, rank, type, cd, o, d, source) { const k = { id, n, el, rank, type, cd, d, ...o }; D.SKILLS.push(k); SKILL[id] = k; SOURCES[id] = source; return k; }
 
-C.UNLOCKS.push({ k: 'dex', area: 12, n: 'スキル図鑑' }, { k: 'line', area: 20, n: '異形の系譜' });
+C.UNLOCKS.push({ k: 'dex', area: 0, n: 'スキル図鑑' }, { k: 'line', area: 20, n: '異形の系譜' });
 
 
 /* ---------- 異形の系譜（分岐進化） ---------- */
