@@ -144,6 +144,7 @@ X.event = function (e) {
     else if (en && en.boss && !en.bounty && en.lord === undefined && !game.trial && state.area < D.BASE) taunt(C.named(state, C.STORY.TAUNT[state.area]));
   }
   if (e.t === 'clear' && C.STORY.FRAGS[(e.area - 1) / 2]) toast(`記憶の欠片「${C.STORY.FRAGS[(e.area - 1) / 2][0]}」を思い出した`);
+  if (e.t === 'win' && e.boss && bubble) bubble.hidden = true; /* 撃破の場面に台詞を重ねない */
   if (e.t === 'mutant') { F.say('変異個体！', '#7dffc0', 1.6, 40); F.SFX.warn(); }
   if (e.t === 'mutcore') toast('異界の証を手に入れた');
   if (e.t === 'forget') { F.say(`「${C.SKILL[e.id].n}」を忘れた…`, '#e8ecff', 1.8, 34); F.SFX.warn(); }
