@@ -2,7 +2,7 @@
 (function () {
 const D = window.DATA, C = window.CORE, F = window.FXS, K = () => window.UIK, X = window.UIX;
 
-const curseLine = (id) => { const x = C.CURSE[id]; return `<b>${x.n}</b><small>${x.d}　<i>報酬+${x.w * 12}%</i></small>`; };
+const curseLine = (id) => { const x = C.CURSE[id]; return `<b>${x.n}</b><small>${x.d}　<i>報酬+${x.w * 12}%・戦利品の質↑</i></small>`; };
 const boonLine = (id) => { const x = C.BOON[id]; return `<b>${x.n}</b><small>${x.d}</small>`; };
 const list = (o, T) => Object.entries(o).map(([k, n]) => `<li>${T[k].n}${n > 1 ? ' ×' + n : ''}<small>　${T[k].d}</small></li>`).join('');
 
@@ -11,6 +11,7 @@ function enter() { const { state, game, setTab, drain } = K(); if (!state.run &&
 const GUIDE = [
   ['潜る', '第1層から始まる。1層は魔物3体と階層の主。主の前でもHPは全回復しない。'],
   ['選ぶ', '10層ごとに、制約（敵が有利になる）と強化を1つずつ選ぶ。制約が重いほど報酬が増える。'],
+  ['拾う', '階の主がランダムな能力の装備「魔装」を落とす。10層の区切りは必ず。深い層・重い制約ほど良い品になる。'],
   ['終わる', '倒れるか、1体に150秒かかると終了（60秒から敵が猛る）。いつでも帰還できる。記録と手に入れた物は残る。'],
   ['鍛え直す', '20層より先は敵が急に強くなる。終了時に敗因が出るので、装備や技を組み替えて再挑戦。稼ぎ場なら放置で素材を集められる。'],
 ];
@@ -40,6 +41,9 @@ X.runPanel = function (p) {
   const here = C.isEndless(s) && !run;
   const farm = btn(here ? `稼ぎ場にいます（第${s.endless + 1}層）` : `稼ぎ場へ（第${C.farmFloor(s) + 1}層・放置向き）`, () => { if (run) return false; game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'wide', !!run || here); farm.dataset.k = 'farm'; p.append(farm);
   const auto = btn('制約と強化のおまかせ選択 ' + (s.settings.autoPick ? 'ON' : 'OFF'), () => { s.settings.autoPick = !s.settings.autoPick; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.settings.autoPick); auto.dataset.k = 'autopick'; p.append(auto);
+  p.append(el('p', 'hint', '戦利品：階の主がランダム能力の装備「魔装」を落とすことがあります。10層の区切りは必ず落ちます。'));
+  if (run) { const o = C.masoOdds(run.depth, C.runWeight(run)); p.append(el('p', 'hint', `今の戦利品（制約の重さ${Math.round(C.runWeight(run))}）：区切り以外で落ちる確率${Math.round(o.drop * 100)}%・秘${Math.round(o.secret * 100)}%・神${(o.god * 100).toFixed(1)}%`)); }
+  const tm = btn(`魔装を見る（唯一品 ${Object.keys(s.maso.found).length}/${C.MASO.UNIQUES.length}）`, () => { K().go('gear', 'maso', {}); return false; }, 'wide'); tm.dataset.k = 'tomaso'; p.append(tm);
   p.append(el('p', 'hint', `回廊で手に入る魔晶：+${s.deep}%（最深層1につき+1%）`));
   const fit = C.deepFit(s);
   const grow = el('p', 'hint', fit >= 1 ? `経験値の保証：稼ぎ場で1時間戦うと、レベルが約${C.DEEP_RATE * 100}%上がる` : `経験値の保証：1時間で約${(C.DEEP_RATE * 100 * fit).toFixed(2)}%（最深記録に対して育ちすぎ。記録を伸ばすと戻る）`); grow.id = 'deepgrow'; p.append(grow);
@@ -54,14 +58,17 @@ X.runPanel = function (p) {
 let asking = false;
 function askPick() {
   const { state: s, modal, game, save, drain } = K(), run = s.run;
-  if (asking || !run || !run.pick || s.settings.autoPick || !C.isEndless(s)) return;
+  if (asking || !run || !run.pick || s.settings.autoPick || !C.isEndless(s) || (X.lootBusy && X.lootBusy())) return;
+  const first = !s.tut.pickguide && !s.tutOff;
   asking = true; const p = run.pick, done = () => { asking = false; };
   if (!p.curse) {
-    modal(`第${run.depth}層を越えた：制約を選ぶ`, `<p class="sub">重い制約ほど、持ち帰る報酬が増えます（今は×${C.runMult(run)}）</p>`,
-      [...p.curses.map((id) => ({ n: curseLine(id), cls: 'pick curse c-' + id.split(':')[0], f: () => { C.pickCurse(game, id); done(); save(); askPick(); } })), { n: 'ここで帰還する', f: () => { done(); C.endRun(game, 'return'); F.reset(); drain(); save(); } }], 'picks9');
+    const easy = p.curses.slice().sort((a, b) => C.CURSE[a].w - C.CURSE[b].w)[0];
+    modal(`第${run.depth}層を越えた：制約を選ぶ`, `${first ? '<p class="firsthint"><b>案内 ①／②</b>まず<b>敵が有利になる「制約」</b>を1つ選びます。迷ったら<b>「まずはこれ」</b>の付いた軽いものを。慣れたら重いものを選ぶと、報酬と戦利品の質が上がります。</p>' : ''}<p class="sub">重い制約ほど、持ち帰る報酬が増え、良い魔装が落ちます（今は×${C.runMult(run)}・戦利品の重さ${Math.round(C.runWeight(run))}）</p>`,
+      [...p.curses.map((id) => ({ n: curseLine(id), cls: 'pick curse c-' + id.split(':')[0] + (first && id === easy ? ' rec' : ''), f: () => { C.pickCurse(game, id); done(); save(); askPick(); } })), { n: 'ここで帰還する', f: () => { done(); C.endRun(game, 'return'); F.reset(); drain(); save(); } }], 'picks9');
   } else {
-    modal('強化を選ぶ', `<p class="sub">この挑戦の間だけ続きます。受けた制約：${C.CURSE[p.curse].n}</p>`,
-      p.boons.map((id) => ({ n: boonLine(id), cls: 'pick boon', f: () => { C.pickBoon(game, id); done(); save(); K().buildSkillBar(); } })), 'picks9');
+    const good = ['life', 'atk', 'leech', 'second'].find((id) => p.boons.includes(id)) || p.boons[0];
+    modal('強化を選ぶ', `${first ? '<p class="firsthint"><b>案内 ②／②</b>次に<b>自分が有利になる「強化」</b>を1つ選びます。迷ったら<b>「まずはこれ」</b>を。倒れにくくなるほど深く潜れます。</p>' : ''}<p class="sub">この挑戦の間だけ続きます。受けた制約：${C.CURSE[p.curse].n}</p>`,
+      p.boons.map((id) => ({ n: boonLine(id), cls: 'pick boon' + (first && id === good ? ' rec' : ''), f: () => { s.tut.pickguide = 1; C.pickBoon(game, id); done(); save(); K().buildSkillBar(); } })), 'picks9');
   }
 }
 
@@ -75,7 +82,8 @@ X.event = function (e) {
   if (e.t === 'runstart') { asking = false; toast('回廊に踏み込んだ'); buildSkillBar(); return; }
   if (e.t === 'runend') {
     asking = false; save(); buildSkillBar();
-    modal(e.how === 'fall' ? '回廊で倒れた' : e.how === 'time' ? '回廊に押し返された' : '回廊から帰還した', `<div class="get" style="--c:#d8a8ff"><span>${e.record ? '自己記録を更新！' : `自己記録 第${e.best}層`}</span><strong>第${e.depth}層まで到達</strong><p>異界の証×${e.proof}・追想の結晶×${e.stones}（制約の倍率×${e.mult}）</p></div>${e.why ? whyHtml(e.why) : '<p class="sub">装備や技、権能を組み替えると、もっと深くへ行けます。</p>'}`, [{ n: '受け取る', cls: 'primary' }], 'shine why10');
+    const st = K().state, tip = st.maso.got && !st.tut.maso && !st.tutOff ? '<p class="firsthint"><b>次はここ</b>手に入れた魔装は<b>「装備」→「魔装」</b>で確かめて身につけます。装備すると次はもっと深く潜れます。</p>' : '';
+    modal(e.how === 'fall' ? '回廊で倒れた' : e.how === 'time' ? '回廊に押し返された' : '回廊から帰還した', `<div class="get" style="--c:#d8a8ff"><span>${e.record ? '自己記録を更新！' : `自己記録 第${e.best}層`}</span><strong>第${e.depth}層まで到達</strong><p>異界の証×${e.proof}・追想の結晶×${e.stones}（制約の倍率×${e.mult}）</p></div>${e.why ? whyHtml(e.why) : '<p class="sub">装備や技、権能を組み替えると、もっと深くへ行けます。</p>'}${tip}`, [{ n: '受け取る', cls: 'primary' }, ...(st.maso.got ? [{ n: '魔装を見る', f: () => K().go('gear', 'maso', {}) }] : [])], 'shine why10');
     return;
   }
   if (e.t === 'deeplv') { save(); K().toast(`記録更新：レベルが${fmt(e.up)}上がった（${e.n}層ぶん）`); }

@@ -456,3 +456,29 @@ console.log('第3段階OK');
   const seen = new Set(D.SKILLS.map((k) => k.n)); A.equal(seen.size, D.SKILLS.length, '基本の技は名前が重ならない');
   for (const p of E) for (const q of E) for (let i = 0; i < 5; i++) for (let j = i; j < 5; j++) for (let r = 0; r < D.RANKS.length; r++) { const k = C.ensure(`fx|${p}|${q}|${ft(T[i], T[j])}|${[T[i], T[j]].sort().join('.')}|${r}|-`); if (k) { A.ok(!seen.has(k.n), '融合の技の名前が重なる ' + k.n); seen.add(k.n); } }
   console.log('v11.5.1 技の名前 OK', seen.size); }
+{ const C = require('../js/stage17.js'), D = require('../js/data4.js'), A = require('assert'), M = C.MASO;
+  let n = 7; const rng = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  const s = C.newState(Date.now()); s.unlocked = D.BASE; for (let i = 0; i < D.BASE; i++) s.beaten[i] = true; s.lv = 5000;
+  const g = new C.Game(s, rng);
+  A.equal(M.UNIQUES.length, 36); A.equal(new Set(M.UNIQUES.map((u) => u.n)).size, 36);
+  for (const u of M.UNIQUES) { for (const k of u.a) A.ok(M.AFFIX[k], k); if (u.need.c) A.ok(C.CURSE[u.need.c], u.need.c); A.ok(C.masoNeed(u)); }
+  for (let i = 0; i < 400; i++) C.masoDrop(g, C.masoRoll(g, 20 + (i % 200), i % 30));
+  A.equal(C.masoNormal(s).length, M.LIMIT, '所持は30まで'); A.ok(s.maso.ash > 0); A.ok(C.masoWorn(s).length === 3);
+  for (const it of s.maso.inv) { A.equal(new Set(it.a.map((x) => x[0])).size, it.a.length, '能力は重ならない'); C.masoLines(it).forEach((t) => A.ok(t && !/NaN|undefined/.test(t), t)); }
+  s.maso.keep = 3; const before = s.maso.inv.length, r = C.masoAdd(s, { ...C.masoRoll(g, 10, 0), q: 0 }); A.equal(r, 'auto'); A.equal(s.maso.inv.length, before); s.maso.keep = 0;
+  C.masoAdd(s, C.masoUnique(M.UNIQUES[0])); A.equal(C.masoNormal(s).length, M.LIMIT, '唯一品は別枠');
+  const worn = C.masoWorn(s)[0]; A.ok(!C.masoDismantle(s, worn.id), '装備中は分解できない');
+  const it = C.masoNormal(s).find((x) => !C.masoIsOn(s, x)), ash = (s.maso.ash = 100); A.ok(C.masoReroll(g, it.id, 0)); A.equal(s.maso.ash, ash - C.masoRerollCost(it)); const nx = s.maso.pend.a[0];
+  const t = C.importSave(C.exportSave(s), Date.now()); A.deepEqual(t.maso, s.maso, '保存と読み込み');
+  C.masoSettle(s, true); A.equal(it.a[0][0], nx); A.equal(s.maso.pend, null);
+  /* 能力が戦いに効く */
+  s.maso.on = { w: 0, a: 0, c: 0 }; const atk = C.heroStats(s).atk; C.masoAdd(s, { id: 0, k: 'w', q: 3, d: 150, a: [['atk', 1], ['x_echo', 1]], b: 0, u: '', lock: false });
+  A.ok(C.heroStats(s).atk > atk); A.ok(C.hooks.xfx(s, 'x_echo') > 0.1);
+  for (let i = 0; i < 4; i++) { s.maso.on = { w: 0, a: 0, c: 0 }; }
+  const bad = C.importSave(C.exportSave({ ...s, maso: { inv: [{ id: 'x', k: 'z' }, { id: 3, k: 'w', a: [['nope', 9]] }], on: { w: 99 }, keep: 99, ash: -4 } }), Date.now()); A.deepEqual(bad.maso.inv, []); A.equal(bad.maso.keep, 3); A.equal(bad.maso.ash, 0);
+  /* 回廊：10層の区切りで必ず落ち、条件を満たせば唯一品 */
+  const s2 = C.newState(Date.now()); s2.unlocked = D.BASE; for (let i = 0; i < D.BASE; i++) s2.beaten[i] = true; s2.lv = 60000; s2.autoSkill = true; s2.settings.autoPick = true; for (const k in s2.gear) s2.gear[k] = 200;
+  const g2 = new C.Game(s2, rng); A.ok(C.startRun(g2)); const loot = [];
+  for (let t2 = 0; t2 < 40000 && s2.run && s2.run.depth < 45; t2++) { g2.tick(.05); for (const e of g2.events.splice(0)) if (e.t === 'loot') loot.push(e); }
+  A.ok(loot.length >= 3, '戦利品 ' + loot.length); A.ok(loot.some((e) => e.item.u), '唯一品');
+  console.log('v12 魔装 OK', '戦利品', loot.length, '唯一品', Object.keys(s2.maso.found).length, '到達', s2.run ? s2.run.depth : s2.deep); }

@@ -108,7 +108,9 @@ function remake(s, id, cat, ev) {
 /* ---------- 主の素材と、主の武具 ---------- */
 const CRESTMAX = 5, NEEDMAT = 5;
 const crestScale = (lv) => 1 + .15 * (lv - 1);
-const cfx = (s, k) => { const i = s.crestOn; if (!(i >= 0) || !s.crest[i]) return 0; const v = CREST[i][3][k]; return v ? v * crestScale(s.crest[i]) : 0; };
+const crestFx = (s, k) => { const i = s.crestOn; if (!(i >= 0) || !s.crest[i]) return 0; const v = CREST[i][3][k]; return v ? v * crestScale(s.crest[i]) : 0; };
+/* x_ で始まる戦いの効果は、主の武具と、あとから足す装備（魔装）の合計 */
+const cfx = (s, k) => crestFx(s, k) + (k[0] === 'x' && k[1] === '_' && C.hooks.xfx ? C.hooks.xfx(s, k) : 0);
 const crestCost = (i) => Math.floor(250 * Math.pow(i + 2, 2.1));
 function crestInfo(s, i) {
   const lv = s.crest[i] || 0, have = s.bmat[i] || 0;

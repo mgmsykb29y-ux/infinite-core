@@ -1,7 +1,7 @@
 /* いまできること：タブの印と、その中のどこかを同じ一覧から出す（画面に依存しない） */
 (function (root) {
 const node = typeof module !== 'undefined';
-const C = node ? require('./stage16.js') : root.CORE, D = node ? require('./data4.js') : root.DATA;
+const C = node ? require('./stage17.js') : root.CORE, D = node ? require('./data4.js') : root.DATA;
 
 const card = (ids, k) => ids.map((id) => `.skillcard[data-id="${id}"] ${k}`).join(',');
 function todos(s) {
@@ -27,6 +27,11 @@ function todos(s) {
   if (C.has(s, 'bmat')) {
     const fresh = C.CREST.map((_, i) => i).filter((i) => { const q = C.crestInfo(s, i); return !q.lv && q.ok; });
     if (fresh.length) add('gear', 'crest', 'crest', `新しい主の武具を作れる（${fresh.length}）`, fresh.map((i) => `[data-k=forge${i}]`).join(','));
+  }
+  if (C.masoOpen(s)) {
+    const m = s.maso, free = ['w', 'a', 'c'].filter((k) => !m.on[k] && m.inv.some((x) => x.k === k));
+    if (free.length) add('gear', 'maso', 'maso', `魔装を身につけられる（${free.map((k) => C.MASO.KINDS[k].n).join('・')}）`, free.map((k) => `.masocard[data-kind="${k}"] [data-k=masoequip]`).join(','));
+    if (m.pend) add('gear', 'maso', 'masopend', '引き直した能力を選べる', '#masopend button');
   }
   /* 世界 */
   const mis = Object.keys(C.MISSIONS).filter((k) => C.mission(s, k).ready).length;

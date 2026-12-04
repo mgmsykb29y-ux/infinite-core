@@ -323,3 +323,48 @@ button.only{display:block;width:100%;margin:6px 0;padding:7px;font-size:calc(12.
 .todoitem::after{content:"›";margin-left:auto;color:#ff9aae}
 .todoitem small{flex:none;padding:1px 6px;border:1px solid #7a2b42;border-radius:6px;font-size:calc(10px * var(--fs,1));color:#ffc2cf}
 .jumped{outline:2px solid #ff4d6a;outline-offset:1px}
+/* v12 手順つきの案内 */
+.tut.course .tip h3 small{float:right;font-weight:400;opacity:.7}
+.tut.course.lost .ring,.tut.course.lost .hand,.tut.course.lost .block{display:none}
+.tut.course.lost .shade:first-child{inset:0;width:auto!important;height:auto!important}
+.tut.course.lost .shade:not(:first-child){display:none}
+.tut.course.lost .tip{top:30%}
+.courselist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+/* v12 魔装と戦利品の演出 */
+.loot{position:fixed;inset:0;z-index:120;pointer-events:none;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+.loot.big{background:rgba(4,2,10,.72);align-items:center;pointer-events:auto}
+.lootflash{position:absolute;inset:0;background:var(--c);opacity:0;animation:lflash .5s ease-out}
+.lootbeam{position:absolute;left:50%;top:-10%;width:120px;height:70%;margin-left:-60px;background:linear-gradient(90deg,transparent,var(--c),transparent);opacity:0;animation:lbeam 1.1s ease-out}
+.loot.high .lootbeam{width:220px;margin-left:-110px;height:100%}
+.lootspark{position:absolute;top:34%;left:var(--x);width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);opacity:0;animation:lspark 1.1s ease-out var(--d)}
+.lootcard{pointer-events:auto;position:relative;margin:calc(env(safe-area-inset-top) + 56px) 10px 0;width:min(420px,calc(100% - 20px));max-height:80vh;overflow:auto;display:grid;grid-template-columns:56px 1fr;gap:6px 10px;padding:12px;border:2px solid var(--c);border-radius:14px;background:linear-gradient(160deg,#1b1230,#0b0716 70%);box-shadow:0 0 26px var(--c),0 8px 30px #000;animation:lcard .45s cubic-bezier(.2,1.5,.4,1)}
+.loot.big .lootcard{margin-top:0}
+.lootcard .row{grid-column:1/-1}
+.lootico{display:block;width:52px;height:52px;padding:6px;border-radius:12px;background:radial-gradient(circle,var(--c,#666),transparent 72%)}
+.lootico svg{width:100%;height:100%;fill:#fff;filter:drop-shadow(0 0 4px var(--c,#999))}
+.loothead{margin:0;font-weight:900;font-size:1.05rem;color:var(--c);text-shadow:0 0 12px var(--c)}
+.lootname{margin:2px 0;font-size:1.05rem}
+.lootnote{margin:4px 0 0;font-size:.78rem;opacity:.8}
+.mq{display:inline-block;margin-right:6px;padding:0 6px;border:1px solid var(--c);border-radius:6px;color:var(--c);font-size:.75rem;font-weight:700}
+.mlines{margin:4px 0 0;padding-left:1.1em;font-size:.84rem;line-height:1.5}
+.masoslots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.masoslot{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:112px;padding:6px 2px;border-color:var(--c,#4a3d66)}
+.masoslot b{font-size:.8rem;line-height:1.3}
+.masoslot.empty{border-style:dashed;opacity:.7}
+.masocard{border-left:4px solid var(--c)}
+.masocard.on{box-shadow:0 0 0 2px var(--c)}
+.masokeeprow button{padding-left:2px;padding-right:2px;font-size:.8rem}
+.masokeeprow button[aria-pressed=true]{background:#5a2b8c;border-color:#c58bff}
+.masopend{border:2px solid #8ffff0}
+.masopend .old{opacity:.65}
+.masopend .new{color:#8ffff0;font-weight:700}
+.unilist li{margin-bottom:8px}
+.firsthint{padding:8px 10px;border:2px solid #ffe27a;border-radius:10px;background:rgba(255,226,122,.1);font-size:.88rem;text-align:left}
+.firsthint>b:first-child{display:block;color:#ffe27a}
+button.pick.rec{position:relative;outline:3px solid #ffe27a;outline-offset:1px}
+button.pick.rec::before{content:"まずはこれ";position:absolute;top:-9px;right:8px;padding:0 8px;border-radius:8px;background:#ffe27a;color:#201300;font-size:.7rem;font-weight:900}
+@keyframes lflash{0%{opacity:.55}100%{opacity:0}}
+@keyframes lbeam{0%{opacity:0;transform:scaleX(.1)}25%{opacity:.75;transform:scaleX(1)}100%{opacity:0}}
+@keyframes lspark{0%{opacity:1;transform:translateY(0) scale(1.3)}100%{opacity:0;transform:translateY(-180px) scale(.3)}}
+@keyframes lcard{0%{transform:translateY(-40px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.lootflash,.lootbeam,.lootspark,.lootcard{animation:none}}

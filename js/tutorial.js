@@ -137,20 +137,80 @@ function finish(ctx, success) {
   if (success && step.back) ctx.go('battle');
   ctx.refresh();
 }
+/* ---------- 手順つきの案内 ---------- */
+let idx = 0;
+const shown = (sel) => (sel ? [...document.querySelectorAll(sel)].find((e) => !e.disabled && e.getBoundingClientRect().width) : null);
+function stepLayer(ctx, sub, target) {
+  const root = el('div', 'tut course' + (target ? '' : ' lost')); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', cur.title);
+  const shades = [0, 1, 2, 3].map(() => el('div', 'shade'));
+  const press = !!(target && (sub.tap || sub.act));
+  const ring = el('div', 'ring'), hand = el('div', 'hand', press ? 'ここ！' : ''), tip = el('div', 'tip');
+  const block = el('div', 'block'); block.hidden = press;
+  const row = el('div', 'tiprow');
+  const skip = el('button', 'quiet', '案内を閉じる'); skip.dataset.k = 'tutskip'; skip.onclick = () => finish(ctx, false); row.append(skip);
+  /* 押して進む手順でも、押す場所がない時は「次へ」で先に進める */
+  if (!target || !sub.tap) { const n = el('button', press ? '' : 'primary', idx === cur.steps.length - 1 ? '完了' : '次へ'); n.dataset.k = 'tutnext'; n.onclick = () => advance(ctx); row.append(n); }
+  tip.append(el('h3', '', `${cur.title}<small>${idx + 1}／${cur.steps.length}</small>`), el('p', '', target ? sub.text : sub.alt || sub.text), row);
+  root.append(...shades, ring, block, hand, tip); document.body.append(root);
+  layer = { root, shades, ring, hand, tip, block, target, press, ctx };
+}
+function advance(ctx) {
+  if (!cur || !cur.steps) return;
+  idx++; clear();
+  if (idx >= cur.steps.length) return finish(ctx, true);
+}
+document.addEventListener('click', (ev) => {
+  if (!cur || !cur.steps || !layer || !layer.press || !layer.target) return;
+  if (!layer.target.contains(ev.target)) return;
+  const mine = cur, at = idx, ctx = layer.ctx;
+  setTimeout(() => { if (cur === mine && idx === at) advance(ctx); }, 60);
+}, true);
+function course(ctx) {
+  const sub = cur.steps[idx], s = ctx.state;
+  if (sub.tabbtn && ctx.tab === sub.tabbtn) return advance(ctx);
+  if (!layer) {
+    if (sub.tab) ctx.go(sub.tab, sub.view, sub.extra ? sub.extra(s) : {}); else ctx.refresh();
+    if (missing === 0) { const t = shown(sub.sel); if (t && sub.tab) t.scrollIntoView({ block: 'center' }); }
+  } else if (sub.tab && ctx.tab !== sub.tab) { clear(); return; }
+  const target = shown(sub.sel);
+  /* 画面の描き直しを少し待ってから、押す場所がなければ説明だけにする */
+  if (!target && !(layer && !layer.target)) { if (++missing < 4) { if (layer) layer.root.hidden = true; return; } }
+  if (!layer || !!layer.target !== !!target) {
+    if (layer) layer.root.remove();
+    layer = null;
+    if (target && sub.tab) target.scrollIntoView({ block: 'center' });
+    stepLayer(ctx, sub, target); missing = 0;
+  }
+  layer.target = target; layer.root.hidden = false;
+  if (!target) return;
+  if (sub.tab && sub.tab !== 'battle') { const r = target.getBoundingClientRect(); if (r.top < 40 || (r.bottom > innerHeight - 60 && r.height < innerHeight * .6)) target.scrollIntoView({ block: 'center' }); }
+  place(target);
+}
+/* 新しくできるようになった時は、一度だけ「案内を見る？」と声をかける */
+function invite(ctx) {
+  const s = ctx.state, g = ctx.game;
+  if (!ctx.invite || ctx.tab !== 'battle' || g.bossMode || g.rush || g.core || performance.now() - lastEnd < GAP) return;
+  const x = T.pendingAll(s, g).filter((y) => y.invite && !s.tut['i_' + y.id]).sort((a, b) => a.at - b.at)[0];
+  if (!x) return;
+  s.tut['i_' + x.id] = 1; lastEnd = performance.now(); ctx.save(); ctx.invite(x);
+}
+
 const T = {
   get paused() { return !!(cur && layer && !layer.root.hidden); },
   get current() { return cur && cur.id; },
-  reset() { cur = null; clear(); },
+  reset() { cur = null; idx = 0; clear(); },
+  get step() { return cur && cur.steps ? idx : -1; },
   replay() { replay = true; lastEnd = -GAP; T.reset(); },
   /* 通知で知らせる案内のうち、いま見られるもの。新しく解放されたものほど先 */
   pendingAll(s, g) { if (s.tutOff || cur) return []; return STEPS.filter((x) => x.notice && !s.tut[x.id] && (replay || !x.need || x.need(s)) && x.when(s, g)).sort((a, b) => b.at - a.at); },
   pending(s, g, tab) { return T.pendingAll(s, g).find((x) => !tab || x.tab === tab) || null; },
-  begin(id, s) { const x = STEPS.find((y) => y.id === id); if (!x) return; clear(); cur = x; base = x.snap ? x.snap(s) : 0; },
+  begin(id, s) { const x = STEPS.find((y) => y.id === id); if (!x) return; clear(); cur = x; idx = 0; missing = 0; base = x.snap ? x.snap(s) : 0; },
   /* ctx: {state, game, tab, busy, save, refresh, go, praise, prepare} */
   update(ctx) {
     const s = ctx.state, g = ctx.game;
     if (s.tutOff) return T.reset();
     if (ctx.busy) { if (layer) layer.root.hidden = true; return; }
+    if (cur && cur.steps) return course(ctx);
     /* 戦いの操作は、戦闘画面を見ている時に割り込ませる（他の画面を読んでいる時は連れ戻さない） */
     if (ctx.tab === 'battle' && !(cur && COMBAT.includes(cur.id))) for (const id of COMBAT) { const u = STEPS.find((x) => x.id === id), t = q(u.target); if (!s.tut[id] && (replay || !u.need || u.need(s)) && u.when(s, g) && t && !t.hidden) { clear(); cur = u; base = u.snap ? u.snap(s) : 0; break; } }
     if (!cur) {
@@ -164,7 +224,7 @@ const T = {
         if (x.tab === 'battle' && COMBAT.includes(x.id) && (!q(x.target) || q(x.target).hidden)) continue;
         cur = x; break;
       }
-      if (!cur) return;
+      if (!cur) return invite(ctx);
       if (cur.gift) cur.gift(s);
       base = cur.snap ? cur.snap(s) : 0;
     }
