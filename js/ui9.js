@@ -7,7 +7,7 @@ X.mark = function (card, id) {
   if (seal) card.append(el('p', 'seal', `封印中：${seal.text}。${seal.next}エリア制覇でさらに解ける（融合は完全解放後）`));
   if (!C.has(state, 'mark')) return;
   const cur = C.markOf(state, id), show = opened.has(id), box = el('div', 'markbox');
-  const head = el('button', 'markhead', `${cur ? `刻印：<b style="color:${cur.def.c}">${cur.def.n} Lv${cur.lv}</b>` : '刻印：なし'}　${show ? '▲' : '▼'}`);
+  const head = el('button', 'markhead', `${cur ? `刻印：<b style="color:${cur.def.c}">${cur.def.n} Lv${cur.lv}「${window.NAMES.mark(cur.lv)}」</b>` : '刻印：なし'}　${show ? '▲' : '▼'}`);
   head.dataset.k = 'markhead'; head.onclick = () => { F.SFX.tap(); if (show) opened.delete(id); else opened.add(id); K().render(); };
   box.append(head); card.append(box);
   if (!show) return;
@@ -16,7 +16,7 @@ X.mark = function (card, id) {
   if (!list.length && !cur) box.append(el('p', 'sub', 'このスキルに使える刻印がまだありません。番人・主・賞金首から手に入ります。'));
   for (const m of list) {
     const lv = state.marks.have[m.id], user = C.markUser(state, m.id);
-    const b = btn(`<b style="color:${m.c}">${m.n} Lv${lv}</b><small>${m.d(lv)}${user ? `（「${C.SKILL[user].n}」から移す）` : ''}</small>`, () => { if (!C.setMark(state, id, m.id)) return false; F.SFX.level(); toast(`${m.n}を刻んだ`); opened.delete(id); save(); }, 'markpick');
+    const b = btn(`<b style="color:${m.c}">${m.n} Lv${lv}「${window.NAMES.mark(lv)}」</b><small>${m.d(lv)}${user ? `（「${C.SKILL[user].n}」から移す）` : ''}</small>`, () => { if (!C.setMark(state, id, m.id)) return false; F.SFX.level(); toast(`${m.n}を刻んだ`); opened.delete(id); save(); }, 'markpick');
     b.dataset.mark = m.id; box.append(b);
   }
   if (cur) box.append(btn('刻印を外す', () => { C.setMark(state, id, null); save(); }, 'wide'));

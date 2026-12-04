@@ -33,7 +33,7 @@ X.regalia = function (p) {
     const have = s.parts.filter((x) => x.id in state.regalia).length, box = el('article', 'item set' + (have ? '' : ' closed'), `<header><b>${s.n}</b><em>${have}/2</em></header><p class="sub">組効果：${C.fxText(s.bonus)}</p>`);
     for (const x of s.parts) {
       const mine = x.id in state.regalia, on = state.gearx.includes(x.id), lv = state.regalia[x.id] || 0;
-      const it = el('div', 'part' + (on ? ' on' : ''), `<p><span class="type">${C.KIND[x.kind][0]}</span> <b>${mine ? x.n : '？？？'}</b>${mine ? ` <em>+${lv}</em>` : ''}</p><p class="num">${C.fxText(x.fx, C.partMul(state, x.id))}</p>${mine ? '' : `<p class="sub">入手：${src(x)}</p>`}`);
+      const it = el('div', 'part' + (on ? ' on' : ''), `<p><span class="type">${C.KIND[x.kind][0]}</span> <b>${mine ? x.n : '？？？'}</b>${mine ? ` <em>+${lv}「${window.NAMES.regalia(lv)}」</em>` : ''}</p><p class="num">${C.fxText(x.fx, C.partMul(state, x.id))}</p>${mine ? '' : `<p class="sub">入手：${src(x)}</p>`}`);
       if (mine) {
         const row = el('div', 'row'), a = btn(on ? '外す' : '身につける', () => { if (!C.equipPart(state, x.id)) { toast('2枠とも使っています。先に外してください'); return false; } }, '', lock); a.dataset.k = 'wearx'; row.append(a);
         const cost = C.shardCost(state, x.id), b = btn(lv >= C.MAXLV ? '最大' : `鍛える 遺片${cost}`, () => { if (!C.forge(state, x.id)) return false; F.SFX.level(); }, 'primary', lv >= C.MAXLV || state.shards < cost); b.dataset.k = 'forge'; row.append(b); it.append(row);

@@ -11,7 +11,7 @@ X.endgame = function (p) {
   const { el, btn, state, game, save } = K(), s = state;
   if (C.has(s, 'crave')) {
     const q = C.craveInfo(s);
-    p.append(el('h2', '', `魔核の渇き <small>満たした数 ${fmt(s.craveN)}　全能力+${pct(s.craveN * C.CRAVE)}</small>`));
+    p.append(el('h2', '', `魔核の渇き${s.craveN ? `「${window.NAMES.crave(s.craveN)}」` : ''} <small>満たした数 ${fmt(s.craveN)}　全能力+${pct(s.craveN * C.CRAVE)}</small>`));
     const c = el('article', 'item crave', q ? `<header><b>${q.text}</b><em>${q.val}/${q.goal}</em></header><div class="meter mile"><i style="width:${(q.val / q.goal) * 100}%"></i></div><p class="sub">満たすと全能力+${pct(C.CRAVE)}。5回ごとに異界の証×3、10回ごとに追想の結晶×3。終わりはありません。</p>` : '<p class="sub">戦いに戻ると、最初の渇きが現れます。</p>');
     c.id = 'cravebox';
     if (q) { const b = btn('別の渇きにする（進みは0に戻る）', () => { C.nextWant(s); save(); }, 'wide'); b.dataset.k = 'recrave'; c.append(b); }
@@ -34,7 +34,7 @@ X.mark = function (box, id) {
   const { el, btn, state: s, toast, save, buildSkillBar, modal } = K(); if (!C.has(s, 'ripen')) return;
   const me = C.ripeOf(s, id), got = Object.entries(C.RIPE).filter(([t]) => me[t]).map(([t, v]) => `${v.n}${me[t]}`).join('・');
   const q = C.ripenInfo(s), mine = C.isSealed(s, id), wrap = el('div', 'ripe');
-  if (got) wrap.append(el('p', 'gain', `熟成：${got}`));
+  if (got) wrap.append(el('p', 'gain', `熟成「${window.NAMES.ripe(Object.keys(C.RIPE).reduce((n, t) => n + (me[t] || 0), 0))}」：${got}`));
   if (mine && q) {
     wrap.append(el('p', 'seal', q.ready ? '熟した。伸ばす性質を一つ選んで取り戻す' : `熟成中（戦いに使えない）　討伐 ${q.val}/${q.goal}`));
     if (q.ready) { const row = el('div', 'row'); for (const t of C.ripeChoices(s)) { const b = btn(`${C.RIPE[t].n}<small>${C.RIPE[t].d}</small>`, () => { if (!C.finishRipen(s, t)) return false; F.celebrate('evolve'); buildSkillBar(); save(); toast(`「${C.SKILL[id].n}」の${C.RIPE[t].n}が伸びた。${s.slots.includes(id) ? '元の枠に戻りました' : '装備し直せます'}`); }, 'primary'); b.dataset.k = 'ripe-' + t; row.append(b); } wrap.append(row); }
@@ -61,7 +61,7 @@ function openVow(i) {
     const w = C.vowWeight([...picked], rank), gain = Math.max(0, w - best);
     sum.innerHTML = `誓約の重さ <b>${w}</b>（最高 ${best}）${gain ? `<br>勝てば 追想の結晶×${gain}・全能力+${pct(gain * C.VOW)}` : '<br><span class="sub">最高を超えないと報酬はありません</span>'}`;
     list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', picked.has(b.dataset.r)));
-    label.innerHTML = `主の格 +${rank}<small>体力+${rank * 25}%・攻撃+${rank * 10}%</small>`;
+    label.innerHTML = `主の格 +${rank}${rank ? `「${window.NAMES.vow(rank)}」` : ''}<small>体力+${rank * 25}%・攻撃+${rank * 10}%</small>`;
   };
   for (const r of C.vowRules(i)) { const b = el('button', '', `${C.RULES[r]}<small>重さ${C.WEIGHT[r]}</small>`); b.dataset.r = r; b.onclick = () => { F.unlock(); F.SFX.tap(); if (picked.has(r)) picked.delete(r); else { picked.add(r); if (r === 'half') picked.delete('noheal'); if (r === 'noheal') picked.delete('half'); } paint(); }; list.append(b); }
   const step = (d, t, k) => { const b = el('button', '', t); b.dataset.k = k; b.onclick = () => { F.unlock(); F.SFX.tap(); rank = Math.max(0, Math.min(C.vowRankMax(s, i), rank + d)); paint(); }; return b; };

@@ -1,5 +1,6 @@
 /* 静的データ。スキル・敵・エリアはここに足すだけで増やせます */
 (function (root) {
+const N = typeof module !== 'undefined' ? require('./names.js') : root.NAMES;
 const D = {};
 D.VERSION = '1.0.0';
 
@@ -166,8 +167,8 @@ D.rankup = (lv) => {
   let cur = R[i], next = R[i + 1];
   if (!next) { /* 以降は際限なく続く */
     const k = Math.floor((lv - 220) / 60);
-    cur = { lv: 220 + k * 60, n: k ? `次元の主 +${k}` : '次元の主', m: 2.7 + k * .35 };
-    next = { lv: 220 + (k + 1) * 60, n: `次元の主 +${k + 1}`, m: 2.7 + (k + 1) * .35 };
+    cur = { lv: 220 + k * 60, n: k ? N.rank(k) : '次元の主', m: 2.7 + k * .35 };
+    next = { lv: 220 + (k + 1) * 60, n: N.rank(k + 1), m: 2.7 + (k + 1) * .35 };
     i += k;
   }
   return { i, cur, next };

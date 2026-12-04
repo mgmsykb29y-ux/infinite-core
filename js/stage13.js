@@ -34,7 +34,7 @@ function ensureUnique(id) {
   if (part[0] === 'fy') {
     const [, hid, r, cat = '-'] = part, b = C.ensure(`fh|${hid}|${r}`); if (!b || !SEC[hid]) return null;
     const k = { ...b, id }, [d, f] = SEC[hid];
-    k.d = `${b.d}。専用効果：${d}。`;
+    k.d = `${b.d.replace(/。+$/, '')}。専用効果：${d.replace(/。+$/, '')}。`;
     return withEffects(k, { n: '秘伝', d, f }, cat);
   }
   if (part.length < 7) return null;

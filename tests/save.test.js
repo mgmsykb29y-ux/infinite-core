@@ -427,3 +427,15 @@ console.log('第3段階OK');
   const big = mk(3e6, 310); A.strictEqual(C.importSave(C.exportSave(big), 0).lv, 3e6);
   console.log('v11.3 回廊の育ち OK');
 }
+{
+  const A = require('assert'), C = require('../js/stage16.js'), D = require('../js/data4.js'), N = require('../js/names.js');
+  const s = C.newState(0), names = (k, to) => { const seen = new Set(); for (let l = 0; l <= to; l += 10) { s.gear[k] = l; const n = C.gearName(s, k); A.ok(!/式|\d/.test(n), n); seen.add(n); } A.strictEqual(seen.size, to / 10 + 1, k); };
+  for (const k of ['weapon', 'armor', 'charm']) names(k, 2050);
+  const r = new Set(); for (let lv = 220; lv < 220 + 60 * 24000; lv += 60) { const n = D.rankup(lv).cur.n; A.ok(!/\d/.test(n)); r.add(n); } A.strictEqual(r.size, 24000);
+  A.strictEqual(D.rankup(220).cur.n, '次元の主'); A.strictEqual(D.rankup(220).next.n, D.rankup(280).cur.n);
+  const aw = new Set(); for (let i = 1; i <= 14; i++) aw.add(C.awakenName(i)); A.strictEqual(aw.size, 14); A.ok([...aw].every((n) => !/\d/.test(n)));
+  for (const [f, n] of [[N.ripe, 600], [N.crave, 600], [N.vow, 300]]) { const q = new Set(); for (let i = 1; i <= n; i++) q.add(f(i)); A.strictEqual(q.size, n); }
+  const z = new Set(); for (let d = 1; d <= 500; d += 10) z.add(N.zone(d)); A.strictEqual(z.size, 50);
+  A.strictEqual(N.pro(99), '皆伝'); A.strictEqual(N.elem(20), '真理'); A.strictEqual(N.crest(5), '真名'); A.strictEqual(N.regalia(5), '真姿'); A.strictEqual(N.mark(3), '神刻');
+  console.log('v11.4 呼び名 OK');
+}

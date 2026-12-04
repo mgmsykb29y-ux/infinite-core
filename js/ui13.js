@@ -65,7 +65,7 @@ X.crest = function (p) {
     const q = C.crestInfo(state, i), [mat, name, desc] = C.CREST[i], on = state.crestOn === i;
     if (!allCrest && !on && !q.ok && ++shown > 4) { rest++; continue; }
     const lv = q.lv, it = el('article', 'item crest' + (on ? ' on' : '')), head = el('div', 'ahead'); it.style.setProperty('--c2', hue(i));
-    head.append(thumb(D.AREAS[i].boss, 48), el('div', '', `<b>${name}${lv ? ` +${lv}` : ''}</b><p class="sub">${kindOf(i)}・${bossName(i)}の力${on ? '　★装備中' : ''}</p><p class="num">${desc}${lv > 1 ? `（効果${Math.round(C.crestScale(lv) * 100)}%）` : ''}</p>`)); it.append(head);
+    head.append(thumb(D.AREAS[i].boss, 48), el('div', '', `<b>${name}${lv ? ` +${lv}「${window.NAMES.crest(lv)}」` : ''}</b><p class="sub">${kindOf(i)}・${bossName(i)}の力${on ? '　★装備中' : ''}</p><p class="num">${desc}${lv > 1 ? `（効果${Math.round(C.crestScale(lv) * 100)}%）` : ''}</p>`)); it.append(head);
     if (!q.max) it.append(el('p', 'cost', `<span class="${state.gold >= q.gold ? 'ok' : 'ng'}">魔晶 ${fmt(q.gold)}</span>` + (lv ? `<span class="${state.stones >= q.stone ? 'ok' : 'ng'}">追想の結晶 ${state.stones}/${q.stone}</span>` : `<span class="${q.have >= q.need ? 'ok' : 'ng'}">${mat} ${q.have}/${q.need}</span>`)));
     else it.append(el('p', 'cost', '<span class="ok">最大まで強化した</span>'));
     const row = el('div', 'row');

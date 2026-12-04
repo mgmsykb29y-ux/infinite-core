@@ -29,7 +29,7 @@ X.runEnter = enter; X.runLeave = leave;
 /* ---------- 回廊の画面（上半分） ---------- */
 X.runPanel = function (p) {
   const { el, btn, state: s, game, setTab, drain, save } = K(), run = s.run;
-  p.append(el('h2', '', `無限回廊 <small>自己記録 第${s.deep}層${s.oldFloor ? `　旧回廊の記録 第${s.oldFloor}層` : ''}</small>`),
+  p.append(el('h2', '', `無限回廊 <small>自己記録 第${s.deep}層${s.deep ? `〈${window.NAMES.zone(s.deep)}〉` : ''}${s.oldFloor ? `　旧回廊の記録 第${s.oldFloor}層` : ''}</small>`),
     el('p', 'sub', '入口から潜る挑戦です。10層ごとに制約と強化を1つずつ選びます。倒れると終わりですが、手に入れた物は残ります。20層より先は敵が急に強くなるので、装備と技の組み方で突破します。1体に150秒かかると押し返されます。'));
   const how = btn('回廊の歩き方', () => { guide(); return false; }, 'wide'); how.dataset.k = 'runguide';
   const go = btn(run ? `挑戦を再開（第${run.depth + 1}層）` : '挑戦する（第1層から）', () => enter(), 'primary wide'); go.dataset.k = 'runstart'; p.append(go, how);

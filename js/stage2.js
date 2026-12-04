@@ -37,7 +37,8 @@ const rfx = (s, k) => (C.hooks.fx ? C.hooks.fx(s, k) : 0); /* 刻印や武具な
 
 /* ---------- 覚醒 ---------- */
 const AWAKE_NAMES = ['核の目覚め', '喰界', '不滅', '超越', '星核', '無窮', '創世', '原初', '終焉超え', '無限'];
-const awakenName = (n) => AWAKE_NAMES[n - 1] || `第${n}の深化`;
+const awakenName = (n) => AWAKE_NAMES[n - 1] || AWAKE_LATE[(n - 1 - AWAKE_NAMES.length) % AWAKE_LATE.length];
+const AWAKE_LATE = (typeof module !== 'undefined' ? require('./names.js') : window.NAMES).AWAKE;
 const PICKS = { power: { n: '攻の覚醒', d: '攻撃力+12%' }, guard: { n: '護の覚醒', d: '最大HPと防御+12%' }, hunger: { n: '喰の覚醒', d: '喰らう幸運と魔核ゲージの溜まりが上がる' } };
 function awakenNeed(s) {
   const n = s.awaken.n;

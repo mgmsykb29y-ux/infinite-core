@@ -86,7 +86,7 @@ function updateBattle() {
   const area = end ? null : D.AREAS[state.area], rg = end ? 0 : state.region[state.area], prog = Math.min(need, end ? state.endlessKills : state.progress[state.area]);
   const boss = end ? '階層の主' : area.boss.n, done = !end && state.beaten[state.area];
   const hunt = game.bountyAt !== null && game.bountyAt !== undefined ? C.BOUNTY[game.bountyAt] : null;
-  $('#areaname').textContent = hunt ? '賞金首' : trial ? '高難易度の試練' : end ? (run ? `回廊の挑戦 第${state.endless + 1}層` : `回廊の稼ぎ場 第${state.endless + 1}層`) : `${area.n} 第${rg + 1}区`;
+  $('#areaname').textContent = hunt ? '賞金首' : trial ? '高難易度の試練' : end ? (run ? `挑戦 第${state.endless + 1}層〈${window.NAMES.zone(state.endless + 1)}〉` : `稼ぎ場 第${state.endless + 1}層〈${window.NAMES.zone(state.endless + 1)}〉`) : `${area.n} 第${rg + 1}区`;
   let goal, next;
   if (hunt) goal = `${hunt.n}　${hunt.abil.map((a) => C.ABIL[a][0]).join('・')}`;
   else if (trial) goal = `${trial.n} と交戦中`;
@@ -390,7 +390,7 @@ function pSkill(p) {
     const sup = 1 + (pw - 1) * .35;
     const fx = [k.pow ? `威力 ${Math.round(k.pow * pw * 100)}%${k.hits ? ' ×' + k.hits + '回' : ''}` : '', k.heal ? `回復 最大HPの${Math.round(Math.min(.9, k.heal * sup) * 100)}%` : '', k.shield ? `盾 最大HPの${Math.round(Math.min(1.2, k.shield * sup) * 100)}%` : '', k.atkUp ? `攻撃+${Math.round(k.atkUp[0] * sup * 100)}%(${k.atkUp[1]}秒)` : '', window.UIX.fxWords(k), `再使用 ${C.cooldown(state, id)}秒`].filter(Boolean).join('／');
     const c = el('article', 'item skillcard t-' + k.type);
-    c.innerHTML = `<header>${typeTag(k.type)}${rankTag(k.rank)}${elTag(k.el)}<em>Lv${me.lv}</em></header><h4>${k.n}</h4><p>${k.d}</p><p class="num">${fx}</p><p class="sub">熟練度 ${pl}（${Math.floor(me.pro)}）${k.branch ? '　第3進化' : k.stage ? '　進化' + k.stage + '段階' : ''}${k.fused ? '　融合スキル' : ''}</p>`;
+    c.innerHTML = `<header>${typeTag(k.type)}${rankTag(k.rank)}${elTag(k.el)}<em>Lv${me.lv}</em></header><h4>${k.n}</h4><p>${k.d}</p><p class="num">${fx}</p><p class="sub">熟練度 ${pl}・${window.NAMES.pro(pl)}（${Math.floor(me.pro)}）${k.branch ? '　第3進化' : k.stage ? '　進化' + k.stage + '段階' : ''}${k.fused ? '　融合スキル' : ''}</p>`;
     const row = el('div', 'row');
     const eb = btn(C.isSealed(state, id) ? '熟成中' : on >= 0 && on < n ? '外す' : '装備', () => { if (C.isSealed(state, id)) return false; if (on >= 0 && on < n) state.slots[on] = null; else { const free = state.slots.findIndex((x, i) => !x && i < n); if (free < 0) { toast('空き枠がありません。装備中を外してください'); return false; } state.slots[free] = id; } buildSkillBar(); }); eb.dataset.k = 'equip'; c.dataset.id = id; row.append(eb);
     const cost = C.upgradeCost(state, id);
@@ -423,7 +423,7 @@ function pGrow(p) {
   pAwaken(p);
   p.append(el('h2', '', '属性の熟練 <small>使うほど、その属性が強くなる</small>'));
   const learned = Object.keys(D.ELEMENTS).filter((k) => k !== 'none' && state.elem[k]);
-  p.append(learned.length ? el('dl', 'stats', learned.map((k) => `<div><dt style="color:${D.ELEMENTS[k].c}">${D.ELEMENTS[k].n} 熟練${C.elemLv(state, k)}</dt><dd>+${C.elemLv(state, k) * 2}%</dd></div>`).join('')) : el('p', 'sub', '属性スキルを使うと育ちます。'));
+  p.append(learned.length ? el('dl', 'stats', learned.map((k) => `<div><dt style="color:${D.ELEMENTS[k].c}">${D.ELEMENTS[k].n} ${window.NAMES.elem(C.elemLv(state, k))}<small> ${C.elemLv(state, k)}</small></dt><dd>+${C.elemLv(state, k) * 2}%</dd></div>`).join('')) : el('p', 'sub', '属性スキルを使うと育ちます。'));
   p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、主の素材からは特別な武具を作れます。'));
 }
 function pGear(p) {

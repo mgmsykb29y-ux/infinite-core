@@ -140,7 +140,8 @@ function upgradeSkill(s, id) { if (!s.skills[id] || s.skills[id].lv >= skillCap(
 const GEAR = { weapon: { n: '核喰らいの剣', d: '攻撃力 +9%', kind: '武器', names: ['錆びた剣', '核喰らいの剣', '血染めの魔剣', '竜断ちの大剣', '神喰らいの刃', '創世の剣'] },
   armor: { n: '影纏いの外套', d: 'HP +8% / 防御 +7%', kind: '防具', names: ['旅の外套', '影纏いの外套', '魔鋼の鎧衣', '竜鱗の戦衣', '神威の法衣', '虚空の衣'] },
   charm: { n: '深淵の護符', d: '会心率 +0.8% / 攻撃速度上昇', kind: '護符', names: ['欠けた護符', '深淵の護符', '魔眼の首飾り', '竜心の宝玉', '神核の環', '無窮の印'] } };
-const gearName = (s, k) => { const i = Math.floor(s.gear[k] / 10), n = GEAR[k].names; return i < n.length ? n[i] : n[n.length - 1] + ' ' + (i - n.length + 2) + '式'; };
+const NAMES = typeof module !== 'undefined' ? require('./names.js') : root.NAMES;
+const gearName = (s, k) => { const i = Math.floor(s.gear[k] / 10), n = GEAR[k].names; return i < n.length ? n[i] : NAMES.gear(k, i - n.length); };
 const GEAR_OFF = { weapon: 0, armor: 1, charm: 2 };
 function gearCost(s, k) {
   const l = s.gear[k], tier = Math.min(D.MAIN - 1, Math.floor((l + GEAR_OFF[k]) / 3));
