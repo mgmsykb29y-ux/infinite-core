@@ -257,7 +257,7 @@ P.win = function () {
   const i = e.lord, first = !s.lords[i], say = (x) => this.emit(x), proof = first ? 6 : 1;
   e.done = true; e.hp = 0; s.lords[i] = (s.lords[i] || 0) + 1; s.proof += proof; s.gold += e.gold * (first ? 3 : 1); s.bossWins++; s.totalKills++; delete s.analysis[this.key(e)];
   const mats = first ? 5 : 1; s.mats = s.mats.map((m, j) => (j < D.BASE ? m + mats : m));
-  const exp = Math.max(1, Math.round(e.exp * C.expFor(s, e.lv)));
+  const exp = C.killExp(this, Math.max(1, Math.round(e.exp * C.expFor(s, e.lv))));
   this.emit({ t: 'win', exp, gold: e.gold, mats, area: e.ai, boss: true }); this.emit({ t: 'lordwin', i, first, proof });
   if (e.natural && C.isEndless(s)) { s.endless++; s.endlessKills = 0; this.emit({ t: 'floor', n: s.endless + 1 }); }
   this.lordAt = null; this.bossMode = false; this.wait = 2.4; this.resetRush();

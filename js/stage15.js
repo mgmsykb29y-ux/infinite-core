@@ -66,7 +66,15 @@ const DEPTHS = [10, 25, 50, 75, 100, 125, 150, 175, 200, 300];
 const depthReward = (i) => ({ stones: 2 + i * 2, proof: 3 + i * 3 });
 const depthRank = (s) => DEPTHS.filter((d) => (s.deep || 0) >= d).length;
 function reach(g, d) {
-  const s = g.s; if (d <= s.deep) return; s.deep = d; grant(g, d);
+  const s = g.s; if (d <= s.deep) return; const old = s.deep; s.deep = d; deepLevels(g, d - Math.max(old, DEEP_FROM)); grant(g, d);
+}
+/* 100層より先は、記録を1層更新するたびにレベルが0.5%上がる */
+const DEEP_FROM = 100, DEEP_BONUS = .005;
+function deepLevels(g, n) {
+  const s = g.s; if (n <= 0) return;
+  const up = Math.max(n, Math.floor(s.lv * (Math.pow(1 + DEEP_BONUS, n) - 1)));
+  let x = 0; for (let l = s.lv; l < s.lv + up; l++) x += C.expNeed(l);
+  g.emit({ t: 'deeplv', up, n }); C.gainExp(s, x, (v) => g.emit(v));
 }
 function grant(g, d) {
   const s = g.s;

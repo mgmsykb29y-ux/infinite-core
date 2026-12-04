@@ -37,7 +37,7 @@ function sanitize(raw, now) {
   hooks.prepare(raw);
   const b = newState(now), s = { ...b, ...raw };
   const num = (x, d, max = 1e15) => (Number.isFinite(x) && x >= 0 ? Math.min(x, max) : d);
-  s.lv = Math.max(1, Math.floor(num(s.lv, 1, 1e6)));
+  s.lv = Math.max(1, Math.floor(num(s.lv, 1, 1e8)));
   for (const k of ['exp', 'gold', 'pts', 'endless', 'endlessKills', 'totalKills', 'bossWins', 'eliteWins', 'upgrades', 'deaths']) s[k] = Math.floor(num(s[k], 0));
   s.stat = { str: num(s.stat.str, 0), vit: num(s.stat.vit, 0), grd: num(s.stat.grd, 0) };
   s.gear = { ...b.gear, ...s.gear }; for (const k in b.gear) s.gear[k] = Math.floor(num(s.gear[k], 0, 1e5));
@@ -83,6 +83,21 @@ const isEndless = (s) => s.area === D.ENDLESS;
 /* 回廊の魔晶は、最深層1につき1%増える */
 const GOLD_DEEP = .01;
 const goldMul = (s) => (isEndless(s) ? 1 + GOLD_DEEP * (s.deep || 0) : 1);
+/* 回廊の経験値の保証：稼ぎ場で1時間戦うと、今のレベルの約1.5%は上がる。
+   最深記録に見合うレベルを大きく超えると保証は弱まるので、深く潜るほど育つ */
+const DEEP_RATE = .015, DEEP_OVER = 1.5, DEEP_GAP = 4, DEEP_OFF = .56;
+/* [層, その層に見合うレベル]（自動戦闘の計測から） */
+const DEEP_REF = [[0, 500], [30, 700], [60, 1000], [88, 2000], [146, 10000], [194, 40000], [230, 1e5], [310, 1e6]];
+function deepRef(d) {
+  let i = 1; while (i < DEEP_REF.length - 1 && d > DEEP_REF[i][0]) i++;
+  const [d0, a] = DEEP_REF[i - 1], [d1, b] = DEEP_REF[i];
+  return Math.round(a * Math.pow(b / a, (d - d0) / (d1 - d0)));
+}
+const deepFit = (s) => Math.min(1, (deepRef(s.deep || 0) * DEEP_OVER / s.lv) ** 2);
+/* sec 秒ぶんの戦いで保証される経験値 */
+const deepExp = (s, sec) => (isEndless(s) && sec > 0 ? Math.round(expNeed(s.lv) * s.lv * DEEP_RATE * (sec / 3600) * deepFit(s)) : 0);
+/* 前の撃破からの時間ぶんを、撃破の経験値の下限にする */
+function killExp(g, base) { const sec = g.gap || 0; g.gap = 0; return Math.max(base, deepExp(g.s, sec)); }
 const endlessLv = (s) => D.AREAS[D.BASE - 1].lv + 8 + s.endless * 4;
 /* 敵の強さは「そのレベルの標準的な主人公」を基準に決める。戦闘の長さが世界のどこでも安定する */
 function refHero(L) {
@@ -297,7 +312,7 @@ class Game {
     const e = this.enemy, s = this.s, r = this.rng; if (!e || e.done) return; e.done = true; e.hp = 0;
     const end = isEndless(s), ai = end ? Math.floor(r() * D.BASE) : s.area;
     let mats = e.boss ? 14 + Math.floor(r() * 6) : e.elite ? 7 * (cleared(s, 'forest') ? 2 : 1) : e.def.rare ? 10 : r() < .6 ? 1 : 0;
-    const exp = Math.max(1, Math.round(e.exp * expFor(s, e.lv)));
+    const exp = killExp(this, Math.max(1, Math.round(e.exp * expFor(s, e.lv))));
     s.gold += e.gold; s.mats[ai] += mats; s.totalKills++; s.kills[e.def.id] = (s.kills[e.def.id] || 0) + 1;
     if (e.boss || e.elite) delete s.analysis[this.key(e)];
     this.emit({ t: 'win', exp, gold: e.gold, mats, area: ai, boss: e.boss, elite: e.elite, rare: !!e.def.rare });
@@ -327,6 +342,7 @@ class Game {
 
   tick(dt) {
     const h = this.hero, s = this.s;
+    this.gap = Math.min(DEEP_GAP, (this.gap || 0) + dt);
     for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt * this.cdRate());
     for (const k in h.buffs) { const b = h.buffs[k]; if (k === 'regen' && h.hp > 0) h.hp = Math.min(heroStats(s).hp, h.hp + heroStats(s).hp * b.v * dt); if ((b.t -= dt) <= 0) delete h.buffs[k]; }
     if (h.shield > 0 && (h.shieldT -= dt) <= 0) h.shield = 0;
@@ -385,7 +401,9 @@ function offline(s, now) {
   s.gold += res.gold;
   if (endless) s.mats = s.mats.map((m) => m + Math.floor(res.mats / s.mats.length)); else s.mats[ai] += res.mats;
   /* 強くなるほど経験値が減るよう、小分けにして加える */
-  for (let i = 0; i < 40; i++) { const x = Math.floor((kills / 40) * st.exp * expFor(s, lv) * (!endless && s.lv >= lv + 10 ? .04 : 1)); res.exp += x; res.up += gainExp(s, x); }
+  /* 回廊の保証は、放置では短い時間として数える */
+  const idle = span * rate * DEEP_OFF * Math.min(1, kills / (span * .15));
+  for (let i = 0; i < 40; i++) { const x = Math.max(Math.floor((kills / 40) * st.exp * expFor(s, lv) * (!endless && s.lv >= lv + 10 ? .04 : 1)), endless ? deepExp(s, idle / 40) : 0); res.exp += x; res.up += gainExp(s, x); }
   return res;
 }
 
@@ -404,7 +422,7 @@ function importSave(text, now) {
   return s;
 }
 
-const C = { hooks, Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, expFor, goldMul, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
+const C = { hooks, Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, expFor, goldMul, DEEP_RATE, DEEP_GAP, deepRef, deepFit, deepExp, killExp, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
 root.CORE = C;
 if (typeof module !== 'undefined') module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

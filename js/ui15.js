@@ -41,6 +41,9 @@ X.runPanel = function (p) {
   const farm = btn(here ? `稼ぎ場にいます（第${s.endless + 1}層）` : `稼ぎ場へ（第${C.farmFloor(s) + 1}層・放置向き）`, () => { if (run) return false; game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'wide', !!run || here); farm.dataset.k = 'farm'; p.append(farm);
   const auto = btn('制約と強化のおまかせ選択 ' + (s.settings.autoPick ? 'ON' : 'OFF'), () => { s.settings.autoPick = !s.settings.autoPick; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.settings.autoPick); auto.dataset.k = 'autopick'; p.append(auto);
   p.append(el('p', 'hint', `回廊で手に入る魔晶：+${s.deep}%（最深層1につき+1%）`));
+  const fit = C.deepFit(s);
+  const grow = el('p', 'hint', fit >= 1 ? `経験値の保証：稼ぎ場で1時間戦うと、レベルが約${C.DEEP_RATE * 100}%上がる` : `経験値の保証：1時間で約${(C.DEEP_RATE * 100 * fit).toFixed(2)}%（最深記録に対して育ちすぎ。記録を伸ばすと戻る）`); grow.id = 'deepgrow'; p.append(grow);
+  p.append(el('p', 'hint', `第100層より先は、記録を1層更新するたびにレベル+0.5%`));
   const next = C.DEPTHS.findIndex((d) => !s.dm[d]);
   if (next >= 0) { const r = C.depthReward(next); p.append(el('p', 'hint', `次の節目：第${C.DEPTHS[next]}層 → 追想の結晶×${r.stones}・異界の証×${r.proof}・主人公の光輪が増える`)); }
   const last = s.runs[0]; if (last && C.CAUSE[last.w]) p.append(el('p', 'hint', `前回の敗因：${C.CAUSE[last.w][0]}。${C.CAUSE[last.w][1]}`));
@@ -75,6 +78,7 @@ X.event = function (e) {
     modal(e.how === 'fall' ? '回廊で倒れた' : e.how === 'time' ? '回廊に押し返された' : '回廊から帰還した', `<div class="get" style="--c:#d8a8ff"><span>${e.record ? '自己記録を更新！' : `自己記録 第${e.best}層`}</span><strong>第${e.depth}層まで到達</strong><p>異界の証×${e.proof}・追想の結晶×${e.stones}（制約の倍率×${e.mult}）</p></div>${e.why ? whyHtml(e.why) : '<p class="sub">装備や技、権能を組み替えると、もっと深くへ行けます。</p>'}`, [{ n: '受け取る', cls: 'primary' }], 'shine why10');
     return;
   }
+  if (e.t === 'deeplv') { save(); K().toast(`記録更新：レベルが${fmt(e.up)}上がった（${e.n}層ぶん）`); }
   if (e.t === 'depthmile') { save(); F.celebrate('awaken'); modal(`回廊の節目：第${e.d}層`, `<div class="get" style="--c:#9ffcff"><p>追想の結晶×${e.r.stones}・異界の証×${e.r.proof}</p><p>光輪が${e.rank}本になった</p></div>`, [{ n: '刻む', cls: 'primary' }], 'shine'); return; }
   event(e);
 };

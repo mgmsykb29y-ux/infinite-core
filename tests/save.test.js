@@ -410,3 +410,20 @@ console.log('第3段階OK');
   }
   console.log('v11.2 限界の改善 OK');
 }
+{
+  const A = require('assert'), C = require('../js/stage16.js'), D = require('../js/data4.js');
+  const mk = (lv, deep) => { const s = C.newState(0); s.unlocked = D.MAIN; for (let i = 0; i < D.MAIN; i++) s.beaten[i] = true; s.lv = lv; s.deep = deep; s.area = D.ENDLESS; return s; };
+  /* 回廊の保証：適正なら1時間で約1.5%、育ちすぎると弱まる。回廊の外は0 */
+  A.strictEqual(C.deepRef(146), 10000); A.strictEqual(C.deepFit(mk(10000, 146)), 1); A.ok(C.deepFit(mk(40000, 146)) < .15);
+  const s = mk(10000, 146); let up = 0; for (let i = 0; i < 900; i++) up += C.gainExp(s, C.deepExp(s, 4)); A.ok(up >= 145 && up <= 153, '1時間 ' + up);
+  s.area = 10; A.strictEqual(C.deepExp(s, 3600), 0);
+  const g = { s: mk(10000, 146), gap: 100 }; A.strictEqual(C.killExp(g, 5), C.deepExp(g.s, 100)); A.strictEqual(C.killExp(g, 5), 5);
+  const t = new C.Game(mk(10000, 146), () => .5); for (let i = 0; i < 100; i++) t.tick(.1); A.ok(t.gap <= C.DEEP_GAP);
+  /* 記録の更新：100層より先だけ、1層で0.5% */
+  const run = (lv, deep, to) => { const q = mk(lv, deep); q.dm = {}; const m = new C.Game(q, () => .5); A.ok(C.startRun(m)); q.run.depth = q.endless = to; const ev = []; m.emit = (e) => ev.push(e); m.enemy = null; m.spawn(); m.enemy.hp = 1; m.enemy.barrier = 0; for (let i = 0; i < 50 && q.deep === deep; i++) { if (m.enemy && !m.enemy.done) { m.enemy.hp = 1; m.enemy.barrier = 0; m.direct(1e30, 'none'); } if (!m.enemy || m.enemy.done) m.tick(.5); else if (!m.bossMode) m.challenge(); } return { q, ev }; };
+  const a = run(10000, 150, 150), e = a.ev.find((x) => x.t === 'deeplv'); A.ok(a.q.deep > 150 && e, 'record ' + a.q.deep); A.strictEqual(e.n, a.ev.filter((x) => x.t === 'deeplv')[0].n); A.strictEqual(e.up, Math.max(e.n, Math.floor(10000 * (Math.pow(1.005, e.n) - 1))));
+  const b = run(1000, 40, 40); A.ok(!b.ev.some((x) => x.t === 'deeplv'));
+  /* 読み込み上限の引き上げ */
+  const big = mk(3e6, 310); A.strictEqual(C.importSave(C.exportSave(big), 0).lv, 3e6);
+  console.log('v11.3 回廊の育ち OK');
+}
