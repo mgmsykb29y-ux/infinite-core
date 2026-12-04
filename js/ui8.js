@@ -37,7 +37,7 @@ X.items = function (p) {
 };
 
 /* ---------- スキル図鑑（魔物図鑑と同じく章ごと） ---------- */
-let page = null;
+let page = null, missingOnly = false;
 const SPECIAL = [['rare', '希少'], ['blood', '血'], ['line', '系譜'], ['bounty', '賞金首'], ['awake', '覚醒'], ['mastery', '修練'], ['hidden', '隠し']];
 function groups(state) {
   const all = Object.fromEntries(C.dex(state).map((x) => [x.id, x])), used = new Set(), top = D.AREAS[Math.min(state.unlocked, D.MAIN - 1)].ch;
@@ -76,8 +76,12 @@ X.dex = function (p) {
   const list = (typeof page === 'number' ? chapters[page] : sp[page]) || [];
   p.append(el('h3', 'chapter ch0', `${typeof page === 'number' ? D.CHAPTERS[page] : SPECIAL.find((x) => x[0] === page)[1] + 'の力'}　${list.filter((x) => x.owned).length}/${list.length}`));
   if (page === 'mastery') p.append(el('ul', 'secrets', C.MASTERY.map((m) => { const ok = !!state.skills[C.hooks.alias(state, m.id)], v = Math.min(m.goal, m.val(state) || 0); return `<li class="${ok ? 'found' : ''}">${ok ? '★ ' + C.SKILL[m.id].n : '未習得'} ― ${m.label} ${fmt(v)}/${fmt(m.goal)}</li>`; }).join('')));
+  const left = list.filter((x) => !x.owned);
+  const only = el('button', 'only', `未入手だけ（${left.length}）`); only.dataset.k = 'dexonly'; only.setAttribute('aria-pressed', missingOnly); only.onclick = () => { F.unlock(); F.SFX.tap(); missingOnly = !missingOnly; K().render(); }; p.append(only);
+  if (missingOnly && !left.length) p.append(el('p', 'hint', 'ここの力は、すべて習得しました。'));
   const box = el('div', 'dex');
-  for (const x of list) {
+  /* 絞り込み中は、入手先が分かっているものを先に並べる */
+  for (const x of missingOnly ? left.slice().sort((a, b) => !!b.near - !!a.near) : list) {
     const k = x.k, show = x.owned || x.near;
     const c = el('button', 'dexrow' + (x.owned ? '' : ' no'), `<span>${show ? rankTag(k.rank) + ' ' + elTag(k.el) : ''} <b>${show ? k.n : '？？？'}</b>${x.owned ? ' <i>✓習得</i>' : ''}</span><small>${show ? '入手：' + x.where : '先へ進むと分かる'}</small>`);
     c.dataset.id = x.id;

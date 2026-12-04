@@ -300,3 +300,10 @@ body:not([data-tab=battle]) #bitembtn,body:not([data-tab=battle]) #tradebox{disp
 @keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .unlock li small{display:block;font-size:calc(11px*var(--fs,1));color:var(--sub);font-weight:400}
 #newchip{bottom:auto;top:54px}
+#tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#tabs button[hidden]{display:none}
+#tabs button.born{animation:born .6s ease-in-out 4 alternate}@keyframes born{to{filter:brightness(1.9);transform:translateY(-3px)}}
+#panel>p.sub.help{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;padding-right:1.6em;cursor:pointer;min-height:1.5em;flex-shrink:0}
+#panel>p.sub.help::after{content:"▼";position:absolute;right:2px;top:0;color:var(--gold)}
+#panel>p.sub.help.open{white-space:normal}#panel>p.sub.help.open::after{content:"▲"}
+button.only{display:block;width:100%;margin:6px 0;padding:7px;font-size:calc(12.5px*var(--fs,1))}button.only[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2a1c38}
+@media (prefers-reduced-motion:reduce){#tabs button.born{animation:none}}

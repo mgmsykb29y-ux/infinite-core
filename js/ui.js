@@ -171,7 +171,7 @@ function story() {
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
 let allMissions = false, allSkills = false, allMats = false;
-let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null;
+let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null, foeOnly = false;
 function chapterChips(maxArea) {
   const a = D.AREAS[state.area < D.MAIN ? state.area : Math.min(state.unlocked, D.MAIN - 1)], top = D.AREAS[Math.min(maxArea, D.MAIN - 1)].ch;
   if (chapterView === null || chapterView > top) chapterView = a.ch;
@@ -266,9 +266,40 @@ function updateStage() {
   if (f) { eb.classList.toggle('big', f.big); eb.children[1].textContent = f.name + 'の力'; eb.lastElementChild.style.width = Math.max(0, (f.t / f.max) * 100) + '%'; }
   const chip = $('#newchip'), n = T.pending(s, game); chip.hidden = !n || performance.now() < holdUntil || charging || mini || !!game.core || !!game.rush; if (n) chip.textContent = `！新要素「${n.label}」 案内を見る`;
 }
+/* 序盤は使う画面だけを出し、進むにつれて増やす。案内を切っている人には全部出す */
+const TABS = {
+  skill: { n: 'スキル', ok: (s) => s.totalKills >= 3 },
+  grow: { n: '成長', ok: (s) => s.lv >= 3 },
+  gear: { n: '装備', ok: (s) => s.eliteWins >= 2 || Object.keys(s.items).length > 0 || s.gear.weapon > 0 },
+  world: { n: '世界', ok: (s) => s.bossWins >= 1 || s.unlocked >= 1 },
+  book: { n: '図鑑', ok: (s) => s.eliteWins >= 1 || s.bossWins >= 1 || s.unlocked >= 1 },
+};
+const tabOpen = (t) => !TABS[t] || state.tutOff || state.unlocked >= 1 || TABS[t].ok(state);
+let openedFor = null, openTabs = new Set();
+function updateTabs() {
+  const first = openedFor !== state; openedFor = state; if (first) openTabs = new Set();
+  const fresh = [];
+  document.querySelectorAll('#tabs button').forEach((b) => {
+    const t = b.dataset.t, on = tabOpen(t); b.hidden = !on;
+    if (on && !openTabs.has(t)) { openTabs.add(t); if (!first && TABS[t]) { fresh.push(TABS[t].n); b.classList.add('born'); setTimeout(() => b.classList.remove('born'), 2400); } }
+  });
+  if (fresh.length && performance.now() >= holdUntil) toast(`「${fresh.join('」「')}」の画面が開きました`);
+}
+/* 長い説明は1行にして、押すと全部読める */
+const openHelp = new Set();
+function foldHelp(p) {
+  p.querySelectorAll(':scope > p.sub').forEach((x) => {
+    const t = x.textContent; if (/^[⚠※]/.test(t)) return;
+    x.classList.add('help'); if (x.scrollWidth <= x.clientWidth + 1) { x.classList.remove('help'); return; }
+    const k = t.slice(0, 12), set = (on) => { x.classList.toggle('open', on); x.setAttribute('aria-expanded', on); };
+    x.tabIndex = 0; x.setAttribute('role', 'button'); set(openHelp.has(k));
+    x.onclick = () => { F.unlock(); F.SFX.tap(); const on = !openHelp.has(k); if (on) openHelp.add(k); else openHelp.delete(k); set(on); };
+    x.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); x.onclick(); } };
+  });
+}
 function renderPanel() {
   dirty = false; if (tab === 'battle') return;
-  const p = $('#panel'), y = p.scrollTop; p.innerHTML = ''; ({ skill: pSkill, grow: pGrow, gear: pGear, world: pWorld, book: pBook, sys: pSys })[tab](p); p.scrollTop = y;
+  const p = $('#panel'), y = p.scrollTop; p.innerHTML = ''; ({ skill: pSkill, grow: pGrow, gear: pGear, world: pWorld, book: pBook, sys: pSys })[tab](p); foldHelp(p); p.scrollTop = y;
 }
 const act = (fn) => () => { F.unlock(); if (fn() !== false) { F.SFX.tap(); save(); } renderPanel(); };
 function btn(label, fn, cls = '', disabled = false) { const b = el('button', cls, label); b.disabled = disabled; b.onclick = act(fn); return b; }
@@ -474,7 +505,11 @@ function pBook(p) {
   const chips = el('div', 'chapters');
   for (const c of [...Array(top + 1).keys(), ...(hid ? [16] : [])]) { const b = el('button', 'ch' + (c % 4), c === 16 ? '秘境' : `${c + 1}章`); b.setAttribute('aria-pressed', c === chapterView); b.onclick = () => { chapterView = c; renderPanel(); }; chips.append(b); }
   p.append(chips);
-  const list = [...D.AREAS.filter((a) => a.ch === chapterView).flatMap((a) => [...a.enemies, a.boss]), ...(chapterView === 0 ? [D.RARE] : [])];
+  const full = [...D.AREAS.filter((a) => a.ch === chapterView).flatMap((a) => [...a.enemies, a.boss]), ...(chapterView === 0 ? [D.RARE] : [])];
+  const wants = (e) => !state.skills[C.hooks.alias(state, e.skill)] && !state.skills[e.skill], left = full.filter(wants);
+  const only = el('button', 'only', `力を未習得の魔物だけ（${left.length}）`); only.dataset.k = 'foeonly'; only.setAttribute('aria-pressed', foeOnly); only.onclick = () => { F.unlock(); F.SFX.tap(); foeOnly = !foeOnly; renderPanel(); }; p.append(only);
+  const list = foeOnly ? left : full;
+  if (foeOnly && !list.length) p.append(el('p', 'hint', 'この章の魔物の力は、すべて習得しました。'));
   const grid = el('div', 'book');
   for (const e of list) {
     const k = state.kills[e.id] || 0, b = el('button', 'entry'); b.append(thumb(e, 78, !k), el('span', '', k ? e.n : '？？？'));
@@ -558,7 +593,7 @@ function boot() {
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { F.unlock(); F.SFX.tap(); setTab(b.dataset.t); const n = T.pending(state, game, b.dataset.t); if (n) T.begin(n.id, state, game); }));
   $('#bossbtn').onclick = () => { F.unlock(); if (C.isEndless(state) && !(game.trial >= 0 && game.trial !== null) && !(game.bountyAt >= 0 && game.bountyAt !== null) && !(game.lordAt >= 0 && game.lordAt !== null)) { if (state.run) window.UIX.runLeave(); else window.UIX.runEnter(); return; } if (game.bossMode) game.retreat(); else if (game.challenge()) { F.reset(); F.SFX.warn(); F.say(C.isEndless(state) ? '階層の主、出現' : D.AREAS[state.area].boss.n, '#ff6a7a', 1.6, 46); } drain(); };
   $('#autobtn').onclick = () => { F.unlock(); F.SFX.tap(); state.autoSkill = !state.autoSkill; save(); };
-  $('#goalbox').onclick = () => { worldView = 'goal'; setTab('world'); };
+  $('#goalbox').onclick = () => { if (!tabOpen('world')) { toast('最初の主を倒すと「世界」の画面が開きます'); return; } worldView = 'goal'; setTab('world'); };
   document.addEventListener('pointerdown', () => F.unlock(), { capture: true });
   document.addEventListener('keydown', (e) => { const n = +e.key; if (n >= 1 && n <= 6) { F.unlock(); game.use(n - 1); drain(); } });
   let hiddenAt = null;
@@ -568,7 +603,7 @@ function boot() {
   window.addEventListener('storage', (e) => { if (e.key === KEY + '-owner' && e.newValue !== me) { stopped = true; game = Object.assign(game, { tick() {} }); queue.length = 0; modal('別の画面でゲームが開かれました', '<p>こちらの画面は停止しました。ここで続けるには再読み込みしてください。</p>', [{ n: '再読み込み', f: () => location.reload() }]); } });
   const me = String(Math.random()); store.set(KEY + '-owner', me);
 
-  setTab('battle');
+  setTab('battle'); updateTabs();
   if (fresh) modal('無窮の魔核', '<p class="story">喰らうほどに、際限なく強くなる。</p><p class="sub">通常攻撃は自動です。下のスキルボタンで力を放ち、敵を倒して新しい能力を喰らいましょう。</p>', [{ n: 'はじめる', cls: 'primary', f: () => window.UIX.prologue() }], 'shine');
   else { if (loadNote) modal('お知らせ', `<p>${loadNote}</p>`, [{ n: 'OK', f: () => story() }]); welcome(); }
   save();
@@ -584,7 +619,7 @@ function boot() {
     const paused = !$('#modal').hidden || !$('#story').hidden || holding() || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'recall') chapterView = 0; renderPanel(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); updateTabs(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'recall') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }
