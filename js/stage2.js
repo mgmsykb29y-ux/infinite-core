@@ -271,7 +271,7 @@ P.eat = function (eff = 1) {
   const lk = luck(s), k = (f.big ? 2 : 1) * (1 + lk) * eff, roll = this.rng();
   const p3 = .012 * k, p2 = p3 + .055 * k, p1 = p2 + .2 * (1 + lk * .4) * eff;
   const tier = roll < p3 ? 3 : roll < p2 ? 2 : roll < p1 ? 1 : 0, gains = [];
-  const exp = Math.max(1, Math.round(f.exp * (f.big ? .3 : 1) * [.15, .45, 1.5, 2.5][tier] * eff * C.expMod(s.lv, f.lv)));
+  const exp = Math.max(1, Math.round(f.exp * (f.big ? .3 : 1) * [.15, .45, 1.5, 2.5][tier] * eff * C.expFor(s, f.lv)));
   gains.push('経験値+' + exp.toLocaleString('en-US'));
   if (tier === 0 && this.rng() < .35) { s.mats[f.area] += 1; gains.push(D.AREAS[f.area].mat + '+1'); }
   if (tier === 1) { s.pts += 1; gains.push('能力ポイント+1'); for (const id of s.slots) if (id) s.skills[id].pro += 2; }

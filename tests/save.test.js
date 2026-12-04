@@ -378,3 +378,8 @@ console.log('第3段階OK');
   const r = C.importSave(C.exportSave(s), 0); for (const k of ['reacts', 'crave', 'craveN', 'ripe', 'vows', 'vowRank']) A.deepStrictEqual(r[k], s[k], k);
   console.log('v11 終盤の4要素 OK');
 }
+{
+  const A = require('assert'), C = require('../js/stage16.js'), D = require('../js/data4.js');
+  const s = C.newState(0); s.lv = 2000; s.area = 10; A.strictEqual(C.expFor(s, 500), .2); s.area = D.ENDLESS; A.strictEqual(C.expFor(s, 500), .5); A.strictEqual(C.expFor(s, 2000), 1);
+  console.log('v11.1 回廊の経験値 OK');
+}

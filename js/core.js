@@ -99,7 +99,9 @@ function enemyStats(def, lv, kind = 'normal', ai = 0) {
     exp: Math.round(base * m[0]), gold: Math.round((5 + 1.5 * lv) * m[2]) };
 }
 /* 主人公が敵より弱いほど経験値が増え、強くなりすぎると減る */
-function expMod(heroLv, enemyLv) { const d = enemyLv - heroLv; return d > 0 ? Math.min(3, 1 + d * .13) : d < -5 ? Math.max(.2, 1 + (d + 5) * .055) : 1; }
+function expMod(heroLv, enemyLv, floor = .2) { const d = enemyLv - heroLv; return d > 0 ? Math.min(3, 1 + d * .13) : d < -5 ? Math.max(floor, 1 + (d + 5) * .055) : 1; }
+/* 回廊だけは、格下からの経験値が減りすぎないようにする（敵のレベルが深さ分しか上がらないため） */
+const expFor = (s, enemyLv) => expMod(s.lv, enemyLv, isEndless(s) ? .5 : .2);
 
 function skillPower(s, id) {
   const k = s.skills[id], sk = SKILL[id];
@@ -292,7 +294,7 @@ class Game {
     const e = this.enemy, s = this.s, r = this.rng; if (!e || e.done) return; e.done = true; e.hp = 0;
     const end = isEndless(s), ai = end ? Math.floor(r() * D.BASE) : s.area;
     let mats = e.boss ? 14 + Math.floor(r() * 6) : e.elite ? 7 * (cleared(s, 'forest') ? 2 : 1) : e.def.rare ? 10 : r() < .6 ? 1 : 0;
-    const exp = Math.max(1, Math.round(e.exp * expMod(s.lv, e.lv)));
+    const exp = Math.max(1, Math.round(e.exp * expFor(s, e.lv)));
     s.gold += e.gold; s.mats[ai] += mats; s.totalKills++; s.kills[e.def.id] = (s.kills[e.def.id] || 0) + 1;
     if (e.boss || e.elite) delete s.analysis[this.key(e)];
     this.emit({ t: 'win', exp, gold: e.gold, mats, area: ai, boss: e.boss, elite: e.elite, rare: !!e.def.rare });
@@ -380,7 +382,7 @@ function offline(s, now) {
   s.gold += res.gold;
   if (endless) s.mats = s.mats.map((m) => m + Math.floor(res.mats / s.mats.length)); else s.mats[ai] += res.mats;
   /* 強くなるほど経験値が減るよう、小分けにして加える */
-  for (let i = 0; i < 40; i++) { const x = Math.floor((kills / 40) * st.exp * expMod(s.lv, lv) * (s.lv >= lv + 10 ? .04 : 1)); res.exp += x; res.up += gainExp(s, x); }
+  for (let i = 0; i < 40; i++) { const x = Math.floor((kills / 40) * st.exp * expFor(s, lv) * (s.lv >= lv + 10 ? .04 : 1)); res.exp += x; res.up += gainExp(s, x); }
   return res;
 }
 
@@ -399,7 +401,7 @@ function importSave(text, now) {
   return s;
 }
 
-const C = { hooks, Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
+const C = { hooks, Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, expFor, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
 root.CORE = C;
 if (typeof module !== 'undefined') module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);
