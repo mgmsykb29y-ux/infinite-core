@@ -148,6 +148,7 @@ function recolor(c, deg) {
 function heroWing(c, side, rot, len, col, t) { c.save(); c.scale(side, 1); c.rotate(Math.sin(t * 1.7) * .05 + rot); batWing(c, 0, 0, len, 'rgba(30,6,34,.92)', col); c.restore(); }
 /* 位階が上がるほど光・角・翼が増える */
 function hero(c, t, tier, lunge) {
+  tier = Math.min(tier, 9); /* 姿は「次元の主」で完成。段数で大きくすると画面を覆う */
   const col = ['#7fb4ff', '#7fe8ff', '#7dffc0', '#c58bff', '#ff6bb0', '#ff3d67', '#ffb03d', '#ffd876', '#fff2c8', '#9ffcff'][Math.min(9, tier)];
   const b = Math.sin(t * 2.4) * 4, k = lunge > 0 ? Math.sin((1 - lunge / .3) * Math.PI) : 0;
   c.save(); c.translate(k * 55, b - k * 40);

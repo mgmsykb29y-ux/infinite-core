@@ -6,6 +6,7 @@ const tone = (n) => TONE[Math.min(TONE.length - 1, n)];
 function path(c, p, fill, line, blur = 10) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = line; c.shadowColor = line; c.shadowBlur = blur; c.lineWidth = 2.5; c.stroke(); c.shadowBlur = 0; }
 /* w=武器 a=防具 m=護符 の段階（名前が変わった回数） */
 A.gearLook = function (c, w, a, m, t, lunge, front) {
+  w = Math.min(w, 9); /* 刃の光と鍔が敵を隠さない大きさで止める */
   const k = lunge > 0 ? Math.sin((1 - lunge / .3) * Math.PI) : 0, b = Math.sin(t * 2.4) * 4;
   c.save(); c.translate(k * 55, b - k * 40);
   if (!front) {
