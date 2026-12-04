@@ -137,8 +137,25 @@ function damage(e) {
   hurtT = .14; combo++; comboT = 2.2; if (!e.auto) knock = Math.min(70, Math.abs(knock) + (e.crit ? 50 : 32)); else if (!rushing) knock = Math.max(knock, 16);
   if (e.crit) { quake(10); if (performance.now() - dn > 150) { SFX.crit(); dn = performance.now(); } burst(FX, FY, '#fff6b0', 14, 520, { sh: 1, s: 5 }); }
 }
+/* 秘奥が働いた時 */
+let spAt = {};
+function special(k) {
+  const a = window.CORE.MASO.AFFIX[k]; if (!a) return;
+  /* 敵が現れるたびに働くもの・よく働くものは、控えめに間をあけて見せる */
+  const quiet = k === 's_clone' || k === 's_blades', gap = quiet ? 900 : k === 's_stop' || k === 's_void' ? 4000 : 250, now = performance.now(); if (now - (spAt[k] || -1e9) < gap) return; spAt[k] = now;
+  const c = a.c, push = (kind, d) => list.push({ k: kind, c, t: 0, d });
+  if (quiet) { list.push({ k: 'slash', c, t: 0, d: .3, a: R(-1.4, 1.4), x: R(-70, 70), y: R(-60, 60) }); burst(FX, FY, c, 10, 420, { sh: 1, s: 5 }); return; }
+  say(a.word, c, 1.1, 62);
+  if (k === 's_bolt') { push('bolt', .6); SFX.thunder(); quake(18, c); }
+  if (k === 's_meteor') { push('meteor', .8); SFX.fire(); quake(30, c); }
+  if (k === 's_dragon') { push('wave', .7); push('ring', .6); SFX.wind(); quake(26, c); burst(FX, FY, c, 60, 620, { sh: 1, s: 8 }); }
+  if (k === 's_void') { push('ring', .45); burst(FX, FY, c, 34, 460, { s: 7 }); }
+  if (k === 's_stop') { push('ring', .5); burst(FX, FY, c, 20, 200, { g: 0, s: 6 }); }
+  if (k === 's_halo') { list.push({ k: 'column', c, t: 0, d: .8 }); burst(HX, HY, c, 40, 360, { g: -300, s: 7 }); }
+}
 function event(e) {
   stage2Event(e); stage3Event(e); stage4Event(e);
+  if (e.t === 'secretart') special(e.k);
   if (e.t === 'dmg') damage(e);
   if (e.t === 'skill') { const sk = window.CORE.SKILL[e.id]; skill(sk); }
   if (e.t === 'swing') { lunge = .3; if (!act && !rushing) move('dash', .34); list.push({ k: 'slash', c: '#9fc4ff', t: 0, d: .26, a: R(-1, -.4), x: R(-40, 40), y: R(-30, 50) }); burst(FX, FY + 20, '#cfe0ff', 8, 340, { s: 4, sh: 1 }); shake = Math.max(shake, 4); SFX.swing(); }
@@ -285,7 +302,7 @@ function render(g, game, t, rdt, mini) {
   if (aw) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < Math.min(6, aw); i++) { const c = ['#9ffcff', '#ff8ae0', '#ffe66a', '#b6ff9a', '#c58bff', '#ffffff'][i]; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 14; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, 20, 120 + i * 11, 34 + i * 7, Math.sin(t * .7 + i) * .5, t * (1 + i * .2), t * (1 + i * .2) + 4.2); g.stroke(); } g.restore(); }
   if (burstOn) { A.glowDot(g, 0, 0, 260, '#9ffcff', .5 + .2 * Math.sin(t * 18)); if (Math.random() < dt * 60) burst(HX + R(-110, 110), HY + R(-40, 150), Math.random() < .5 ? '#9ffcff' : '#ff8ae0', 1, 50, { g: -520, s: 9 }); g.scale(1.1, 1.1); }
   const ls = s.line ? window.CORE.lineStageOf(s) : 0; const gt = ['weapon', 'armor', 'charm'].map((k) => Math.floor(s.gear[k] / 10));
-  A.lineage(g, s.line, ls, t, false); A.gearLook(g, ...gt, t, lunge, false); A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); A.gearLook(g, ...gt, t, lunge, true); A.crestLook(g, s, t, lunge); A.lineage(g, s.line, ls, t, true); g.restore();
+  A.lineage(g, s.line, ls, t, false); A.gearLook(g, ...gt, t, lunge, false); if (A.masoLook) A.masoLook(g, s, t, lunge, false); A.hero(g, t, window.DATA.rankup(s.lv).i, lunge); A.gearLook(g, ...gt, t, lunge, true); A.crestLook(g, s, t, lunge); A.lineage(g, s.line, ls, t, true); if (A.masoLook) A.masoLook(g, s, t, lunge, true); g.restore();
   if (game.hero.shield > 0) { g.save(); g.strokeStyle = '#7fe8ff'; g.shadowColor = '#3ad0ff'; g.shadowBlur = 20; g.lineWidth = 4; g.fillStyle = 'rgba(60,180,255,.14)'; g.beginPath(); g.ellipse(HX, HY, 135, 165, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
   if (game.hero.buffs.atk && Math.random() < dt * 30) burst(HX + R(-80, 80), HY + R(0, 140), '#ff8a3a', 1, 30, { g: -380, s: 7 });
   list.forEach((f) => (f.t += dt)); list = list.filter((f) => f.t < f.d); list.forEach((f) => f.t >= 0 && drawFx(g, f));

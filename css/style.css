@@ -345,6 +345,27 @@ button.only{display:block;width:100%;margin:6px 0;padding:7px;font-size:calc(12.
 .loothead{margin:0;font-weight:900;font-size:1.05rem;color:var(--c);text-shadow:0 0 12px var(--c)}
 .lootname{margin:2px 0;font-size:1.05rem}
 .lootnote{margin:4px 0 0;font-size:.78rem;opacity:.8}
+.lootico svg{overflow:visible}
+.lootico.mini{display:inline-block;width:30px;height:30px;padding:3px;margin-right:6px;vertical-align:middle;flex:0 0 auto}
+.lootico .hoop{fill:none;stroke:var(--c,#999);stroke-width:1.5;opacity:.8}
+.lootico .spike{fill:var(--c,#999)}
+.lootico .rays{fill:#fff;opacity:.55;transform-origin:23px 23px;animation:spin 12s linear infinite}
+.lootico .wing{fill:var(--c,#999);opacity:.9}
+.lootico .spin{fill:none;stroke:#8ffff0;stroke-width:1.8;stroke-dasharray:9 6 2 6;transform-origin:23px 23px;animation:spin 5s linear infinite}
+.lootico svg.t4{filter:hue-rotate(0);animation:hue 6s linear infinite}
+.mlines li em{display:inline-block;margin-right:4px;padding:0 4px;border-radius:4px;background:var(--sc,#555);color:#12091e;font-style:normal;font-size:.7rem;font-weight:900}
+.mlines li em.kiwami{background:linear-gradient(90deg,#ffe27a,#ff8ae0);}
+.mlines li.sp{color:var(--sc);font-weight:800;text-shadow:0 0 8px var(--sc)}
+.mlines li.top{color:#ffe9a0}
+.mlines li.sp.top{color:var(--sc)}
+.masocard.sp{animation:spglow 2.4s ease-in-out infinite}
+.loot.special .lootcard{border-width:3px;background:linear-gradient(120deg,#1b1230,#2a1648 40%,#0b0716 60%,#241040);background-size:260% 100%;animation:lcard .45s cubic-bezier(.2,1.5,.4,1),sheen 2.2s linear infinite}
+.loot.special .lootico{width:64px;height:64px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+@keyframes spglow{50%{box-shadow:0 0 16px var(--sc),inset 0 0 14px -6px var(--sc)}}
+@keyframes sheen{to{background-position:260% 0}}
+@media (prefers-reduced-motion:reduce){.lootico .rays,.lootico .spin,.lootico svg.t4,.masocard.sp,.loot.special .lootcard{animation:none}}
 .mq{display:inline-block;margin-right:6px;padding:0 6px;border:1px solid var(--c);border-radius:6px;color:var(--c);font-size:.75rem;font-weight:700}
 .mlines{margin:4px 0 0;padding-left:1.1em;font-size:.84rem;line-height:1.5}
 .masoslots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}

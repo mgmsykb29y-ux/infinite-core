@@ -460,7 +460,8 @@ console.log('第3段階OK');
   let n = 7; const rng = () => (n = (n * 16807) % 2147483647) / 2147483647;
   const s = C.newState(Date.now()); s.unlocked = D.BASE; for (let i = 0; i < D.BASE; i++) s.beaten[i] = true; s.lv = 5000;
   const g = new C.Game(s, rng);
-  A.equal(M.UNIQUES.length, 36); A.equal(new Set(M.UNIQUES.map((u) => u.n)).size, 36);
+  A.equal(M.UNIQUES.length, 54); A.equal(new Set(M.UNIQUES.map((u) => u.n)).size, 54); A.ok(M.POOL.length >= 70); A.equal(M.SPOOL.length, 12);
+  for (const k of M.SPOOL) A.ok(M.UNIQUES.some((u) => u.a.includes(k)), '秘奥を持つ唯一品 ' + k);
   for (const u of M.UNIQUES) { for (const k of u.a) A.ok(M.AFFIX[k], k); if (u.need.c) A.ok(C.CURSE[u.need.c], u.need.c); A.ok(C.masoNeed(u)); }
   for (let i = 0; i < 400; i++) C.masoDrop(g, C.masoRoll(g, 20 + (i % 200), i % 30));
   A.equal(C.masoNormal(s).length, M.LIMIT, '所持は30まで'); A.ok(s.maso.ash > 0); A.ok(C.masoWorn(s).length === 3);
@@ -476,9 +477,32 @@ console.log('第3段階OK');
   A.ok(C.heroStats(s).atk > atk); A.ok(C.hooks.xfx(s, 'x_echo') > 0.1);
   for (let i = 0; i < 4; i++) { s.maso.on = { w: 0, a: 0, c: 0 }; }
   const bad = C.importSave(C.exportSave({ ...s, maso: { inv: [{ id: 'x', k: 'z' }, { id: 3, k: 'w', a: [['nope', 9]] }], on: { w: 99 }, keep: 99, ash: -4 } }), Date.now()); A.deepEqual(bad.maso.inv, []); A.equal(bad.maso.keep, 3); A.equal(bad.maso.ash, 0);
-  /* 回廊：10層の区切りで必ず落ち、条件を満たせば唯一品 */
+  /* 回廊：20層までは落ちない。50層で稀以上が確定。唯一品は1回の挑戦で1つまで */
   const s2 = C.newState(Date.now()); s2.unlocked = D.BASE; for (let i = 0; i < D.BASE; i++) s2.beaten[i] = true; s2.lv = 60000; s2.autoSkill = true; s2.settings.autoPick = true; for (const k in s2.gear) s2.gear[k] = 200;
-  const g2 = new C.Game(s2, rng); A.ok(C.startRun(g2)); const loot = [];
-  for (let t2 = 0; t2 < 40000 && s2.run && s2.run.depth < 45; t2++) { g2.tick(.05); for (const e of g2.events.splice(0)) if (e.t === 'loot') loot.push(e); }
-  A.ok(loot.length >= 3, '戦利品 ' + loot.length); A.ok(loot.some((e) => e.item.u), '唯一品');
+  const g2 = new C.Game(s2, rng); A.ok(C.startRun(g2)); s2.maso.uwait = M.UNI_WAIT; const loot = [];
+  for (let t2 = 0; t2 < 60000 && s2.run && s2.run.depth < 55; t2++) { g2.tick(.05); for (const e of g2.events.splice(0)) if (e.t === 'loot') loot.push(e); }
+  A.ok(loot.every((e) => e.item.u || e.item.d > M.FLOOR), '浅い層では落ちない'); A.ok(loot.some((e) => !e.item.u && e.item.d === 50 && e.item.q >= 1), '50層の確定'); A.equal(loot.filter((e) => e.item.u).length, 1, '唯一品は1回の挑戦で1つ');
+  /* 天井：神でない品が続いた次は必ず神 */
+  s2.maso.dry = M.PITY; const before2 = loot.length; for (let t2 = 0; t2 < 80000 && s2.run && s2.run.depth < 105 && !loot.slice(before2).some((e) => !e.item.u); t2++) { g2.tick(.05); for (const e of g2.events.splice(0)) if (e.t === 'loot') loot.push(e); }
+  const first = loot.slice(before2).find((e) => !e.item.u); A.ok(first && first.item.q === 3, '天井で神'); A.equal(s2.maso.dry, 0);
+  C.endRun(g2, 'return'); A.ok(C.startRun(g2)); A.equal(s2.maso.runUni, false);
+  const dryT = C.importSave(C.exportSave(Object.assign(s2, {})), Date.now()); A.equal(dryT.maso.dry, 0);
   console.log('v12 魔装 OK', '戦利品', loot.length, '唯一品', Object.keys(s2.maso.found).length, '到達', s2.run ? s2.run.depth : s2.deep); }
+{ const C = require('../js/stage17.js'), D = require('../js/data4.js'), A = require('assert'), M = C.MASO;
+  /* 秘奥：精と稀には付かず、神には必ず付く。戦いで働く */
+  let n = 11; const rng = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  const s = C.newState(Date.now()); s.unlocked = D.BASE; for (let i = 0; i < D.BASE; i++) s.beaten[i] = true; s.lv = 3000;
+  const g = new C.Game(s, rng); let top = 0;
+  for (let i = 0; i < 3000; i++) { const q = i % 4, it = C.masoRoll(g, 120, 10, q); if (it.q === 3) A.ok(C.masoSpecials(it).length >= 1); if (it.q < 2) A.equal(C.masoSpecials(it).length, 0); top += C.masoInfo(it).filter((x) => x.top).length; for (const t of C.masoLines(it)) A.ok(!/NaN|undefined|-[0-9]+%の/.test(t), t); C.masoName(it); }
+  A.ok(top > 20, '極が出る ' + top);
+  for (const k of Object.keys(M.AFFIX)) A.ok(C.masoValue({ d: 20, a: [[k, -.4]] }, 0) > 0, k);
+  /* 前の版の品は値も名前も変わらない */
+  const old = { id: 1, k: 'w', q: 1, d: 150, a: [['atk', .5]], b: 7, u: '', lock: false }; A.equal(C.masoName(old), '剛力の魔槍'); A.ok(Math.abs(C.masoValue(old, 0) - .14) < 1e-9);
+  for (const k of M.SPOOL) {
+    s.maso.inv = []; s.maso.on = { w: 0, a: 0, c: 0 }; C.masoAdd(s, { id: 0, k: 'w', q: 3, d: 150, a: [[k, 1]], b: 100, u: '', lock: false });
+    const g2 = new C.Game(s, () => .05); let hit = false; s.autoSkill = true; g2.setArea(20);
+    for (let t = 0; t < 600; t++) { g2.tick(.05); for (let j = 0; j < 6; j++) if (g2.canUse(j)) g2.use(j); const e = g2.enemy; if (e && !e.done) { e.max = Math.max(e.max, 1e12); if (e.hp < e.max * .3) e.hp = e.max; else if (k === 's_judge') e.hp = e.max * .32; e.atk = 1; if (k === 's_stop' || k === 's_void') { if (t % 50 === 49) { e.hp = 0; g2.win(); } } } for (const ev of g2.events.splice(0)) if (ev.t === 'secretart' && ev.k === k) hit = true; }
+    if (!['s_frost', 's_judge', 's_vamp'].includes(k) && k !== 's_flame') A.ok(hit, '秘奥が働かない ' + k);
+    A.ok(Number.isFinite(g2.hero.hp));
+  }
+  console.log('v12.1 秘奥 OK', '極', top); }

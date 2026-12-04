@@ -9,9 +9,19 @@ const ICON = {
   a: '<path d="M10 8l8-4 5 5 5-5 8 4 4 12-8 3v19H14V23l-8-3z"/>',
   c: '<path d="M23 3l8 8-8 8-8-8zM23 16a14 14 0 1 0 .1 0zm0 6a8 8 0 1 1-.1 0z" fill-rule="evenodd"/>',
 };
-const icon = (k) => `<svg viewBox="0 0 46 46" aria-hidden="true">${ICON[k]}</svg>`;
+/* 格が上がるほど、絵の飾りが増える：稀=輪、秘=四方の刃、神=後光と翼、唯一=回る紋 */
+const deco = (n, sc) => {
+  let d = '';
+  if (n >= 3) d += '<g class="rays">' + Array.from({ length: 12 }, (_, i) => `<path d="M23 -5l1.4 8h-2.8z" transform="rotate(${i * 30} 23 23)"/>`).join('') + '</g><path class="wing" d="M9 24C0 22-5 14-7 5c6 6 10 6 15 7-5 0-8-1-10-3 2 6 6 9 12 10zM37 24c9-2 14-10 16-19-6 6-10 6-15 7 5 0 8-1 10-3-2 6-6 9-12 10z"/>';
+  if (n >= 2) d += '<path class="spike" d="M23-2l3.5 7h-7zM23 48l-3.5-7h7zM-2 23l7-3.5v7zM48 23l-7 3.5v-7z"/>';
+  if (n >= 1) d += '<circle class="hoop" cx="23" cy="23" r="21.5"/>';
+  if (n >= 4 || sc) d += `<circle class="spin" cx="23" cy="23" r="25.5"${sc ? ` style="stroke:${sc}"` : ''}/>`;
+  return d;
+};
+const icon = (k, n = 0, sc = '') => `<svg class="t${n}" viewBox="0 0 46 46" aria-hidden="true">${deco(n, sc)}<g class="glyph"${n >= 1 ? ' transform="translate(5.75 5.75) scale(.75)"' : ''}>${ICON[k]}</g></svg>`;
+const spColor = (it) => { const k = C.masoSpecials(it)[0]; return k ? M.AFFIX[k].c : ''; };
 const tag = (it) => { const q = C.masoQual(it); return `<span class="mq" style="--c:${q.c}">${q.n}</span>`; };
-const lineHtml = (it) => `<ul class="mlines">${C.masoLines(it).map((t) => `<li>${t}</li>`).join('')}</ul>`;
+const lineHtml = (it) => `<ul class="mlines">${C.masoInfo(it).map((x) => `<li class="${x.sp ? 'sp' : ''}${x.top ? ' top' : ''}"${x.sp ? ` style="--sc:${x.c}"` : ''}>${x.sp ? '<em>秘奥</em>' : ''}${x.top ? '<em class="kiwami">極</em>' : ''}${x.t}</li>`).join('')}</ul>`;
 
 /* ---------- 落ちた時の演出 ---------- */
 const queue = []; let box = null, timer = 0;
@@ -19,8 +29,8 @@ const busy = () => !!box || queue.length > 0;
 function show() {
   if (box || !queue.length) return;
   const q = queue.shift(), s = K().state;
-  box = el('div', 'loot' + (q.big ? ' big' : '') + (q.level >= 2 ? ' high' : '')); box.id = 'loot'; box.style.setProperty('--c', q.color); box.setAttribute('role', 'status');
-  const card = el('div', 'lootcard', `<span class="lootico">${icon(q.icon)}</span><div><p class="loothead">${q.head}</p><p class="lootname">${q.tag}<b>${q.name}</b></p>${q.body}${q.note ? `<p class="lootnote">${q.note}</p>` : ''}</div>`);
+  box = el('div', 'loot' + (q.big ? ' big' : '') + (q.level >= 2 ? ' high' : '') + (q.sc ? ' special' : '')); box.id = 'loot'; box.style.setProperty('--c', q.color); box.setAttribute('role', 'status');
+  const card = el('div', 'lootcard', `<span class="lootico">${icon(q.icon, q.tier || 0, q.sc)}</span><div><p class="loothead">${q.head}</p><p class="lootname">${q.tag}<b>${q.name}</b></p>${q.body}${q.note ? `<p class="lootnote">${q.note}</p>` : ''}</div>`);
   const row = el('div', 'row');
   if (q.equip && !C.masoIsOn(s, C.masoFind(s, q.equip) || {})) { const b = el('button', 'primary', '装備する'); b.dataset.k = 'lootequip'; b.onclick = (ev) => { ev.stopPropagation(); C.masoEquip(K().state, q.equip); F.SFX.level(); K().save(); K().render(); close(); }; row.append(b); }
   const ok = el('button', '', queue.length ? `次へ（あと${queue.length}）` : '閉じる'); ok.dataset.k = 'lootok'; ok.onclick = (ev) => { ev.stopPropagation(); close(); }; row.append(ok);
@@ -37,7 +47,7 @@ function close() { clearTimeout(timer); if (box) box.remove(); box = null; if (q
 function lootItem(e) {
   const it = e.item, s = K().state, q = C.masoQual(it), kind = M.KINDS[it.k].n, level = it.u ? 3 : it.q, auto = e.result === 'auto';
   const worn = C.masoIsOn(s, it);
-  queue.push({ color: q.c, level, big: !!it.u, icon: it.k, head: it.u ? `唯一品の${kind}を手に入れた！` : `${kind}がドロップ！`, tag: tag(it), name: C.masoName(it), body: lineHtml(it),
+  queue.push({ color: q.c, level, big: !!it.u, icon: it.k, tier: C.masoTier(it), sc: spColor(it), head: it.u ? `唯一品の${kind}を手に入れた！` : `${kind}がドロップ！`, tag: tag(it), name: C.masoName(it), body: lineHtml(it),
     note: auto ? `自動で分解した → 魔装片+${M.QUAL[it.q].ash}` : worn ? '空いていたので装備した' : '装備タブの「魔装」に入った', equip: auto || worn ? 0 : it.id });
   /* たまり過ぎた時は、質の低いものから演出を省く */
   while (queue.length > 6) { const i = queue.findIndex((x) => x.level === Math.min(...queue.map((y) => y.level))); queue.splice(i, 1); }
@@ -60,8 +70,8 @@ X.event = function (e) {
 let filter = 'all', open = 0, showUni = false;
 function itemCard(it) {
   const { el: h, btn, state: s, game, save, toast, modal, render } = K(), on = C.masoIsOn(s, it);
-  const c = h('article', 'item masocard' + (on ? ' on' : ''), `<header>${tag(it)}<b>${C.masoName(it)}</b><em>${M.KINDS[it.k].n}・第${it.d}層</em></header>${lineHtml(it)}`);
-  c.dataset.id = it.id; c.dataset.kind = it.k; c.style.setProperty('--c', C.masoQual(it).c);
+  const c = h('article', 'item masocard' + (on ? ' on' : ''), `<header><span class="lootico mini">${icon(it.k, C.masoTier(it), spColor(it))}</span>${tag(it)}<b>${C.masoName(it)}</b><em>${M.KINDS[it.k].n}・第${it.d}層</em></header>${lineHtml(it)}`);
+  c.dataset.id = it.id; c.dataset.kind = it.k; if (C.masoSpecials(it).length) { c.classList.add('sp'); c.style.setProperty('--sc', spColor(it)); } c.style.setProperty('--c', C.masoQual(it).c);
   const row = h('div', 'row');
   const e = btn(on ? '外す' : '装備する', () => { C.masoEquip(s, it.id); F.SFX.level(); save(); }, on ? '' : 'primary'); e.dataset.k = 'masoequip'; row.append(e);
   if (!it.u) {
@@ -92,17 +102,18 @@ function pendCard() {
 X.maso = function (p) {
   const { el: h, btn, state: s, save, modal, render } = K(), m = s.maso;
   p.append(h('h2', '', `魔装 <small>所持 ${C.masoNormal(s).length}/${M.LIMIT}　唯一品 ${Object.keys(m.found).length}/${M.UNIQUES.length}　魔装片 ${fmt(m.ash)}</small>`),
-    h('p', 'sub', '無限回廊の挑戦で、階の主が落とす装備。能力はランダム。武器・防具・装飾を1つずつ身につけられ、今の装備の鍛錬とは別に効きます。深い層ほど、また制約を重く背負うほど、良い品が落ちます。倒れても失いません。'));
+    h('p', 'sub', '無限回廊の挑戦で、階の主が落とす装備。能力はランダム。武器・防具・装飾を1つずつ身につけられ、今の装備の鍛錬とは別に効きます。深い層ほど、また制約を重く背負うほど、良い品が落ちます。秘と神には、主人公の姿まで変える「秘奥」が付くことがあります。倒れても失いません。'),
+    h('p', 'hint masopity', `神の天井：${m.dry >= M.PITY ? '<b>次に第50層より先で落ちる品は必ず神</b>' : `第50層より先で、神でない品があと${M.PITY - m.dry}個落ちたら、その次は必ず神`}`));
   const slots = h('div', 'masoslots');
   for (const [k, v] of Object.entries(M.KINDS)) {
     const it = m.on[k] && C.masoFind(s, m.on[k]);
-    const c = h('button', 'masoslot' + (it ? '' : ' empty'), `<span class="lootico">${icon(k)}</span><small>${v.n}</small><b>${it ? C.masoName(it) : '空き'}</b>${it ? tag(it) : ''}`);
+    const c = h('button', 'masoslot' + (it ? '' : ' empty'), `<span class="lootico">${icon(k, it ? C.masoTier(it) : 0, it ? spColor(it) : '')}</span><small>${v.n}</small><b>${it ? C.masoName(it) : '空き'}</b>${it ? tag(it) : ''}`);
     if (it) c.style.setProperty('--c', C.masoQual(it).c);
     c.dataset.slot = k; c.onclick = () => { F.unlock(); F.SFX.tap(); filter = k; render(); }; slots.append(c);
   }
   p.append(slots);
   if (m.pend) p.append(pendCard());
-  if (!m.inv.length) { p.append(h('p', 'hint', 'まだ持っていません。「世界」→「回廊」で挑戦し、階の主を倒すと手に入ります。第10層の主は必ず落とします。')); const b = btn('回廊へ行く', () => { K().go('world', 'corr', {}); return false; }, 'primary wide'); b.dataset.k = 'masotocorr'; p.append(b); }
+  if (!m.inv.length) { p.append(h('p', 'hint', 'まだ持っていません。「世界」→「回廊」で挑戦し、階の主を倒すと手に入ります。第20層より先の主がときどき落とし、第50層ごとの主は稀以上を必ず落とします。')); const b = btn('回廊へ行く', () => { K().go('world', 'corr', {}); return false; }, 'primary wide'); b.dataset.k = 'masotocorr'; p.append(b); }
   const keep = h('div', 'row masokeeprow');
   [['全部残す', 0], ['稀以上', 1], ['秘以上', 2], ['神だけ', 3]].forEach(([n, v]) => { const b = btn(n, () => { m.keep = v; save(); }); b.dataset.k = 'keep' + v; b.setAttribute('aria-pressed', m.keep === v); keep.append(b); });
   p.append(h('p', 'sub', '自動分解：ここより低い質の品は、拾った時に魔装片になります'), keep);
@@ -117,7 +128,7 @@ X.maso = function (p) {
   }
   const u = btn(`唯一品の手配書（${Object.keys(m.found).length}/${M.UNIQUES.length}）　${showUni ? '▲' : '▼'}`, () => { showUni = !showUni; }, 'wide'); u.dataset.k = 'unitab'; p.append(u);
   if (showUni) {
-    p.append(h('p', 'sub', '条件を満たした挑戦で10層の区切りを越えると、必ず手に入ります（1回の区切りで1つ）。'));
+    p.append(h('p', 'sub', `条件を満たした挑戦で10層の区切りを越えるたびに手に入る機会があります（1回の挑戦で1つまで。${M.UNI_WAIT}回外れると次は確定）。`));
     const ul = h('ul', 'secrets unilist', M.UNIQUES.map((x) => { const got = m.found[x.id]; return `<li class="${got ? 'found' : ''}"><b>${got ? '✓ ' : ''}${x.n}</b>（${M.KINDS[x.kind].n}）<br><small>${C.masoNeed(x)}</small><br><small>能力：${x.a.map((k) => M.AFFIX[k].word).join('・')}</small></li>`; }).join(''));
     ul.id = 'unilist'; p.append(ul);
   }

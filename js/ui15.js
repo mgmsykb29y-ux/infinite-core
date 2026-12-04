@@ -11,7 +11,7 @@ function enter() { const { state, game, setTab, drain } = K(); if (!state.run &&
 const GUIDE = [
   ['潜る', '第1層から始まる。1層は魔物3体と階層の主。主の前でもHPは全回復しない。'],
   ['選ぶ', '10層ごとに、制約（敵が有利になる）と強化を1つずつ選ぶ。制約が重いほど報酬が増える。'],
-  ['拾う', '階の主がランダムな能力の装備「魔装」を落とす。10層の区切りは必ず。深い層・重い制約ほど良い品になる。'],
+  ['拾う', '第20層より先の主がランダムな能力の装備「魔装」を落とすことがある。50層ごとの主は稀以上を必ず落とす。深い層・重い制約ほど良い品になる。'],
   ['終わる', '倒れるか、1体に150秒かかると終了（60秒から敵が猛る）。いつでも帰還できる。記録と手に入れた物は残る。'],
   ['鍛え直す', '20層より先は敵が急に強くなる。終了時に敗因が出るので、装備や技を組み替えて再挑戦。稼ぎ場なら放置で素材を集められる。'],
 ];
@@ -41,8 +41,8 @@ X.runPanel = function (p) {
   const here = C.isEndless(s) && !run;
   const farm = btn(here ? `稼ぎ場にいます（第${s.endless + 1}層）` : `稼ぎ場へ（第${C.farmFloor(s) + 1}層・放置向き）`, () => { if (run) return false; game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'wide', !!run || here); farm.dataset.k = 'farm'; p.append(farm);
   const auto = btn('制約と強化のおまかせ選択 ' + (s.settings.autoPick ? 'ON' : 'OFF'), () => { s.settings.autoPick = !s.settings.autoPick; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.settings.autoPick); auto.dataset.k = 'autopick'; p.append(auto);
-  p.append(el('p', 'hint', '戦利品：階の主がランダム能力の装備「魔装」を落とすことがあります。10層の区切りは必ず落ちます。'));
-  if (run) { const o = C.masoOdds(run.depth, C.runWeight(run)); p.append(el('p', 'hint', `今の戦利品（制約の重さ${Math.round(C.runWeight(run))}）：区切り以外で落ちる確率${Math.round(o.drop * 100)}%・秘${Math.round(o.secret * 100)}%・神${(o.god * 100).toFixed(1)}%`)); }
+  p.append(el('p', 'hint', '戦利品：第20層より先の主がランダム能力の装備「魔装」を落とすことがあります。50層ごとの主は稀以上を必ず落とします。'));
+  if (run) { const o = C.masoOdds(run.depth, C.runWeight(run)); p.append(el('p', 'hint', `今の戦利品（制約の重さ${Math.round(C.runWeight(run))}）：主1体が落とす確率${(o.drop * 100).toFixed(1)}%・秘${Math.round(o.secret * 100)}%・神${(o.god * 100).toFixed(1)}%・神の天井まで${Math.max(0, C.MASO.PITY - s.maso.dry)}個`)); }
   const tm = btn(`魔装を見る（唯一品 ${Object.keys(s.maso.found).length}/${C.MASO.UNIQUES.length}）`, () => { K().go('gear', 'maso', {}); return false; }, 'wide'); tm.dataset.k = 'tomaso'; p.append(tm);
   p.append(el('p', 'hint', `回廊で手に入る魔晶：+${s.deep}%（最深層1につき+1%）`));
   const fit = C.deepFit(s);

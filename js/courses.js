@@ -67,7 +67,7 @@ const COURSES = [
     at('world', 'corr', '[data-k=runstart]', '<b>挑戦</b>は第1層から潜る。魔物3体と階の主を倒すと次の層。<b>10層ごとに、制約と強化を1つずつ</b>選ぶ。'),
     at('world', 'corr', '[data-k=autopick]', '<b>最初はOFFのまま</b>、自分で選ぶのがおすすめ。慣れたらONにすると放っておける。'),
     at('world', 'corr', '[data-k=farm]', '<b>稼ぎ場</b>は放置向きの場所。挑戦で記録を伸ばすほど、稼ぎも良くなる。'),
-    at('world', 'corr', '[data-k=tomaso]', '挑戦中、階の主は<b>ランダムな能力の装備「魔装」</b>を落とす。10層の区切りは必ず落ちる。手に入れた物は、倒れても失わない。'),
+    at('world', 'corr', '[data-k=tomaso]', '挑戦中、階の主は<b>ランダムな能力の装備「魔装」</b>を落とす。50層ごとの主は稀以上を必ず落とす。手に入れた物は、倒れても失わない。'),
     act('world', 'corr', '[data-k=runstart]', '準備はいい？ <b>まずはここを押して</b>挑戦してみよう。いつでも帰ってこられる。') ] },
   { id: 'maso', at: 49.5, invite: true, label: '魔装', title: '魔装を身につける', tab: 'gear', when: (s) => C.masoOpen(s) && s.maso.inv.length > 0 && !s.run, steps: [
     tab('gear'), seg('gear', 'maso', '上の<b>「魔装」</b>を選ぼう。'),
@@ -77,7 +77,7 @@ const COURSES = [
     at('gear', 'maso', '[data-k=masoreroll]', '惜しい品は<b>引き直し</b>。魔装片を払って能力を1つ引き、今のままか入れ替えるかを選べる。', { alt: '惜しい品は「引き直し」で能力を1つ変えられる（唯一品は不可）。魔装片は分解で手に入る。' }),
     at('gear', 'maso', '.masokeeprow', '品が増えてきたら<b>自動分解</b>を設定しよう。迷う間は「全部残す」でよい。持てるのは30個まで（唯一品は別枠）。'),
     act('gear', 'maso', '[data-k=unitab]', '最後に<b>ここを押して</b>、唯一品の手配書を見てみよう。', { tap: true }),
-    at('gear', 'maso', '#unilist li', '<b>条件の通りに挑めば必ず手に入る</b>特別な品。次の挑戦の目標にしよう。') ] },
+    at('gear', 'maso', '#unilist li', '<b>条件の通りに挑み続けると手に入る</b>特別な品。次の挑戦の目標にしよう。') ] },
   { id: 'ken', at: 49.8, invite: true, label: '権能', title: '権能を宿す', tab: 'gear', when: (s) => Object.keys(s.kens).length > 0, steps: [
     tab('gear'), seg('gear', 'ken', '上の<b>「権能」</b>を選ぼう。'),
     at('gear', 'ken', '.kenslots', '権能は<b>常に効果を発揮する力</b>。この枠に宿らせる。'),
