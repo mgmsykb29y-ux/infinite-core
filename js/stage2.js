@@ -92,7 +92,17 @@ function evolve(s, id, ev) {
 /* ---------- 融合 ----------
    一般＋一般は希少まで。同じ階級同士は1段階まで上がる。違う階級同士は高い方のまま。素材のスキルは失われない */
 const WORD = { fire: '焔', water: '蒼', wind: '嵐', earth: '岩', thunder: '雷', ice: '氷', light: '光', dark: '冥', poison: '毒', blood: '血', space: '界', time: '刻', none: '核' };
-const TAIL = { atk: ['牙', '連刃', '大槌', '神槍'], def: ['障壁', '結界', '城塞', '神盾'], heal: ['癒し', '祈り', '恵み', '福音'], sup: ['昂り', '闘気', '覇気', '神威'], sp: ['呪縛', '楔', '封印', '断絶'] };
+/* 融合技の語尾は階級ごとに別の名前 */
+const TAIL = {
+  atk: ['牙', '爪', '棘', '連刃', '双刃', '大槌', '戦斧', '破鎚', '神槍', '天剣', '極刀', '絶戟'],
+  def: ['障壁', '小盾', '防垣', '結界', '方陣', '城塞', '鉄壁', '巨城', '神盾', '天蓋', '極壁', '絶界'],
+  heal: ['癒し', '雫', '息吹', '祈り', '祝詞', '恵み', '慈雨', '霊泉', '福音', '天恵', '極光', '絶唱'],
+  sup: ['昂り', '鼓動', '熱気', '闘気', '剣気', '覇気', '威風', '王気', '神威', '天威', '極意', '絶頂'],
+  sp: ['呪縛', '鎖', '枷', '楔', '杭', '封印', '牢獄', '縛陣', '断絶', '天罰', '極刑', '絶滅'],
+};
+/* 型の混ぜ方が違えば効果も違うので、名前に印を付ける */
+const MARK = { atk: '攻', def: '守', heal: '癒', sup: '昂', sp: '呪' };
+C.reversed = (n) => (n.endsWith('〉') ? `${n.slice(0, -1)}・逆〉` : `${n}〈逆〉`);
 const ST = { fire: 'burn', poison: 'poison', blood: 'weak', ice: 'stun', thunder: 'stun', time: 'stun', earth: 'break', water: 'break', light: 'weak', dark: 'weak', wind: 'break', space: 'break', none: 'break' };
 function fusedType(a, b) {
   const t = [a, b];
@@ -112,8 +122,9 @@ function fusedDef(id) {
   if (type === 'heal') { Object.assign(k, { cd: 17, heal: .45, regen: [.03, 8] }); if (other === 'sup') k.atkUp = [.5, 9]; if (other === 'heal') k.heal = .65; }
   if (type === 'sup') Object.assign(k, { cd: 19, atkUp: [.95, 11], regen: [.02, 11] });
   if (type === 'sp') { Object.assign(k, { cd: 12, pow: 5, st: ['stun', 1, 2.8] }); if (ST[q] !== 'stun') k.st2 = st; if (other === 'def') k.shield = .4; if (other === 'heal') k.drain = .4; }
-  k.n = `${p === q ? '双' + WORD[p] : WORD[p] + WORD[q]}の${TAIL[type][tier]}`;
+  k.n = `${p === q ? '双' + WORD[p] : WORD[p] + WORD[q]}の${TAIL[type][rank]}${other === type ? '' : `〈${type === 'atk' && other === 'heal' ? '吸' : MARK[other]}〉`}`;
   if (C.hooks.fused) C.hooks.fused(k, p, q, tier);
+  if (k.react && p > q) k.n = C.reversed(k.n); /* 反応の名前は順番を問わないので、主の属性が逆なら区別する */
   const eff = [k.pow && (k.hits ? k.hits + '連撃' : '攻撃'), k.drain && '生命吸収', k.shield && '盾', k.reflect && '反射', k.heal && '回復', k.regen && '再生', k.atkUp && '攻撃力上昇', (k.st || k.st2) && '追加効果'].filter(Boolean);
   k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。${k.react ? `反応「${k.react}」：${k.reactD}。` : ''}${eff.join('・')}${p !== q && k.pow ? '。弱点を突ける方の属性で当たる' : ''}`;
   return k;
@@ -135,7 +146,8 @@ const rankLimit = (s) => Math.min(TOP, 1 + Math.floor(s.unlocked / 5));
 function fusionRank(s, a, b) { const x = SKILL[a].rank, y = SKILL[b].rank; return x === y ? Math.max(x, Math.min(x + 1, rankLimit(s))) : Math.max(x, y); }
 function ensureSecret(id) {
   const [, hid, r] = id.split('|'), h = SECRET.find((x) => x.id === hid), rank = +r; if (!h || !D.RANKS[rank]) return null;
-  return (SKILL[id] = { id, n: h.n, el: h.el, rank, type: h.type, cd: h.cd, d: '【秘伝融合】' + h.d, fused: true, secret: hid, ...h.o });
+  const up = rank > Math.max(SKILL[h.a].rank, SKILL[h.b].rank) ? `・${D.RANKS[rank].n.replace('級', '')}` : '';
+  return (SKILL[id] = { id, n: h.n + up, el: h.el, rank, type: h.type, cd: h.cd, d: '【秘伝融合】' + h.d, fused: true, secret: hid, ...h.o });
 }
 function ensure(id) {
   if (typeof id !== 'string') return null; if (SKILL[id]) return SKILL[id];

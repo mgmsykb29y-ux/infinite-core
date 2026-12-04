@@ -185,6 +185,9 @@ function drawBig(g, dt) {
 function say(s, c, d = 1.6, z = 42) { texts = texts.filter((x) => x.y !== 250); texts.push({ s, c, t: 0, d, y: 250, z }); }
 
 function fmt(n) { n = Math.floor(n); if (n < 100000) return n.toLocaleString('en-US'); const u = ['万', '億', '兆', '京', '垓']; let i = -1, x = n; while (x >= 10000 && i < u.length - 1) { x /= 10000; i++; } return (x >= 100 ? Math.floor(x) : x.toFixed(1)) + u[i]; }
+const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+/* 幅に収まるように文字を縮める */
+function fit(g, s, size, max) { g.font = `900 ${size}px ${SERIF}`; const w = g.measureText(s).width; return w > max ? Math.floor(size * max / w) : size; }
 function text(g, s, x, y, size, col, glow, align = 'center') { g.font = `900 ${size}px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif`; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = size / 6; g.strokeStyle = '#05030a'; g.strokeText(s, x, y); g.save(); if (glow) { g.shadowColor = glow; g.shadowBlur = 16; } g.fillStyle = col; g.fillText(s, x, y); g.restore(); }
 
 const bgCache = {};
@@ -296,14 +299,16 @@ function render(g, game, t, rdt, mini) {
   if (e && !e.done) {
     const D = window.DATA, el = D.ELEMENTS[e.def.el];
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, W, e.boss ? 132 : 104);
-    text(g, `${e.boss ? '【BOSS】' : e.def.rare ? '【希少】' : ''}${e.name}  Lv${e.lv}`, 24, 42, 31, e.boss ? '#ffb0b8' : e.elite ? '#ffc060' : e.def.rare ? '#ffe27a' : '#fff', null, 'left');
+    const hp = `HP ${fmt(Math.max(0, e.hp))}`, title = `${e.boss ? '【BOSS】' : e.def.rare ? '【希少】' : ''}${e.name}  Lv${e.lv}`;
+    g.font = `900 22px ${SERIF}`; const room = 696 - g.measureText(`HP ${fmt(e.max)}`).width - 24 - 24;
+    text(g, title, 24, 42, fit(g, title, 31, room), e.boss ? '#ffb0b8' : e.elite ? '#ffc060' : e.def.rare ? '#ffe27a' : '#fff', null, 'left');
     const known = s.kills[e.def.id] > 0 || e.elite;
     text(g, `${el.n}属性　弱点:${known ? D.WEAK[e.def.el].map((x) => D.ELEMENTS[x].n).join('・') || 'なし' : e.boss ? D.WEAK[e.def.el].map((x) => D.ELEMENTS[x].n).join('・') || 'なし' : '？'}`, 696, 94, 22, el.c, null, 'right');
     bar(g, 24, 55, 672, 18, e.hp / e.max, '#ff7a86', '#8c0f2e');
     if (e.barrier > 0) bar(g, 24, 75, 672, 5, e.barrier / (e.max * .22), '#e0c8ff', '#7a30d0');
     const names = { burn: '燃焼', poison: '毒', stun: 'ひるみ', weak: '衰弱', break: '防御崩し' };
     text(g, Object.keys(e.st).map((k) => names[k]).join(' '), 24, 94, 22, '#ffd08a', null, 'left');
-    text(g, `HP ${fmt(Math.max(0, e.hp))}`, 696, 42, 22, '#ddd', null, 'right');
+    text(g, hp, 696, 42, 22, '#ddd', null, 'right');
     if (e.boss) { if (e.charge > 0) { bar(g, 24, 104, 672, 20, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, window.CORE.has(game.s, 'parry') ? '大技 ！ 見切るか盾で防げ' : '大技 ！ 盾かひるみで防げ', 360, 121, 21, '#fff'); } else text(g, e.def.trait === 'god' ? '再生・激昂・大技' : { charge: '大技を使う', regen: '再生する', barrier: '障壁を張る', breath: '強烈な息吹', armor: '硬い鎧', multi: '三連撃と再生', enrage: '激昂する' }[e.def.trait] || '', 360, 122, 22, '#c9bedd'); }
     const info = abilLine(e), ay = e.boss ? 132 : 104;
     if (info) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, ay, W, 30); text(g, info, 24, ay + 22, info.length > 34 ? 18 : 21, e.boss ? '#ffc8e0' : '#ffe0b0', null, 'left'); }
@@ -326,7 +331,7 @@ function abilLine(e) {
 }
 function miniHud(g, game, dt) {
   const e = game.enemy, max = window.CORE.heroStats(game.s).hp, h = game.hero;
-  if (e && !e.done) { text(g, `${e.boss ? '【BOSS】' : ''}${e.name}`, 14, 30, 24, e.boss ? '#ffb0b8' : '#fff', null, 'left'); bar(g, 400, 14, 306, 18, e.hp / e.max, '#ff7a86', '#8c0f2e'); if (e.charge > 0) { bar(g, 400, 38, 306, 14, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, '大技！', 392, 54, 22, '#ff8a8a', null, 'right'); } }
+  if (e && !e.done) { const title = `${e.boss ? '【BOSS】' : ''}${e.name}`; text(g, title, 14, 30, fit(g, title, 24, 374), e.boss ? '#ffb0b8' : '#fff', null, 'left'); bar(g, 400, 14, 306, 18, e.hp / e.max, '#ff7a86', '#8c0f2e'); if (e.charge > 0) { bar(g, 400, 38, 306, 14, 1 - e.charge / e.chargeT, '#fff08a', '#ff2a2a'); text(g, '大技！', 392, 54, 22, '#ff8a8a', null, 'right'); } }
   bar(g, 14, 270, 230, 18, h.hp / max, '#6fe8a0', '#136a46'); text(g, 'HP', 252, 286, 19, '#cfe', null, 'left');
   texts.forEach((x) => (x.t += dt)); texts = texts.filter((x) => x.t < x.d);
   for (const x of texts) if (x.y === 250) { g.globalAlpha = Math.min(1, (x.d - x.t) * 3); text(g, x.s, 360, 130, Math.min(46, x.z * .65), x.c, x.c); g.globalAlpha = 1; }

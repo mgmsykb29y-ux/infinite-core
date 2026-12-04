@@ -34,7 +34,7 @@ const MASTERY = [];
 function ms(id, n, el, rank, type, cd, o, d, label, goal, val) { addSkill(id, n, el, rank, type, cd, o, `【修練】${d}`, `修練：${label}${goal}`); MASTERY.push({ id, label, goal, val }); }
 const count = (o) => Object.keys(o || {}).length;
 ms('ms01', '返し刃', 'wind', 3, 'atk', 6, { pow: 4.5, hits: 2, cut: 1 }, '見切りの呼吸で放つ二の太刀', '見切り回数', 30, (s) => s.parries);
-ms('ms02', '無拍子', 'none', 7, 'atk', 9, { pow: 13, cut: 3, open: .4 }, '拍子を外した必殺', '見切り回数', 150, (s) => s.parries);
+ms('ms02', '虚拍子', 'none', 7, 'atk', 9, { pow: 13, cut: 3, open: .4 }, '拍子を外した必殺', '見切り回数', 150, (s) => s.parries);
 ms('ms03', '大喰らい', 'poison', 3, 'heal', 16, { heal: .35, gauge: 15 }, '喰らうほどに満ちる', '喰らった回数', 50, (s) => s.eats);
 ms('ms04', '饗宴の王', 'dark', 7, 'sup', 21, { atkUp: [.9, 12], heal: .3, gauge: 25 }, '王の食卓', '喰らった回数', 300, (s) => s.eats);
 ms('ms05', '核砕き', 'light', 4, 'atk', 10, { pow: 8, st: ['break', 1, 10], gauge: 8 }, '弱点を見抜いて砕く', 'コアを砕いた回数', 25, (s) => s.cores);

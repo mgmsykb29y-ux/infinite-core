@@ -10,6 +10,7 @@ const store = {
   set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
 };
 
+const BASEIDS = new Set(window.DATA.SKILLS.map((k) => k.id));
 let state, game, tab = 'battle', saveOk = true, dirty = true, frozen = false, stopped = false, loadNote = '';
 function load() {
   const now = Date.now();
@@ -368,7 +369,8 @@ function pSkill(p) {
   quick.append(qa, qu);
   p.append(eq, quick, el('p', 'sub', `装備中をタップで外せます。「おまかせ装備」は今の土地のボスに有利な構成を選びます。強化は現在Lv${C.skillCap(state)}まで。`));
   const ids = Object.keys(state.skills);
-  p.append(el('h2', '', `習得スキル <small>${ids.length}/${D.SKILLS.length}種</small>`));
+  const base = ids.filter((id) => BASEIDS.has(id)).length, made = ids.length - base;
+  p.append(el('h2', '', `習得スキル <small>${base}/${D.SKILLS.length}種${made ? `　＋進化・融合 ${made}` : ''}</small>`));
   const chips = el('div', 'chips');
   for (const [k, v] of [['all', '全部'], ...Object.entries(D.TYPES)]) { const b = el('button', 'chip t-' + k, v); b.setAttribute('aria-pressed', typeFilter === k); b.onclick = () => { typeFilter = k; renderPanel(); }; chips.append(b); }
   p.append(chips);

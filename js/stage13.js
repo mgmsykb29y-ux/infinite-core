@@ -46,7 +46,7 @@ function ensureUnique(id) {
     const el = p === 'none' ? q : p, st = NSTAT[el];
     pair = { n: el === 'none' ? '純核' : `${D.ELEMENTS[el].n}核`, d: `${STN[st]}が起きやすく、長く続く`, f: { statusUp: 1, stat: st, ...(el === 'none' ? { powUp: .15 } : {}) } };
   }
-  if (!b.react && pair) { k.n = `${pair.n}の${b.n.split('の').pop()}`; k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。固有効果「${pair.n}」：${pair.d.replace(/。+$/, '')}。`; }
+  if (!b.react && pair) { k.n = `${pair.n}の${b.n.split('の').pop()}`; if (p > q) k.n = C.reversed(k.n); k.d = `【融合】${D.ELEMENTS[p].n}と${D.ELEMENTS[q].n}の力。固有効果「${pair.n}」：${pair.d.replace(/。+$/, '')}。`; }
   else k.d = b.d;
   return withEffects(k, pair, cat);
 }

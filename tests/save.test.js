@@ -451,3 +451,8 @@ console.log('第3段階OK');
   for (const x of C.todos(s)) A.ok(x.text && x.sel && x.tab);
   console.log('v11.5 できることの印 OK');
 }
+{ const C = require('../js/stage16.js'), D = require('../js/data4.js'), A = require('assert');
+  const E = Object.keys(D.ELEMENTS), T = Object.keys(D.TYPES), ft = (a, b) => (a === b ? a : [a, b].includes('sp') ? 'sp' : [a, b].includes('atk') ? 'atk' : [a, b].includes('def') ? 'def' : 'heal');
+  const seen = new Set(D.SKILLS.map((k) => k.n)); A.equal(seen.size, D.SKILLS.length, '基本の技は名前が重ならない');
+  for (const p of E) for (const q of E) for (let i = 0; i < 5; i++) for (let j = i; j < 5; j++) for (let r = 0; r < D.RANKS.length; r++) { const k = C.ensure(`fx|${p}|${q}|${ft(T[i], T[j])}|${[T[i], T[j]].sort().join('.')}|${r}|-`); if (k) { A.ok(!seen.has(k.n), '融合の技の名前が重なる ' + k.n); seen.add(k.n); } }
+  console.log('v11.5.1 技の名前 OK', seen.size); }
