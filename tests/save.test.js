@@ -439,3 +439,15 @@ console.log('第3段階OK');
   A.strictEqual(N.pro(99), '皆伝'); A.strictEqual(N.elem(20), '真理'); A.strictEqual(N.crest(5), '真名'); A.strictEqual(N.regalia(5), '真姿'); A.strictEqual(N.mark(3), '神刻');
   console.log('v11.4 呼び名 OK');
 }
+{
+  const A = require('assert'), C = require('../js/todo.js'), D = require('../js/data4.js');
+  const s = C.newState(0), ids = () => C.todos(s).map((x) => x.tab + ':' + x.id);
+  A.deepStrictEqual(ids(), []);
+  s.pts = 3; A.ok(ids().includes('grow:points')); s.pts = 0;
+  s.totalKills = 1e6; A.ok(ids().includes('world:mission'));
+  s.beaten[0] = true; s.unlocked = 1; s.area = 0; const n = C.todos(s).find((x) => x.id === 'next'); A.strictEqual(n.area, 1);
+  for (let i = 0; i < D.MAIN; i++) s.beaten[i] = true; s.unlocked = D.MAIN; A.ok(!ids().includes('world:next')); A.ok(ids().includes('world:corridor')); s.deep = 5; A.ok(!ids().includes('world:corridor'));
+  s.gold = 1e12; s.mats = s.mats.map(() => 1e6); A.ok(ids().includes('gear:gear'));
+  for (const x of C.todos(s)) A.ok(x.text && x.sel && x.tab);
+  console.log('v11.5 できることの印 OK');
+}

@@ -313,3 +313,13 @@ button.only{display:block;width:100%;margin:6px 0;padding:7px;font-size:calc(12.
 @media (prefers-reduced-motion:reduce){#skills .skill.rx{animation:none}}
 .card.vowcard .mrow{position:sticky;bottom:-12px;background:#0f0b1c;padding:6px 0}
 @media (max-height:640px){.vowcard .vowbody>.sub{display:none}.vowgrid{gap:4px}.vowgrid button{padding:2px;font-size:11px;min-height:34px}.vowgrid button small{display:inline;margin-left:4px}.vowrank{margin-top:4px}.vowbody .gain{margin:4px 0}}
+
+/* タブの中の「できること」の印 */
+.todo{position:relative}
+.todo::after{content:"";position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#ff4d6a;box-shadow:0 0 6px #ff4d6a;pointer-events:none;z-index:2}
+.todobox{display:flex;flex-direction:column;gap:5px;margin:0 0 8px;padding:7px;border:1px solid #7a2b42;border-radius:10px;background:#1c0d16;flex:none}
+.todohead{margin:0;font-size:calc(11px * var(--fs,1));color:#ff9aae}
+.todoitem{display:flex;align-items:center;gap:7px;text-align:left;min-height:34px;padding:5px 9px;font-size:calc(13px * var(--fs,1))}
+.todoitem::after{content:"›";margin-left:auto;color:#ff9aae}
+.todoitem small{flex:none;padding:1px 6px;border:1px solid #7a2b42;border-radius:6px;font-size:calc(10px * var(--fs,1));color:#ffc2cf}
+.jumped{outline:2px solid #ff4d6a;outline-offset:1px}

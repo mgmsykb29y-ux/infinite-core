@@ -66,7 +66,7 @@ function evolveDef(base) {
   if (k.shield) { k.shield = +(k.shield * 1.18).toFixed(2); if (!k.reflect) { k.reflect = .25; extra.push('反射'); } else if (!k.regen) { k.regen = [.02, 8]; extra.push('再生'); } }
   if (k.atkUp) { k.atkUp = [+(k.atkUp[0] * 1.15).toFixed(2), k.atkUp[1] + 1]; if (!k.regen) { k.regen = [.02, 8]; extra.push('再生'); } }
   if (stage === 2 && C.hooks.evolved) C.hooks.evolved(k, extra);
-  k.d = `【進化${stage}】${root.d}${extra.length ? `。${extra.join('・')}が加わる` : '。威力が上がる'}`;
+  k.d = `【進化${stage}】${root.d.replace(/。+$/, '')}${extra.length ? `。${extra.join('・')}が加わる` : '。威力が上がる'}`;
   return k;
 }
 function ensureEvolved(id) {

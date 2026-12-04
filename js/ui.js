@@ -98,7 +98,7 @@ function updateBattle() {
   else if (ready) goal = `${boss} に挑戦できる！`;
   else if (game.eliteDue()) goal = 'まもなく番人が現れる';
   else goal = `あと${need - prog}体で ${end || rg === 2 ? boss + 'に挑戦' : '番人が出現'}`;
-  const R = D.rankup(state.lv), claimable = C.anyClaim(state);
+  const R = D.rankup(state.lv);
   if (hunt) next = state.bounty[hunt.id] ? '再討伐：魔晶・素材・遺片' : `討伐でスキル「${C.SKILL[hunt.skill].n}」`;
   else if (trial) next = state.trials[trial.ken] ? '再挑戦：魔晶と素材' : `突破で権能「${C.KENID[trial.ken].n}」`;
   else if (end) next = run ? `自己記録 第${state.deep}層／制約の倍率×${C.runMult(run)}` : '深くへは「回廊に挑む」';
@@ -108,14 +108,11 @@ function updateBattle() {
   $('#goal').textContent = goal; $('#next').textContent = `${next}　／　Lv${R.next.lv}で位階「${R.next.n}」`; $('#tier').textContent = window.UIX.tierLine();
   const pips = $('#pips'); pips.hidden = end || !!trial || !!hunt;
   if (!end) [...pips.children].forEach((x, i) => { x.firstChild.style.width = (done || i < rg ? 100 : i === rg ? (prog / need) * 100 : 0) + '%'; });
-  $('#tabs [data-t=world]').classList.toggle('dot', claimable || (done && state.area < state.unlocked));
-  $('#tabs [data-t=gear]').classList.toggle('dot', Object.keys(C.GEAR).some((k) => { const c = C.gearCost(state, k); return state.gear[k] < C.gearCap(state) && state.gold >= c.gold && state.mats[c.mat] >= c.n; }));
   const bb = $('#bossbtn');
   bb.textContent = game.bossMode ? '撤退する' : ready ? 'ボスに挑む' : end || rg === 2 ? `ボス ${prog}/${need}` : `番人まで ${prog}/${need}`;
   bb.disabled = !game.bossMode && !ready; bb.classList.toggle('glow', ready && !game.bossMode);
   if (end && !trial && !hunt && !(game.lordAt >= 0 && game.lordAt !== null)) { bb.textContent = run ? '帰還する' : '回廊に挑む'; bb.disabled = false; bb.classList.remove('glow'); }
   const ab = $('#autobtn'); ab.textContent = 'オート発動 ' + (state.autoSkill ? 'ON' : 'OFF'); ab.setAttribute('aria-pressed', state.autoSkill);
-  $('#tabs [data-t=grow]').classList.toggle('dot', state.pts > 0);
 }
 
 /* ---- 出来事の処理 ---- */
@@ -299,7 +296,7 @@ function foldHelp(p) {
 }
 function renderPanel() {
   dirty = false; if (tab === 'battle') return;
-  const p = $('#panel'), y = p.scrollTop; p.innerHTML = ''; ({ skill: pSkill, grow: pGrow, gear: pGear, world: pWorld, book: pBook, sys: pSys })[tab](p); foldHelp(p); p.scrollTop = y;
+  const p = $('#panel'), y = p.scrollTop; p.innerHTML = ''; ({ skill: pSkill, grow: pGrow, gear: pGear, world: pWorld, book: pBook, sys: pSys })[tab](p); foldHelp(p); window.UIX.decorate(p, tab, { skill: skillView, gear: gearView, world: worldView }[tab] || ''); p.scrollTop = y;
 }
 const act = (fn) => () => { F.unlock(); if (fn() !== false) { F.SFX.tap(); save(); } renderPanel(); };
 function btn(label, fn, cls = '', disabled = false) { const b = el('button', cls, label); b.disabled = disabled; b.onclick = act(fn); return b; }
@@ -384,7 +381,7 @@ function pSkill(p) {
   if (skillSort === 'rank') list.sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank); if (skillSort === 'lv') list.sort((a, b) => state.skills[b].lv - state.skills[a].lv); if (skillSort === 'el') list.sort((a, b) => order.indexOf(C.SKILL[a].el) - order.indexOf(C.SKILL[b].el));
   /* 数が多いので、最初は装備中・進化できるもの・上から12個 */
   const third1 = list.find((id) => C.thirdInfo(state, id));
-  const keep = list.filter((id, i) => allSkills || i < 12 || id === third1 || state.slots.includes(id) || C.canEvolve(state, id));
+  const keep = list.filter((id, i) => allSkills || i < 12 || id === third1 || state.slots.includes(id) || C.isSealed(state, id) || C.canEvolve(state, id));
   for (const id of keep) {
     const k = C.SKILL[id], me = state.skills[id], pw = C.skillPower(state, id), pl = C.proLevel(me.pro), on = state.slots.indexOf(id);
     const sup = 1 + (pw - 1) * .35;
@@ -579,7 +576,14 @@ function welcome() {
   modal('不在の間の成果', `<p class="sub">${h ? h + '時間' : ''}${m}分${r.capped ? `（上限の${r.capHours}時間）` : ''}</p><dl class="stats"><div><dt>討伐</dt><dd>${fmt(r.kills)}</dd></div><div><dt>経験値</dt><dd>${fmt(r.exp)}</dd></div><div><dt>魔晶</dt><dd>${fmt(r.gold)}</dd></div><div><dt>素材</dt><dd>${fmt(r.mats)}</dd></div></dl><p class="sub">今の装備と技で実際に戦わせて計算します（遊んでいる時のおよそ半分。1時間を超えた分はゆるやかに増えます）</p><p>Lv ${before} → <b>${state.lv}</b></p>`, [{ n: '受け取る', cls: 'primary' }]);
 }
 
-window.UIK = { el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
+/* 「できること」から、その場所を開く */
+function go(t, view, x) {
+  if (t === 'skill') { skillView = view; skillFilter = typeFilter = 'all'; }
+  if (t === 'gear') gearView = view;
+  if (t === 'world') { worldView = view; if (x.chapter !== undefined) chapterView = x.chapter; }
+  setTab(t);
+}
+window.UIK = { go, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
 
 /* ---- 起動とループ ---- */
 function boot() {
@@ -620,7 +624,7 @@ function boot() {
     const paused = !$('#modal').hidden || !$('#story').hidden || holding() || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
     if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
-    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); updateTabs(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'recall' || step.id === 'vow') chapterView = 0; renderPanel(); } }); }
+    if ((uiT += dt) > .1) { uiT = 0; updateBattle(); updateTabs(); window.UIX.dots(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped, save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: setTab, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; if (step.id === 'recall' || step.id === 'vow') chapterView = 0; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }
   }
