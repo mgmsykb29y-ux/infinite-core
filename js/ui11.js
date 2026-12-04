@@ -47,7 +47,7 @@ X.condHtml = function (id) {
   if (third) out.push('<b>進化</b>：第3進化を終えている。魔晶でもう一方の道へ切り替えられる');
   else if (aw) out.push(`<b>進化</b>：覚醒スキルは通常の進化をせず、第3進化で2つの道へ（${area('third')}制覇）`);
   else if (stage >= 2) out.push(`<b>進化</b>：2回進化済み。次は第3進化（${area('third')}制覇）`);
-  else if (k.rank >= D.RANKS.length - 1) out.push('<b>進化</b>：階級の上限に達している');
+  else if (k.rank >= D.RANKS.length - 1) out.push(`<b>進化</b>：階級の上限。次は第3進化で2つの道へ（${area('third')}制覇）`);
   else {
     const next = C.ensure(id + '+'), lv = (stage ? 16 : 7) + k.rank, pro = stage ? 3 : 1, q = me && C.evolveNeed(state, id);
     const parts = [mark(me && me.lv >= lv, `Lv${lv}`), mark(me && C.proLevel(me.pro) >= pro, `熟練度${pro}`)];

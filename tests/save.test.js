@@ -383,3 +383,30 @@ console.log('第3段階OK');
   const s = C.newState(0); s.lv = 2000; s.area = 10; A.strictEqual(C.expFor(s, 500), .2); s.area = D.ENDLESS; A.strictEqual(C.expFor(s, 500), .5); A.strictEqual(C.expFor(s, 2000), 1);
   console.log('v11.1 回廊の経験値 OK');
 }
+{
+  const A = require('assert'), C = require('../js/stage16.js'), D = require('../js/data4.js');
+  const s = C.newState(0); s.unlocked = D.MAIN; for (let i = 0; i < D.MAIN; i++) s.beaten[i] = true; s.lv = 2000; s.stat = { str: 3000, vit: 3000, grd: 1500 }; s.gear = { weapon: 200, armor: 200, charm: 42 }; s.skills.ember = { lv: 150, pro: 200 }; s.slots[0] = 'ember';
+  /* 回廊の放置は、格下でも経験値が4%にならない */
+  const away = (area) => { const t = C.importSave(C.exportSave(s), 0); t.area = area; t.deep = 100; t.lastSeen = t.maxSeen = 0; const r = C.offline(t, 8 * 3600e3); return r; };
+  const c = away(D.ENDLESS); A.ok(c.exp > 0 && c.kills > 0);
+  /* 回廊の魔晶 */
+  s.deep = 150; s.area = D.ENDLESS; A.strictEqual(C.goldMul(s), 2.5); s.area = 10; A.strictEqual(C.goldMul(s), 1);
+  const gold = (deep) => { s.deep = deep; const g = new C.Game(s, () => .5); g.setArea(D.ENDLESS); s.endless = 0; g.enemy = null; g.spawn(); return g.enemy.gold; };
+  A.ok(Math.abs(gold(100) / gold(0) - 2) < .02);
+  /* 節目：先に越えていた人にも渡す */
+  s.deep = 180; s.dm = { 10: 1, 25: 1, 50: 1, 75: 1, 100: 1, 150: 1 }; const st = s.stones; new C.Game(s, () => .5).tick(.1); A.ok(s.dm[125] && s.dm[175] && s.stones > st); const st2 = s.stones; new C.Game(s, () => .5).tick(.1); A.strictEqual(s.stones, st2);
+  /* 天外級の第3進化：進化なし・1段進化・融合 */
+  const bases = ['originU', Object.values(C.SKILL).find((k) => k.rank === D.RANKS.length - 2 && k.pow && !k.fused && !k.stage && !k.id.startsWith('aw')).id + '+'];
+  C.ensure(bases[1]); C.ensure('fz|fire|water|atk|atk.atk|11'); const fz = 'fx|fire|water|atk|atk.atk|11|-'; C.ensure(fz); bases.push(fz);
+  for (const id of bases) {
+    A.strictEqual(C.SKILL[id].rank, D.RANKS.length - 1, id);
+    s.skills = { [id]: { lv: 40, pro: 200 } }; s.evolved = {}; s.slots = [id, null, null, null, null, null]; s.gold = 1e12; s.mats = s.mats.map(() => 1e6);
+    Object.assign(s, { casts: 1e6, cores: 1e5, finishes: 1e5, parries: 1e5, eats: 1e5, fusions: 1e4 }); s.bounty = Object.fromEntries(C.BOUNTY.map((b) => [b.id, 3])); s.secrets = Object.fromEntries(C.SECRET.map((x) => [x.id, 1])); s.awaken.n = 14;
+    const q = C.thirdInfo(s, id); A.ok(q, id); const pick = q.list.find((x) => x.ok); A.ok(pick, id + ' 条件');
+    const before = C.skillPower(s, id) * C.SKILL[id].pow, next = C.third(s, id, pick.x); A.ok(next); A.ok(C.skillPower(s, next) > 0); A.strictEqual(s.slots[0], next); A.strictEqual(C.hooks.alias(s, id), next);
+    A.strictEqual(C.ensureThird(next + '*a'), null);
+    const r = C.importSave(C.exportSave(s), 0); A.ok(r.skills[next], 'save ' + next); A.strictEqual(r.slots[0], next);
+    if (id === fz) { r.gold = 1e12; r.mats = r.mats.map(() => 1e6); r.bmat = { 0: 9 }; const m = C.remakeInfo(r, next, C.catalysts(r)[0].id); const n2 = C.remake(r, next, C.catalysts(r)[0].id); A.ok(n2 && r.skills[n2] && C.SKILL[n2] && C.SKILL[n2].stage === 3, 'remake ' + n2); A.ok(C.importSave(C.exportSave(r), 0).skills[n2]); }
+  }
+  console.log('v11.2 限界の改善 OK');
+}

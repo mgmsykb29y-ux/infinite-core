@@ -135,10 +135,13 @@ const BR = {
 const AWNAME = { aw1: ['原初の覚醒・烈', '原初の覚醒・閃'], aw2: ['魂の咆哮・天', '魂の咆哮・獄'], aw3: ['超克の理・盾', '超克の理・刃'], aw4: ['神域の扉・開', '神域の扉・閉'], aw5: ['終末の鍵・白', '終末の鍵・黒'], aw6: ['無限の果て・昼', '無限の果て・夜'], aw7: ['核界展開・王土', '核界展開・刹那'], aw8: ['万象喰らい・滅', '万象喰らい・渦'], aw9: ['再誕の刻・泉', '再誕の刻・贄'], aw10: ['無窮解放・一', '無窮解放・全'] };
 const isAw = (id) => /^aw/.test(id) && !id.includes('*') && !id.includes('+');
 const BRI = { a: 0, b: 1 };
+/* 第3進化に進める技：2回進化したもの、覚醒の技、これ以上は通常の進化ができない天外級 */
+const canBranch = (id, k) => isAw(id) || k.stage === 2 || k.rank >= TOP;
 function ensureThird(id) {
   if (typeof id !== 'string') return null; if (SKILL[id]) return SKILL[id];
   const m = /^(.+)\*([ab])$/.exec(id); if (!m) return null;
-  const b = C.ensure(m[1]); if (!b || !(isAw(b.id) || b.stage === 2)) return null;
+  if (m[1].includes('*')) return null;
+  const b = C.ensure(m[1]); if (!b || !canBranch(b.id, b)) return null;
   const i = BRI[m[2]], br = BR[b.type][i], base = b.base || b.id, k = { ...b, id, base, stage: 3, branch: m[2], rank: Math.min(TOP, b.rank + 1) };
   br.f(k);
   k.n = AWNAME[b.id] ? AWNAME[b.id][i] : isAw(b.id) ? `${b.n}・${br.w}` : `${br.w}${b.fused ? '・' + b.n.replace(/^極・/, '') : '「' + b.n.replace(/^極・/, '') + '」'}`;
@@ -148,7 +151,7 @@ function ensureThird(id) {
 const rootOf = (id) => (id.includes('*') ? id.slice(0, id.indexOf('*')) : id);
 function thirdInfo(s, id) {
   const k = SKILL[id]; if (!k || !s.skills[id] || !C.has(s, 'third')) return null;
-  const root = rootOf(id), r = SKILL[root]; if (!r || !(isAw(root) || r.stage === 2)) return null;
+  const root = rootOf(id), r = SKILL[root]; if (!r || !canBranch(root, r)) return null;
   const me = s.skills[id], need = { lv: 24 + r.rank, pro: 3, gold: Math.floor(220 * Math.pow(r.rank + 1, 2.6) * 7), mat: Math.max(38, Math.min(s.unlocked, 38 + r.rank * 2, D.MAIN - 1)), n: 90 + r.rank * 10 };
   const now = id.includes('*') ? id.slice(-1) : '';
   if (now) { need.gold = Math.floor(need.gold * .3); need.n = 30; }

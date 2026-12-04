@@ -62,11 +62,14 @@ function autoPick(g) {
 }
 
 /* ---------- 深さの節目 ---------- */
-const DEPTHS = [10, 25, 50, 75, 100, 150, 200, 300];
+const DEPTHS = [10, 25, 50, 75, 100, 125, 150, 175, 200, 300];
 const depthReward = (i) => ({ stones: 2 + i * 2, proof: 3 + i * 3 });
 const depthRank = (s) => DEPTHS.filter((d) => (s.deep || 0) >= d).length;
 function reach(g, d) {
-  const s = g.s; if (d <= s.deep) return; s.deep = d;
+  const s = g.s; if (d <= s.deep) return; s.deep = d; grant(g, d);
+}
+function grant(g, d) {
+  const s = g.s;
   DEPTHS.forEach((m, i) => { if (d < m || s.dm[m]) return; s.dm[m] = 1; const r = depthReward(i); s.stones += r.stones; s.proof += r.proof; g.emit({ t: 'depthmile', d: m, r, rank: i + 1 }); });
 }
 
@@ -147,7 +150,9 @@ for (const k of ['startTrial', 'startBounty', 'startLord', 'startNameless']) P[k
 P.retreat = function () { return inRun(this.s) ? false : o.retreat.call(this); };
 P.spawn = function () {
   o.spawn.call(this);
-  const s = this.s, e = this.enemy; if (!e || !inRun(s)) return;
+  const s = this.s, e = this.enemy; if (!e) return;
+  if (C.isEndless(s)) e.gold = Math.round(e.gold * C.goldMul(s));
+  if (!inRun(s)) return;
   const d = s.run.depth, hp = wall(d, 'hp') * Math.pow(1.35, cur(s, 'hp')), atk = wall(d, 'atk') * Math.pow(1.3, cur(s, 'atk'));
   e.max = e.hp = Math.round(e.max * hp); e.atk = Math.round(e.atk * atk); if (e.barrier) e.barrier *= hp;
   if (cur(s, 'veil')) e.barrier = Math.max(e.barrier || 0, e.max * .15);
@@ -188,7 +193,10 @@ function dampen(g, fn) {
 }
 P.use = function (i) { return dampen(this, () => o.use.call(this, i)); };
 P.tick = function (dt) {
-  const s = this.s; if (!inRun(s)) return o.tick.call(this, dt);
+  const s = this.s;
+  /* あとから増えた節目を、すでに越えている人にも渡す */
+  if (s.deep >= 125 && [125, 175].some((d) => s.deep >= d && !s.dm[d])) grant(this, s.deep);
+  if (!inRun(s)) return o.tick.call(this, dt);
   if (s.run.pick) { if (s.settings.autoPick && (this.pickT = (this.pickT || 0) + dt) > 2) autoPick(this); else if (!this.asked) { this.asked = true; this.emit({ t: 'pick', depth: s.run.depth }); } return; }
   this.asked = false;
   /* 挑戦中は、条件がそろえば自動で階層の主へ。全回復はしない */

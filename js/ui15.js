@@ -40,6 +40,7 @@ X.runPanel = function (p) {
   const here = C.isEndless(s) && !run;
   const farm = btn(here ? `稼ぎ場にいます（第${s.endless + 1}層）` : `稼ぎ場へ（第${C.farmFloor(s) + 1}層・放置向き）`, () => { if (run) return false; game.setArea(D.ENDLESS); F.reset(); setTab('battle'); drain(); }, 'wide', !!run || here); farm.dataset.k = 'farm'; p.append(farm);
   const auto = btn('制約と強化のおまかせ選択 ' + (s.settings.autoPick ? 'ON' : 'OFF'), () => { s.settings.autoPick = !s.settings.autoPick; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.settings.autoPick); auto.dataset.k = 'autopick'; p.append(auto);
+  p.append(el('p', 'hint', `回廊で手に入る魔晶：+${s.deep}%（最深層1につき+1%）`));
   const next = C.DEPTHS.findIndex((d) => !s.dm[d]);
   if (next >= 0) { const r = C.depthReward(next); p.append(el('p', 'hint', `次の節目：第${C.DEPTHS[next]}層 → 追想の結晶×${r.stones}・異界の証×${r.proof}・主人公の光輪が増える`)); }
   const last = s.runs[0]; if (last && C.CAUSE[last.w]) p.append(el('p', 'hint', `前回の敗因：${C.CAUSE[last.w][0]}。${C.CAUSE[last.w][1]}`));
@@ -95,7 +96,7 @@ window.ART.crestLook = function (c, s, t, lunge) {
   crest(c, s, t, lunge);
   const n = C.depthRank(s); if (!n) return;
   c.save(); c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < n; i++) { const col = ['#9ffcff', '#a8c8ff', '#c9a0ff', '#ff9ae8', '#ff9a9a', '#ffd070', '#fff0a0', '#ffffff'][i]; c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 12; c.lineWidth = 3.5; c.beginPath(); const a = t * (.5 + i * .12) * (i % 2 ? -1 : 1); c.arc(0, -108, 56 + i * 9, a, a + 1.7 + (i % 3) * .5); c.stroke(); }
+  for (let i = 0; i < n; i++) { const col = ['#9ffcff', '#a8c8ff', '#c9a0ff', '#ff9ae8', '#ff9a9a', '#ffd070', '#fff0a0', '#ffffff', '#9fffc8', '#ffc8f0'][i]; c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 12; c.lineWidth = 3.5; c.beginPath(); const a = t * (.5 + i * .12) * (i % 2 ? -1 : 1); c.arc(0, -108, 56 + i * 9, a, a + 1.7 + (i % 3) * .5); c.stroke(); }
   c.restore();
 };
 })();

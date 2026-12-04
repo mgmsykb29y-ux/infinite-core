@@ -80,6 +80,9 @@ const slotHint = (s) => (s.lv < 4 ? 'Lv4でスキル枠+1' : !cleared(s, 'plain'
 const LEVEL_GIFTS = { 2: 'coreburst', 6: 'instinct' };
 
 const isEndless = (s) => s.area === D.ENDLESS;
+/* 回廊の魔晶は、最深層1につき1%増える */
+const GOLD_DEEP = .01;
+const goldMul = (s) => (isEndless(s) ? 1 + GOLD_DEEP * (s.deep || 0) : 1);
 const endlessLv = (s) => D.AREAS[D.BASE - 1].lv + 8 + s.endless * 4;
 /* 敵の強さは「そのレベルの標準的な主人公」を基準に決める。戦闘の長さが世界のどこでも安定する */
 function refHero(L) {
@@ -378,11 +381,11 @@ function offline(s, now) {
   /* 実測を使うときは、最初の1時間より後は少しずつしか増えない */
   const span = Math.min(sec, 3600) + Math.max(0, sec - 3600) * .15;
   const kills = Math.floor(pace === undefined || pace === null ? (sec / (ttk + 4)) * rate * safety : span * pace * rate);
-  const res = { sec, capped: sec >= boost.cap, capHours: boost.cap / 3600, kills, exp: 0, gold: Math.floor(kills * st.gold), mats: Math.floor(kills * .25), area: endless ? -1 : ai, up: 0 };
+  const res = { sec, capped: sec >= boost.cap, capHours: boost.cap / 3600, kills, exp: 0, gold: Math.floor(kills * st.gold * goldMul(s)), mats: Math.floor(kills * .25), area: endless ? -1 : ai, up: 0 };
   s.gold += res.gold;
   if (endless) s.mats = s.mats.map((m) => m + Math.floor(res.mats / s.mats.length)); else s.mats[ai] += res.mats;
   /* 強くなるほど経験値が減るよう、小分けにして加える */
-  for (let i = 0; i < 40; i++) { const x = Math.floor((kills / 40) * st.exp * expFor(s, lv) * (s.lv >= lv + 10 ? .04 : 1)); res.exp += x; res.up += gainExp(s, x); }
+  for (let i = 0; i < 40; i++) { const x = Math.floor((kills / 40) * st.exp * expFor(s, lv) * (!endless && s.lv >= lv + 10 ? .04 : 1)); res.exp += x; res.up += gainExp(s, x); }
   return res;
 }
 
@@ -401,7 +404,7 @@ function importSave(text, now) {
   return s;
 }
 
-const C = { hooks, Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, expFor, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
+const C = { hooks, Game, newState, sanitize, expNeed, heroStats, enemyStats, slotCount, slotHint, isEndless, endlessLv, skillPower, proLevel, upgradeCost, upgradeSkill, skillCap, gearCap, cooldown, gearName, MISSIONS, mission, claim, refHero, expMod, expFor, goldMul, cleared, REGIONS, GEAR, gearCost, upgradeGear, addStat, spreadStats, gainExp, learn, offline, exportSave, importSave, SKILL, ENEMY, OFFLINE_CAP };
 root.CORE = C;
 if (typeof module !== 'undefined') module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

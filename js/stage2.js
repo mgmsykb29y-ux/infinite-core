@@ -138,6 +138,8 @@ function ensureSecret(id) {
 }
 function ensure(id) {
   if (typeof id !== 'string') return null; if (SKILL[id]) return SKILL[id];
+  /* 第3進化の技は、元の技として組み立てない */
+  if (/\*[ab]$/.test(id)) return C.ensureThird ? C.ensureThird(id) : null;
   if (id.endsWith('+')) return ensureEvolved(id);
   if (C.hooks.ensure) { const x = C.hooks.ensure(id); if (x) return (SKILL[id] = x); }
   if (id.startsWith('fh|')) return ensureSecret(id);

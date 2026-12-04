@@ -82,7 +82,7 @@ const STEPS = [
   { id: 'regalia', notice: true, at: 32, label: '遺装', title: '遺装を身につける', tab: 'gear', target: '[data-k=regaliatab]', when: (s) => C.has(s, 'regalia'),
     text: '<b>ここを押すと</b>、強者が遺した装具を確認できる。2枠まで。<b>同じ組をそろえる</b>と特別な効果が出る。', done: () => !!q('.item.gearx') },
   { id: 'third', notice: true, at: 40, label: '第3進化', title: '第3進化：2つの道', tab: 'skill', target: '[data-k=thirdhead]', when: (s) => C.has(s, 'third') && Object.keys(s.skills).some((id) => C.thirdInfo(s, id)),
-    text: '2回進化したスキルと覚醒スキルは、さらに<b>2つの道</b>のどちらかへ進化できる。道ごとの条件を満たそう。後から魔晶で切り替えられる。', ok: true },
+    text: '2回進化したスキル、覚醒スキル、天外級のスキルは、さらに<b>2つの道</b>のどちらかへ進化できる。道ごとの条件を満たそう。後から魔晶で切り替えられる。', ok: true },
   { id: 'trial', notice: true, at: 48, label: '第3段階の試練', title: '高難易度の試練', tab: 'world', target: '[data-k=trialtab]', when: (s) => C.open(s), need: (s) => Object.keys(s.trials).length === 0,
     text: '<b>ここを押すと</b>、強大な試練の主に挑める。突破すると、常時効果の<b>権能</b>が手に入る。', done: () => !!q('.trial') },
   /* 終盤：一つ覚えてから次を知らせる */
