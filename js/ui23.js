@@ -23,6 +23,7 @@ for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () 
   if (t === 'pointerup' && knock.n >= 10) { knock.n = 0; setTimeout(() => { if (knock.then) knock.then(); }, 400); }
 }, true);
 document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.ver.quiet')) e.preventDefault(); });
+function switchTo(d) { const { save } = K(); save(); MODE.switchTo(d); location.reload(); }
 X.devEntry = function (p, version) {
   const { el, btn, modal } = K();
   if (MODE.debug) { p.append(el('h2', '', 'デバッグ用の保存枠で遊んでいます'), btn('操作盤を開く', () => { open(); }, 'primary wide'), btn('本編に戻る', () => switchTo(false), 'wide')); return; }

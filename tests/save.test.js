@@ -635,3 +635,6 @@ console.log('第3段階OK');
   const g = new C.Game(C.newState(0)); C.DEBUG.setLevel(g, 500); A.equal(g.s.lv, 500); C.DEBUG.setLevel(g, 10); A.equal(g.s.lv, 10);
   console.log('v16.1 大きな数 OK');
 }
+
+/* v16.1.3 隠し入口の切り替え処理が欠けていないこと */
+{ const A = require('assert'), t = require('fs').readFileSync(require('path').join(__dirname, '../js/ui23.js'), 'utf8'); A.ok(/function switchTo\(/.test(t), 'switchTo がない'); console.log('v16.1.3 切り替え処理あり'); }

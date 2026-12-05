@@ -1,6 +1,6 @@
 /* v9：無限回廊の挑戦の画面 */
 (function () {
-const D = window.DATA, C = window.CORE, F = window.FXS, K = () => window.UIK, X = window.UIX;
+const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK, X = window.UIX;
 
 const curseLine = (id) => { const x = C.CURSE[id]; return `<b>${x.n}</b><small>${x.d}　<i>報酬+${x.w * 12}%・戦利品の質↑</i></small>`; };
 const boonLine = (id) => { const x = C.BOON[id]; return `<b>${x.n}</b><small>${x.d}</small>`; };
