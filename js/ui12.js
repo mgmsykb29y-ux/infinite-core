@@ -52,7 +52,7 @@ X.corridor = function (p) {
     if (own) { const r = btn(`${C.STORY.CORRIDOR[x.i].title}${state.corridor[x.i] ? '' : ' <i>未読</i>'}`, () => { read(x.i); return false; }, 'wide'); r.dataset.k = 'log' + x.i; it.append(r); }
     p.append(it);
   }
-  if (n || state.proof) p.append(el('p', 'hint', `異界の証 ×${state.proof}：「装備」→「道具」で交換できます。`));
+  if (n || state.proof) p.append(el('p', 'hint', `異界の証 ×${state.proof}：「装備」の下の「道具袋・異界の証」で交換できます。`));
 };
 
 /* 称号の獲得を知らせる */

@@ -2,7 +2,7 @@
 (function () {
 const C = window.CORE, F = window.FXS, K = () => window.UIK;
 const X = (window.UIX = window.UIX || {});
-const VIEW = { skill: { list: 'スキル一覧' }, gear: { gear: '装備', ken: '権能', regalia: '遺装', crest: '主武具', maso: '魔装' }, world: { map: '地図', goal: '目標', corr: '回廊' } };
+const VIEW = { skill: { list: 'スキル一覧' }, gear: { gear: '装備', ken: '権能', maso: '遺装・魔装' }, world: { map: '地図', goal: '目標', corr: '回廊' } };
 let now = null, sig = '', last = -1e9;
 
 const list = () => C.todos(K().state);
@@ -33,7 +33,7 @@ function mark(all) {
   const { el } = K(), box = el('div', 'todobox'); box.id = 'todobox';
   box.append(el('p', 'todohead', 'いまできること（押すとその場所へ）'));
   for (const x of mine) {
-    const place = x.view && VIEW[tab] && VIEW[tab][x.view], b = el('button', 'todoitem', `${place ? `<small>${place}</small>` : ''}${x.text}`);
+    const place = x.place || (x.view && VIEW[tab] && VIEW[tab][x.view]), b = el('button', 'todoitem', `${place ? `<small>${place}</small>` : ''}${x.text}`);
     b.dataset.todo = x.id; b.onclick = () => { F.unlock(); F.SFX.tap(); jump(x); }; box.append(b);
   }
   p.prepend(box);

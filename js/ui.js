@@ -181,19 +181,23 @@ function skillCard(id) { const k = C.SKILL[id]; return `<div class="get" style="
 function pFuse(p) {
   if (fuseA && !state.skills[fuseA]) fuseA = null; if (fuseB && !state.skills[fuseB]) fuseB = null;
   p.append(el('h2', '', 'スキル融合 <small>素材のスキルは失われない</small>'), el('p', 'sub', 'Lv5以上のスキルを2つ選びます。一般級どうしは希少級まで。同じ階級どうしは1段階上がることがあり、違う階級なら高いほうになります。'));
+  window.UIX.recommend(p, (a, b) => { const id = C.fuse(state, a, b, (x) => game.emit(x)); if (!id) return false; F.celebrate('evolve'); drain(); fuseA = fuseB = null; modal(C.SKILL[id].secret ? '秘伝融合に成功' : '融合に成功', skillCard(id) + '<p class="sub">「スキル一覧」で装備できます。</p>', [{ n: '手に入れた' }], 'shine'); });
+  p.append(el('h2', '', '自分で選んで融合'));
   const pick = el('div', 'fusepick');
   for (const [i, id] of [fuseA, fuseB].entries()) { const b = btn(id ? C.SKILL[id].n : `素材${i + 1}`, () => { if (i) fuseB = null; else fuseA = null; }, id ? 'filled t-' + C.SKILL[id].type : 'empty'); pick.append(b); if (!i) pick.append(el('span', '', '＋')); }
-  const sg = btn('おすすめの組み合わせを選ぶ', () => { const x = C.suggestFusion(state); if (!x) { toast('今は融合できる組み合わせがありません（Lv5以上・魔晶・素材を確認）'); return false; } fuseA = x.a; fuseB = x.b; }); sg.dataset.k = 'suggest';
-  p.append(pick, sg);
+  p.append(pick);
   if (fuseA && fuseB) {
     const f = C.fusion(state, fuseA, fuseB, window.UIX.cat), c = el('article', 'item fuseout t-' + f.out.type);
-    c.innerHTML = skillCard(f.id) + (f.secret ? '<p class="gain">秘伝の組み合わせ！</p>' : '') + `<p class="cost"><span class="${state.gold >= f.cost.gold ? 'ok' : 'ng'}">魔晶 ${fmt(f.cost.gold)}</span><span class="${state.mats[f.cost.mat] >= f.cost.n ? 'ok' : 'ng'}">${D.AREAS[f.cost.mat].mat} ${fmt(state.mats[f.cost.mat])}/${f.cost.n}</span></p>`;
+    c.innerHTML = skillCard(f.id) + (f.secret ? '<p class="gain">秘伝の組み合わせ！</p>' : '') + (C.isNewEffect(state, f) ? `<p class="gain">未発見の固有効果「${f.out.react}」！</p>` : '') + `<p class="cost"><span class="${state.gold >= f.cost.gold ? 'ok' : 'ng'}">魔晶 ${fmt(f.cost.gold)}</span><span class="${state.mats[f.cost.mat] >= f.cost.n ? 'ok' : 'ng'}">${D.AREAS[f.cost.mat].mat} ${fmt(state.mats[f.cost.mat])}/${f.cost.n}</span></p>`;
     const go = btn(f.sealed ? '封印中の力は融合できない' : f.owned ? (/^f[zh]/.test(f.had || '') ? '習得済み（下の「作り直し」で固有効果）' : '習得済み') : f.low ? '素材はLv5以上が必要' : '融合する！', () => { const id = C.fuse(state, fuseA, fuseB, (x) => game.emit(x), window.UIX.cat); if (!id) return false; F.celebrate('evolve'); drain(); fuseA = fuseB = null; modal(C.SKILL[id].secret ? '秘伝融合に成功' : '融合に成功', skillCard(id) + '<p class="sub">「スキル一覧」で装備できます。</p>', [{ n: '手に入れた' }], 'shine'); }, 'evolve', !f.ok); go.dataset.k = 'fuse'; c.append(go); p.append(c);
   }
   window.UIX.fuseExtra(p);
   p.append(el('h2', '', '素材を選ぶ'));
   const grid = el('div', 'fusegrid');
-  Object.keys(state.skills).sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank).forEach((id) => { const k = C.SKILL[id], lv = state.skills[id].lv, b = btn(`${k.n}<small>${D.ELEMENTS[k.el].n}・${D.RANKS[k.rank].n}・Lv${lv}</small>`, () => { if (fuseA === id) fuseA = null; else if (fuseB === id) fuseB = null; else if (!fuseA) fuseA = id; else fuseB = id; $('#panel').scrollTop = 0; }, 't-' + k.type + (fuseA === id || fuseB === id ? ' on' : ''), lv < 5); grid.append(b); });
+  const one = fuseA && !fuseB ? fuseA : !fuseA ? fuseB : null, known = one ? C.knownEffects(state) : null;
+  const fresh = (id) => !!one && id !== one && C.isNewEffect(state, C.fusion(state, one, id), known);
+  if (one) p.append(el('p', 'sub', '<i class="newfx">新</i> の印は、まだ持っていない固有効果が生まれる相手です。'));
+  Object.keys(state.skills).sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank).forEach((id) => { const k = C.SKILL[id], lv = state.skills[id].lv, b = btn(`${fresh(id) ? '<i class="newfx">新</i>' : ''}${k.n}<small>${D.ELEMENTS[k.el].n}・${D.RANKS[k.rank].n}・Lv${lv}</small>`, () => { if (fuseA === id) fuseA = null; else if (fuseB === id) fuseB = null; else if (!fuseA) fuseA = id; else fuseB = id; $('#panel').scrollTop = 0; }, 't-' + k.type + (fuseA === id || fuseB === id ? ' on' : ''), lv < 5); grid.append(b); });
   p.append(grid, el('h2', '', `秘伝の組み合わせ <small>${Object.keys(state.secrets).length}/${C.SECRET.length}</small>`));
   p.append(el('ul', 'secrets', C.SECRET.map((h) => (state.secrets[h.id] ? `<li class="found">★ ${h.n}</li>` : `<li>？？？ ― ${h.hint}${h.awk > state.awaken.n ? '（覚醒が必要）' : ''}</li>`)).join('')));
 }
@@ -365,8 +369,10 @@ function pSkill(p) {
   const eq = el('div', 'equip');
   for (let i = 0; i < n; i++) { const id = state.slots[i]; const sb = btn(id ? C.SKILL[id].n : '空き', () => { if (!id) return false; state.slots[i] = null; buildSkillBar(); }, id ? 'filled t-' + C.SKILL[id].type : 'empty'); sb.dataset.slot = i; eq.append(sb); }
   const quick = el('div', 'row'), foe = C.isEndless(state) ? null : D.AREAS[state.area].boss.el;
-  const qa = btn('おまかせ装備', () => { C.autoEquip(state, foe); buildSkillBar(); toast('この土地に合う、強いスキルを装備した'); }), qu = btn('装備中を一括強化', () => { const c = C.upgradeEquipped(state); if (!c) { toast('魔晶が足りないか、強化の上限です'); return false; } F.SFX.level(); buildSkillBar(); toast(`${c}回強化した`); });
+  const law = C.isEndless(state) ? null : C.lawOf(state.area);
+  const qa = btn('おまかせ装備', () => { C.autoEquip(state, foe, law); buildSkillBar(); toast('この土地に合う、強いスキルを装備した'); }), qu = btn('装備中を一括強化', () => { const c = C.upgradeEquipped(state); if (!c) { toast('魔晶が足りないか、強化の上限です'); return false; } F.SFX.level(); buildSkillBar(); toast(`${c}回強化した`); });
   quick.append(qa, qu);
+  if (law) p.append(el('p', 'law', window.UIX.lawText(law)));
   p.append(eq, quick, el('p', 'sub', `装備中をタップで外せます。「おまかせ装備」は今の土地のボスに有利な構成を選びます。強化は現在Lv${C.skillCap(state)}まで。`));
   const ids = Object.keys(state.skills);
   const base = ids.filter((id) => BASEIDS.has(id)).length, made = ids.length - base;
@@ -425,17 +431,18 @@ function pGrow(p) {
   p.append(learned.length ? el('dl', 'stats', learned.map((k) => `<div><dt style="color:${D.ELEMENTS[k].c}">${D.ELEMENTS[k].n} ${window.NAMES.elem(C.elemLv(state, k))}<small> ${C.elemLv(state, k)}</small></dt><dd>+${C.elemLv(state, k) * 2}%</dd></div>`).join('')) : el('p', 'sub', '属性スキルを使うと育ちます。'));
   p.append(el('h2', '', '成長の仕組み'), el('p', 'sub', 'レベルが上がるほど強くなり、節目で位階が上がって姿が変わります。スキルは「スキル」で強化・進化・融合、武器と防具は「装備」で鍛え、主の素材からは特別な武具を作れます。'));
 }
+/* 画面の中の開閉。閉じている中身は描かない */
+const folds = {};
+function fold(p, key, label, def = false) {
+  const open = folds[key] ?? def, b = el('button', 'wide fold', `${label}　${open ? '▲' : '▼'}`); b.dataset.k = key + 'tab'; b.setAttribute('aria-expanded', open);
+  b.onclick = () => { F.unlock(); F.SFX.tap(); folds[key] = !open; renderPanel(); }; p.append(b); return open;
+}
 function pGear(p) {
-  const gs = [['gear', '装備'], ['items', '道具']]; if (C.has(state, 'regalia')) gs.push(['regalia', '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
-  if (C.has(state, 'bmat')) gs.push(['crest', '主武具']);
-  if (C.masoOpen(state)) gs.push(['maso', '魔装']);
+  const gs = [['gear', '装備']]; if (C.has(state, 'regalia') || C.masoOpen(state)) gs.push(['maso', C.masoOpen(state) ? '魔装' : '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
   if (!gs.some((x) => x[0] === gearView)) gearView = 'gear';
   if (gs.length > 1) segment(p, gs, gearView, (v) => (gearView = v));
-  if (gearView === 'items') return window.UIX.items(p);
-  if (gearView === 'regalia') return window.UIX.regalia(p);
   if (gearView === 'ken') return pKen(p);
-  if (gearView === 'crest') return window.UIX.crest(p);
-  if (gearView === 'maso') return window.UIX.maso(p);
+  if (gearView === 'maso') { if (C.has(state, 'regalia')) window.UIX.regalia(p); if (C.masoOpen(state)) window.UIX.maso(p); return; }
   const cap = C.gearCap(state);
   p.append(el('h2', '', `装備の鍛錬 <small>現在+${cap}まで（制覇で上限アップ）</small>`));
   for (const [k, g] of Object.entries(C.GEAR)) {
@@ -444,11 +451,15 @@ function pGear(p) {
     const x = btn(capped ? '上限（エリア制覇で解放）' : c.mat > state.unlocked ? `「${a.n}」の解放が必要` : '鍛える', () => { const was = C.gearName(state, k); if (!C.upgradeGear(state, k)) return false; if (C.gearName(state, k) !== was) window.UIX.gearUp(k, C.gearName(state, k)); F.SFX.boom(); toast(`${C.gearName(state, k)} +${state.gear[k]}`); }, 'primary', capped || state.gold < c.gold || have < c.n);
     x.dataset.k = 'gear-' + k; it.append(x); p.append(it);
   }
+  if (C.has(state, 'bmat') && fold(p, 'crest', `主の武具（${Object.keys(state.crest).length}/${C.CREST.length}）${state.crestOn >= 0 ? '・装備中「' + C.CREST[state.crestOn][1] + '」' : ''}`)) window.UIX.crest(p);
+  const bag = C.ITEMS.reduce((a, x) => a + (state.items[x.id] || 0), 0);
+  if ((bag || state.proof || state.mutants || C.lordCount(state)) && fold(p, 'items', `道具袋${state.proof || state.mutants || C.lordCount(state) ? '・異界の証' : ''}（道具${bag}個）`)) window.UIX.items(p);
   p.append(btn(`素材の一覧　${allMats ? '▲' : '▼'}`, () => { allMats = !allMats; }, 'wide'));
   if (allMats) p.append(el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
 }
 function pGoal(p) {
   window.UIX.goals(p);
+  if (window.UIX.crave) window.UIX.crave(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';
   /* 受け取れるものはすべて、ほかは達成が近い順に3つまで */
@@ -466,7 +477,7 @@ function pGoal(p) {
   window.UIX.titles(p);
 }
 function pWorld(p) {
-  const ws = [['map', '地図'], ['goal', '目標']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.open(state)) ws.push(['trial', '試練'], ['hidden', '秘境']);
+  const ws = [['map', '地図'], ['goal', '目標']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.trialsOpen(state)) ws.push(['trial', '試練']); if (C.open(state)) ws.push(['hidden', '秘境']);
   if (state.unlocked >= D.BASE) ws.push(['corr', '回廊']);
   ws.push(['road', '道しるべ']);
   if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
@@ -488,6 +499,7 @@ function pWorld(p) {
     const head = el('div', 'ahead'); head.append(thumb(a.boss, 64, !open));
     head.append(el('div', '', `<b>${open ? a.n : '？？？'}</b><p class="sub">敵Lv ${a.lv}〜　${state.beaten[i] ? '★制覇済み' : open ? `第${state.region[i] + 1}区 ${state.progress[i]}/${a.need[state.region[i]]}` : `「${D.AREAS[i - 1].n}」制覇で解放`}</p><p class="sub">${open ? `ボス：${a.boss.n}　素材：${a.mat}` : ''}</p>${D.UNLOCK[a.id] && !state.beaten[i] ? `<p class="sub gain">制覇特典：${D.UNLOCK[a.id]}</p>` : ''}`));
     c.append(head);
+    if (open && C.lawOf(i)) c.append(el('p', 'law', window.UIX.lawText(C.lawOf(i))));
     if (open) { c.insertAdjacentHTML('beforeend', window.UIX.bossLine(i)); const t = el('div', 'thumbs'); a.enemies.forEach((e) => t.append(thumb(e, 44, !state.kills[e.id]))); c.append(t); c.append(btn(state.area === i ? '現在地' : 'ここで戦う', () => { game.setArea(i); F.reset(); setTab('battle'); story(); }, 'primary', state.area === i)); }
     if (open) window.UIX.areaExtra(c, i);
     p.append(c);
@@ -588,12 +600,12 @@ function welcome() {
 /* 「できること」から、その場所を開く */
 function go(t, view, x) {
   if (t === 'skill') { skillView = view; skillFilter = typeFilter = 'all'; }
-  if (t === 'gear') gearView = view;
+  if (t === 'gear') { gearView = view; if (x && x.fold) folds[x.fold] = true; }
   if (t === 'world') { worldView = view; if (x.chapter !== undefined) chapterView = x.chapter; }
   setTab(t);
 }
 function inviteCourse(st) { F.SFX.learn(); modal('新しくできることがあります', `<div class="get" style="--c:#6fe8ff"><strong>${st.label}</strong><p>押す場所を順に示して案内します（${st.steps.length}手順）。</p></div><p class="sub">「あとで」を選んでも、画面上の「！」や「記録」からいつでも見られます。</p>`, [{ n: 'あとで' }, { n: '案内を見る', cls: 'primary', f: () => T.begin(st.id, state) }], 'invite'); }
-window.UIK = { go, invite: inviteCourse, load: (s) => { start(s); setTab('battle'); updateTabs(); }, clearModals: () => { queue.length = 0; holdUntil = 0; showModal(); $('#story').hidden = true; }, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
+window.UIK = { fold, go, invite: inviteCourse, load: (s) => { start(s); setTab('battle'); updateTabs(); }, clearModals: () => { queue.length = 0; holdUntil = 0; showModal(); $('#story').hidden = true; }, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
 
 
 /* ---- 起動とループ ---- */

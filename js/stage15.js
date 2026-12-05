@@ -20,7 +20,7 @@ const CURSES = [
   K('atk', '猛る回廊', '敵の攻撃+30%', 2), K('hp', '厚い影', '敵の体力+35%', 2), K('cd', '重い時間', '再使用が25%遅くなる', 2, 4),
   K('slot', '縛られた指', '使えるスキル枠が1つ減る', 3, 3), K('heal', '塞がらぬ傷', '回復と吸収が半分', 2, 2), K('shield', '薄い殻', '盾の量が半分', 1, 2),
   K('big', '研がれた大技', '敵の大技の傷+50%', 1, 4), K('life', '欠けた器', '最大HP-18%', 2, 3), K('gauge', '濁る魔核', '解放ゲージが溜まりにくい（半分）', 1, 1),
-  K('veil', '先張りの闇', '敵が障壁をまとって現れる', 1, 1), K('item', '空の袋', '戦闘道具が使えない', 1, 1),
+  K('veil', '先張りの闇', '敵が障壁をまとって現れる', 1, 1), K('item', '素手の掟', '通常攻撃の傷が半分', 1, 1),
 ];
 const BOONS = [
   K('atk', '牙の冴え', '攻撃+25%', 0), K('life', '深い器', '最大HP+25%', 0), K('cd', '速い詠唱', '再使用が12%速くなる', 0, 4),
@@ -184,8 +184,8 @@ P.win = function () {
 P.lose = function () {
   const s = this.s; if (!inRun(s)) return o.lose.call(this);
   if (bn(s, 'second') > s.run.used) { s.run.used++; this.hero.hp = C.heroStats(s).hp * .5; this.emit({ t: 'undying' }); return; }
-  const slot = s.bslot, foe = this.enemy; if (cur(s, 'item')) s.bslot = '';
-  const r = o.lose.call(this); s.bslot = slot;
+  const foe = this.enemy;
+  const r = o.lose.call(this);
   if (this.hero.hp <= 0 && inRun(s)) endRun(this, 'fall', foe);
   return r;
 };
@@ -226,7 +226,6 @@ P.gauge = function (v) { return o.gauge.call(this, v * (cur(this.s, 'gauge') ? .
 P.parryWindow = function () { return o.parryWindow.call(this) + .25 * bn(this.s, 'window'); };
 const usable = (s) => C.slotCount(s) - cur(s, 'slot');
 P.canUse = function (i) { return i < usable(this.s) && o.canUse.call(this, i); };
-P.canBattleItem = function () { return !cur(this.s, 'item') && o.canBattleItem.call(this); };
 
 const prevStats = hooks.stats;
 hooks.stats = (s, st) => {

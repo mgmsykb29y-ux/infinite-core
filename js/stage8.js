@@ -64,14 +64,14 @@ Q('q14', 'スキルを10回進化させる', 16, 10, (s) => s.evolutions, { exp:
 Q('q15', '見切りを80回成功させる', 16, 80, (s) => s.parries, { hunt: 3, pts: 3 });
 Q('q16', '異形の系譜を選ぶ', 20, 1, (s) => (s.line ? 1 : 0), { hunt: 3, gold: 3 });
 Q('q17', '融合を8回行う', 20, 8, (s) => s.fusions, { mats: 3, exp: 3 });
-Q('q18', '賞金首をはじめて討つ', 26, 1, (s) => count(s.bounty), { gold: 3, hunt: 2 });
+Q('q18', '賞金首をはじめて討つ', 18, 1, (s) => count(s.bounty), { gold: 3, hunt: 2 });
 Q('q19', '魔物図鑑を180種うめる', 28, 180, kinds, { exp: 3, luck: 2 });
-Q('q20', '賞金首を8体討つ', 32, 8, (s) => count(s.bounty), { mats: 3, gold: 3 });
-Q('q21', '遺装を12部位集める', 32, 12, (s) => count(s.regalia), { mats: 3, gold: 3 });
+Q('q20', '賞金首を8体討つ', 28, 8, (s) => count(s.bounty), { mats: 3, gold: 3 });
+Q('q21', '遺装を12部位集める', 28, 12, (s) => count(s.regalia), { mats: 3, gold: 3 });
 Q('q22', 'スキルを150種身につける', 34, 150, owned, { exp: 3, pts: 3 });
 Q('q23', '4回覚醒する', 36, 4, (s) => s.awaken.n, { pts: 3, hunt: 3 });
 Q('q24', '第3進化を果たす', 40, 1, (s) => s.thirds, { exp: 3, mats: 2 });
-Q('q25', '第3段階の試練を3体突破', 48, 3, (s) => count(s.trials), { mats: 5, hunt: 3 });
+Q('q25', '高難易度の試練を3体突破', 34, 3, (s) => count(s.trials), { mats: 5, hunt: 3 });
 Q('q26', '秘境を1つ制覇する', 48, 1, (s) => C.hiddenCleared(s), { mats: 5, gold: 3 });
 Q('q27', '賞金首24体をすべて討つ', 48, 24, (s) => count(s.bounty), { mats: 8, luck: 3 });
 Q('q28', '第3進化を5回果たす', 48, 5, (s) => s.thirds, { exp: 3, mats: 5 });

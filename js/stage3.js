@@ -44,6 +44,8 @@ const TRIALS = [
   T('haou', '覇王ラグナ', 'fire', 'demon', 'breath', 0, 61),
   T('sairin', '七彩の天輪', 'wind', 'wheel', 'god', 150, 63),
 ];
+/* v14：試練は上位世界に入ってすぐから挑める。強さは解放の目安に合わせて決まる */
+for (const t of TRIALS) t.need -= 16;
 const hsl = (h, s, l) => D.GEN.hex(h, s, l);
 for (const t of TRIALS) t.def = { id: 'trial_' + t.ken, n: t.n, el: t.el, skill: null, trait: t.trait, art: [t.shape, hsl(t.hue, .8, .2), hsl(t.hue + 25, 1, .74), 1.45, 'crown', 'nova', 'chain'], hp: 1, atk: 1, spd: 2.2, hint: '弱点以外の攻撃は通りにくい。弱点属性をそろえ、大技は見切る。' + D.GEN.TRAIT_HINT[t.trait] };
 
@@ -66,6 +68,8 @@ const CONDS = {
 };
 
 const open = (s) => s.unlocked >= D.BASE;
+/* v14：試練だけは上位世界より先に開く */
+const TRIAL_FROM = 32, trialsOpen = (s) => s.unlocked >= TRIAL_FROM;
 const hiddenAreas = D.AREAS.map((a, i) => ({ a, i })).filter((x) => x.a.hidden);
 const upperCleared = (s) => s.beaten.slice(D.BASE, D.MAIN).filter(Boolean).length;
 const hiddenCleared = (s) => hiddenAreas.filter((x) => s.beaten[x.i]).length;
@@ -139,7 +143,7 @@ const P = Game.prototype, o = {};
 for (const k of ['spawn', 'use', 'hit', 'hurt', 'win', 'lose', 'tick', 'mult', 'effAtk', 'cdRate', 'parryWindow', 'counter', 'unleash', 'key', 'setArea', 'retreat', 'challenge', 'canEnter', 'learnMult', 'critRate', 'critMult']) o[k] = P[k];
 const has = (g, id) => on(g.s, id);
 P.canEnter = function (i) { const a = D.AREAS[i]; return !!(a && a.hidden && open(this.s) && this.s.found[a.id]); };
-P.canTrial = function (i) { const t = TRIALS[i]; return !!t && open(this.s) && this.s.unlocked >= t.need; };
+P.canTrial = function (i) { const t = TRIALS[i]; return !!t && trialsOpen(this.s) && this.s.unlocked >= t.need; };
 const TT = { hp: 1, atk: 1.3, each: [3.4, 1.15, 1.85, 3.2, 2.8, 3.2, 1.15, 3.4, 3.2, 2.5] };
 C.TRIALTUNE = TT;
 P.startTrial = function (i) { if (!this.canTrial(i)) return false; this.trial = i; this.bossMode = true; this.enemy = null; this.wait = .8; this.reset(); this.cds = {}; return true; };
@@ -237,6 +241,6 @@ P.tick = function (dt) {
   return o.tick.call(this, dt);
 };
 
-Object.assign(C, { FAM, KEN, KENID, TRIALS, SECRETS, CONDS, SLOTS, open, hiddenAreas, upperCleared, hiddenCleared, kenSlots, kenOn: on, worn, resonance, grant, toggleKen, autoKen, savePreset, loadPreset, discover });
+Object.assign(C, { TRIAL_FROM, trialsOpen, FAM, KEN, KENID, TRIALS, SECRETS, CONDS, SLOTS, open, hiddenAreas, upperCleared, hiddenCleared, kenSlots, kenOn: on, worn, resonance, grant, toggleKen, autoKen, savePreset, loadPreset, discover });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

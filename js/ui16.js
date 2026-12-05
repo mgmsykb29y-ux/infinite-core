@@ -6,17 +6,22 @@ const pct = (v) => (v * 100).toFixed(1) + '%';
 const RX = Object.fromEntries(C.REACTIONS.map((r) => [r.id, r]));
 let showList = false;
 
+/* ---------- 世界の目標：繰り返し使命（以前の「魔核の渇き」） ---------- */
+X.crave = function (p) {
+  const { el, btn, state, save } = K(), s = state;
+  if (C.has(s, 'crave')) {
+    const q = C.craveInfo(s);
+    p.append(el('h2', '', `繰り返し使命 <small>達成 ${fmt(s.craveN)}　全能力+${pct(s.craveN * C.CRAVE)}</small>`));
+    const c = el('article', 'item crave', q ? `<header><b>${q.text}</b><em>${q.val}/${q.goal}</em></header><div class="meter mile"><i style="width:${(q.val / q.goal) * 100}%"></i></div><p class="sub">達成すると全能力+${pct(C.CRAVE)}。5回ごとに異界の証×3、10回ごとに追想の結晶×3。終わりはありません。</p>` : '<p class="sub">戦いに戻ると、最初の使命が現れます。</p>');
+    c.id = 'cravebox';
+    if (q) { const b = btn('別の内容にする（進みは0に戻る）', () => { C.nextWant(s); save(); }, 'wide'); b.dataset.k = 'recrave'; c.append(b); }
+    p.append(c);
+  }
+};
+
 /* ---------- 成長タブ ---------- */
 X.endgame = function (p) {
   const { el, btn, state, game, save } = K(), s = state;
-  if (C.has(s, 'crave')) {
-    const q = C.craveInfo(s);
-    p.append(el('h2', '', `魔核の渇き${s.craveN ? `「${window.NAMES.crave(s.craveN)}」` : ''} <small>満たした数 ${fmt(s.craveN)}　全能力+${pct(s.craveN * C.CRAVE)}</small>`));
-    const c = el('article', 'item crave', q ? `<header><b>${q.text}</b><em>${q.val}/${q.goal}</em></header><div class="meter mile"><i style="width:${(q.val / q.goal) * 100}%"></i></div><p class="sub">満たすと全能力+${pct(C.CRAVE)}。5回ごとに異界の証×3、10回ごとに追想の結晶×3。終わりはありません。</p>` : '<p class="sub">戦いに戻ると、最初の渇きが現れます。</p>');
-    c.id = 'cravebox';
-    if (q) { const b = btn('別の渇きにする（進みは0に戻る）', () => { C.nextWant(s); save(); }, 'wide'); b.dataset.k = 'recrave'; c.append(b); }
-    p.append(c);
-  }
   if (C.has(s, 'chain')) {
     p.append(el('h2', '', `状態の連鎖 <small>起こした数 ${fmt(s.reactN)}</small>`));
     const c = el('article', 'item chain', '<p class="sub">状態を帯びた敵に、組になる属性の攻撃技を当てると反応します。反応できる技は戦闘画面で金色に光ります。</p>');
@@ -79,13 +84,13 @@ X.tick = function () {
   if (r && r.vow && bar) { const t = `誓約 重さ${r.vow.w}${r.vow.rank ? `（格+${r.vow.rank}）` : ''}：${r.rules.map((x) => C.RULES[x]).join('／') || '縛りなし'}${r.rules.includes('time90') && game.enemy && game.enemy.recall ? `　残り${Math.max(0, Math.ceil(90 - game.enemy.age))}秒` : ''}`; if (bar.textContent !== t) bar.textContent = t; }
 };
 const tier = X.tierLine;
-X.tierLine = function () { const q = C.craveInfo(K().state); return (q ? `渇き ${q.val}/${q.goal} ${q.text}　／　` : '') + tier(); };
+X.tierLine = function () { const q = C.craveInfo(K().state); return (q ? `繰り返し使命 ${q.val}/${q.goal} ${q.text}　／　` : '') + tier(); };
 
 const prev = X.event;
 X.event = function (e) {
   prev(e); const { toast, save, modal, buildSkillBar } = K();
   if (e.t === 'react') { const r = RX[e.id], c = D.ELEMENTS[r.el].c; F.say(`${r.n}！`, c, 1.4, 46); F.SFX.boom(); if (e.first) toast(`連鎖「${r.n}」：${C.STN[r.st]}の敵に${D.ELEMENTS[r.el].n}の技`); }
-  if (e.t === 'craved') { save(); F.SFX.level(); if (e.n % 5 === 0) F.celebrate('evolve'); toast(`渇きが満ちた（${e.n}回）　全能力+${pct(C.CRAVE)}${e.proof ? `・異界の証×${e.proof}` : ''}${e.stones ? `・追想の結晶×${e.stones}` : ''}`); }
+  if (e.t === 'craved') { save(); F.SFX.level(); if (e.n % 5 === 0) F.celebrate('evolve'); toast(`繰り返し使命を達成（${e.n}回）　全能力+${pct(C.CRAVE)}${e.proof ? `・異界の証×${e.proof}` : ''}${e.stones ? `・追想の結晶×${e.stones}` : ''}`); }
   if (e.t === 'ripe') { save(); buildSkillBar(); F.SFX.learn(); toast(`「${C.SKILL[e.id].n}」が熟した。「スキル」で性質を選べます`); }
   if (e.t === 'vowwin') { save(); modal('誓約を果たした', `<div class="get" style="--c:#9fd8ff"><span>${D.AREAS[e.i].boss.n}　重さ ${e.w}${e.rank ? `（格+${e.rank}）` : ''}</span><p>${e.gain ? `追想の結晶×${e.gain}・全能力+${pct(e.gain * C.VOW)}` : '最高の重さは超えませんでした'}</p></div>`, [{ n: '閉じる' }], 'shine victory'); }
 };

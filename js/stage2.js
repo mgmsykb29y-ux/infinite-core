@@ -318,7 +318,7 @@ P.lose = function () { this.offer = null; this.hero.burstT = 0; return o.lose.ca
 /* おまかせ装備：守り1つ・回復1つ・残りは与えるダメージが大きい攻撃 */
 function autoEquip(s, foeEl) {
   const ids = Object.keys(s.skills), n = C.slotCount(s), pick = [];
-  const mult = (el) => (!foeEl ? 1 : D.WEAK[foeEl].includes(el) ? 1.7 : el === foeEl && el !== 'none' ? .55 : 1);
+  const law = (el) => (C.lawMul ? C.lawMul(C.lawPick, el) : 1), mult = (el) => (!foeEl ? 1 : D.WEAK[foeEl].includes(el) ? 1.7 : el === foeEl && el !== 'none' ? .55 : 1) * law(el);
   const val = (id) => { const k = SKILL[id], p = C.skillPower(s, id); return k.pow ? (k.pow * (k.hits || 1) * p * Math.max(mult(k.el), k.el2 ? mult(k.el2) : 0)) / k.cd : 0; };
   const best = (f, v) => ids.filter((i) => f(SKILL[i]) && !pick.includes(i)).sort((a, b) => v(b) - v(a))[0];
   const guard = (id) => { const k = SKILL[id]; return (k.shield || 0) * (1 + (C.skillPower(s, id) - 1) * .35) / k.cd; };

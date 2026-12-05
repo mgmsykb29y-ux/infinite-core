@@ -1,4 +1,4 @@
-/* 融合の固有効果と触媒、主の武具、戦闘道具、再戦と追想、特殊個体の画面 */
+/* 融合の固有効果と触媒、主の武具、再戦と追想、特殊個体の画面 */
 (function () {
 const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => window.UIK, X = window.UIX;
 const $ = (q) => document.querySelector(q);
@@ -77,22 +77,6 @@ X.crest = function (p) {
   if (rest || allCrest) p.append(btn(allCrest ? 'たたむ ▲' : `ほかの${rest}件を見る ▼`, () => { allCrest = !allCrest; }, 'wide'));
 };
 
-/* ---------- 装備：戦闘道具 ---------- */
-X.battleItems = function (p) {
-  const { el, btn, state, toast, save } = K(), s = state.settings;
-  p.append(el('h2', '', '戦闘道具 <small>1枠・1回の戦いに1回</small>'), el('p', 'sub', '主の素材から作ります。セットした道具は、戦闘画面のボタンで使います。再起の秘薬は倒れた時に自動で効きます。'));
-  const auto = btn('道具おまかせ ' + (s.autoItem ? 'ON' : 'OFF'), () => { s.autoItem = !s.autoItem; save(); }, 'wide'); auto.setAttribute('aria-pressed', !!s.autoItem); auto.dataset.k = 'autoitem';
-  p.append(auto, el('p', 'sub', 'おまかせは番人や主との戦いだけで使います。追想戦では使いません。'));
-  for (const b of C.BITEMS) {
-    const have = state.bitems[b.id] || 0, on = state.bslot === b.id, known = Object.keys(b.need).some((i) => state.bmat[i] || state.beaten[i]);
-    if (!have && !on && !known) continue;
-    const it = el('article', 'item tool' + (on ? ' on' : ''), `<header><b>${b.n}</b><em>${on ? 'セット中' : ''} ×${have}</em></header><p class="sub">${b.d}</p><p class="cost"><span class="${state.gold >= C.biGold(b) ? 'ok' : 'ng'}">魔晶 ${fmt(C.biGold(b))}</span>${Object.entries(b.need).map(([i, n]) => `<span class="${(state.bmat[i] || 0) >= n ? 'ok' : 'ng'}">${C.CREST[i][0]} ${state.bmat[i] || 0}/${n}</span>`).join('')}</p>`);
-    const row = el('div', 'row'), m = btn('作る', () => { if (!C.makeItem(state, b.id)) return false; F.SFX.learn(); toast(`「${b.n}」を作った`); save(); }, 'primary', !C.canMake(state, b.id));
-    m.dataset.k = 'make-' + b.id; const w = btn(on ? '外す' : 'セット', () => { state.bslot = on ? '' : b.id; save(); }, '', !on && !have); w.dataset.k = 'set-' + b.id; row.append(m, w); it.append(row); p.append(it);
-  }
-  if (!p.querySelector('.item.tool')) p.append(el('p', 'sub', 'もっと先の主を倒すと、作れる道具が現れます。'));
-};
-
 /* ---------- 世界：再戦と追想戦 ---------- */
 function startRecall(i, st) {
   const { modal, game, setTab, drain } = K(), rules = C.recallRules(i, st);
@@ -117,18 +101,14 @@ X.areaExtra = function (c, i) {
 
 /* ---------- 戦闘画面 ---------- */
 function make(id, cls) { const x = document.createElement(cls === 'div' ? 'div' : 'button'); x.id = id; x.hidden = true; $('#stage').append(x); return x; }
-const itemBtn = make('bitembtn'), trade = make('tradebox', 'div'), rules = make('rulebar', 'div');
+const trade = make('tradebox', 'div'), rules = make('rulebar', 'div');
 trade.innerHTML = '<p></p><div><button id="tradeyes">取引する</button><button id="tradeno">戦う</button></div>';
-itemBtn.onclick = () => { F.unlock(); if (K().game.useBattleItem()) K().drain(); };
 $('#tradeyes').onclick = () => { F.unlock(); const { game, drain, toast } = K(); if (!game.trade()) toast('魔晶が足りません'); else drain(); };
 $('#tradeno').onclick = () => { F.unlock(); K().game.provoke(); };
 let sig = '';
 const tick = X.tick;
 X.tick = function () {
   tick(); const { state, game } = K(), e = game.enemy, s = state;
-  const id = s.bslot, show = !!id && C.has(s, 'bmat') && (s.bitems[id] || 0) > 0;
-  itemBtn.hidden = !show;
-  if (show) { const can = game.canBattleItem(), t = `<b>${C.BITEM[id].n}</b><small>×${s.bitems[id]}${id === 'revive' ? '（自動）' : (game.itemUses || 0) >= game.itemLimit() ? ' 使用済' : ''}</small>`; if (itemBtn.dataset.t !== t) { itemBtn.innerHTML = t; itemBtn.dataset.t = t; } itemBtn.disabled = !can; }
   const m = e && !e.done && e.peace > 0;
   trade.hidden = !m;
   if (m) { const t = `行商魔物「${e.offer.n}を ${fmt(e.offer.price)}魔晶でどうだ」（${Math.ceil(e.peace)}）`; const q = trade.firstChild; if (q.textContent !== t) q.textContent = t; $('#tradeyes').disabled = s.gold < e.offer.price; }
@@ -151,7 +131,6 @@ X.event = function (e) {
   prev(e); const { toast, save, modal, buildSkillBar } = K();
   if (e.t === 'bmat') { toast(`主の素材「${C.CREST[e.i][0]}」×${e.n}`); save(); }
   if (e.t === 'crest') toast(e.lv === 1 ? `主の武具「${C.CREST[e.i][1]}」を作った` : `「${C.CREST[e.i][1]}」を+${e.lv}に強化`);
-  if (e.t === 'bitem') { toast(`「${e.n}」を使った`); save(); }
   if (e.t === 'special') toast(`特殊個体「${C.SPECIAL[e.k].n}」：${C.SPECIAL[e.k].d}`);
   if (e.t === 'specialwin') { save(); toast(`${C.SPECIAL[e.k].n}を討ち取った！`); }
   if (e.t === 'traded') { toast(`取引成立：${e.got}`); save(); }

@@ -3,7 +3,7 @@
 const node = typeof module !== 'undefined';
 const C = node ? require('./stage5.js') : root.CORE, D = node ? require('./data4.js') : root.DATA;
 const { Game, hooks, addSkill } = C, P = Game.prototype;
-C.UNLOCKS.push({ k: 'bounty', area: 26, n: '賞金首' }, { k: 'regalia', area: 32, n: '遺装' });
+C.UNLOCKS.push({ k: 'bounty', area: 18, n: '賞金首' }, { k: 'regalia', area: 18, n: '遺装' });
 
 /* ---------- 賞金首の固有能力 ---------- */
 const ABIL = {
@@ -59,7 +59,7 @@ const BOUNTY = [
 const hsl = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
 const SIZE = 1.3;
 BOUNTY.forEach((b, i) => {
-  b.i = i; b.need = 26 + Math.round(i * 38 / 23); const [n, type, cd, d, o] = b.sk; b.skill = 'bk_' + b.id;
+  b.i = i; b.need = 18 + Math.round(i * 40 / 23); const [n, type, cd, d, o] = b.sk; b.skill = 'bk_' + b.id;
   addSkill(b.skill, n, b.el, 4 + Math.floor(i / 6), type, cd, o, `【賞金首】${d}`, `賞金首「${b.n}」を討伐`);
   b.def = { id: 'bounty_' + b.id, n: b.n, el: b.el, skill: b.skill, trait: null, art: [b.shape, hsl(b.hue, .55, .24), hsl(b.hue + 30, .95, .7), SIZE, 'cape', 'shard', i % 2 ? 'chain' : 'crown'], hp: 1, atk: 1, spd: 2.3,
     hint: b.abil.map((a) => `【${ABIL[a][0]}】${ABIL[a][1]}`).join('　') };

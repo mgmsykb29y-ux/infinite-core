@@ -24,10 +24,11 @@ X.bounty = function (p) {
 const src = (p) => (p.src.area !== undefined ? `「${D.AREAS[p.src.area].n}」の主を討つ` : `賞金首「${C.BOUNTY[p.src.bounty].n}」を討伐`);
 X.regalia = function (p) {
   const { el, btn, state, game, toast } = K(), own = Object.keys(state.regalia).length, w = C.wornParts(state), lock = game.bossMode;
-  p.append(el('h2', '', `遺装 <small>所持 ${own}/${C.PARTS.length}　遺片 ${state.shards}</small>`), el('p', 'sub', '強者が遺した装具。2枠まで身につけられます。同じ組の2つで組効果、同じ型（攻・守・技）で共鳴。入手先は決まっていて、運の要素はありません。'));
+  p.append(el('h2', '', `遺装（固定の特別枠） <small>所持 ${own}/${C.PARTS.length}　遺片 ${state.shards}</small>`), el('p', 'sub', '強者が遺した装具。2枠まで身につけられます。同じ組の2つで組効果、同じ型（攻・守・技）で共鳴。入手先は決まっていて、運の要素はありません。'));
   const now = el('article', 'item gearx', `<header><b>装着中 ${w.length}/2</b></header>` + (w.map((x) => `<p class="num">${x.n}：${C.fxText(x.fx, C.partMul(state, x.id))}</p>`).join('') || '<p class="sub">まだ何も身につけていない</p>') + C.setBonuses(state).map((b) => `<p class="gain">${b.n}：${C.fxText(b.fx)}</p>`).join(''));
   p.append(now);
   if (lock) p.append(el('p', 'hint', 'ボス戦・試練の最中は付け替えできません。'));
+  if (!K().fold(p, 'regalia', `遺装の一覧（所持${own}/${C.PARTS.length}）`, !C.masoOpen(state))) return;
   const order = C.SETS.slice().sort((a, b) => b.parts.filter((x) => x.id in state.regalia).length - a.parts.filter((x) => x.id in state.regalia).length || a.k - b.k);
   for (const s of order) {
     const have = s.parts.filter((x) => x.id in state.regalia).length, box = el('article', 'item set' + (have ? '' : ' closed'), `<header><b>${s.n}</b><em>${have}/2</em></header><p class="sub">組効果：${C.fxText(s.bonus)}</p>`);

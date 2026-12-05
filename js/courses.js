@@ -17,21 +17,20 @@ const COURSES = [
     act('world', 'goal', '#missions .quest.ready button', '達成した<b>使命</b>は、ここで報酬を受け取れる。<b>押して受け取ろう。</b>'),
     at('world', 'goal', '#missions', '受け取ると次の目標が現れる。迷ったら、この画面を見れば次にすることが分かる。') ] },
   { id: 'items', at: 2, label: '道具袋', title: '道具を使う', tab: 'gear', when: (s) => s.unlocked >= 2 && Object.keys(s.items).length > 0, need: (s) => !s.itemsUsed, steps: [
-    tab('gear'), seg('gear', 'items', '上の<b>「道具」</b>を選ぼう。'),
-    at('gear', 'items', '.item.tool', '手に入れた道具はここに並ぶ。<b>経験の書</b>や<b>魔晶袋</b>は、まず使ってみて損はない。') ] },
+    tab('gear'),
+    at('gear', 'gear', '.item.tool', '手に入れた道具は<b>「装備」の下の道具袋</b>に並ぶ。<b>経験の書</b>や<b>魔晶袋</b>は、まず使ってみて損はない。', { extra: () => ({ fold: 'items' }) }) ] },
   { id: 'evolve', at: 8, invite: true, label: 'スキル進化', title: 'スキル進化', tab: 'skill', when: (s) => Object.keys(s.skills).some((id) => C.canEvolve(s, id)), need: (s) => s.evolutions === 0, steps: [
     tab('skill'),
     at('skill', 'list', '.equip', 'ここが<b>装備中のスキル</b>。条件を満たした技は、下の一覧から進化できる。'),
     act('skill', 'list', '[data-k=evolve]', '<b>まずはこの「進化」</b>を押してみよう。階級が上がり、新しい効果が加わる。') ] },
   { id: 'bmat', at: 11, invite: true, label: '主の素材と武具', title: '主の力を武器と防具に', tab: 'gear', when: (s) => C.has(s, 'bmat') && Object.values(s.bmat).some((v) => v >= 5), need: (s) => !Object.keys(s.crest).length, steps: [
-    tab('gear'), seg('gear', 'crest', '上の<b>「主武具」</b>を選ぼう。'),
-    at('gear', 'crest', '.crestlist', '主を倒して集めた素材で作る装備の一覧。それぞれ違う能力を持つ。<b>身につけられるのは1つ。</b>'),
-    act('gear', 'crest', '[data-k^=forge]:not(:disabled)', '<b>まずは今作れるもの</b>を1つ作ってみよう。作ると自動で装備する。', { alt: '素材と魔晶がそろうと「作る」が押せるようになる。素材は主と再戦すると集まる。' }) ] },
-  { id: 'fuse1', also: ['fuse2', 'fuse3'], at: 13, invite: true, label: 'スキル融合', title: 'スキル融合', tab: 'skill', when: (s) => C.has(s, 'fuse') && !!C.suggestFusion(s), need: (s) => s.fusions === 0, steps: [
+    tab('gear'),
+    at('gear', 'gear', '.crestlist', '<b>「装備」の下の主の武具</b>。主を倒して集めた素材で作る。それぞれ違う能力を持つ。<b>身につけられるのは1つ。</b>', { extra: () => ({ fold: 'crest' }) }),
+    act('gear', 'gear', '[data-k^=forge]:not(:disabled)', '<b>まずは今作れるもの</b>を1つ作ってみよう。作ると自動で装備する。', { extra: () => ({ fold: 'crest' }), alt: '素材と魔晶がそろうと「作る」が押せるようになる。素材は主と再戦すると集まる。' }) ] },
+  { id: 'fuse1', also: ['fuse2'], at: 13, invite: true, label: 'スキル融合', title: 'スキル融合', tab: 'skill', when: (s) => C.has(s, 'fuse') && !!C.suggestFusion(s), need: (s) => s.fusions === 0, steps: [
     tab('skill'), seg('skill', 'fuse', '上の<b>「融合」</b>を選ぼう。'),
-    act('skill', 'fuse', '[data-k=suggest]', '<b>まずはこの「おすすめ」</b>を押そう。相性の良い素材を2つ選んでくれる。', { tap: true }),
-    at('skill', 'fuse', '.fuseout', '出来上がる技を、ここで先に確かめられる。<b>素材の技は無くならない。</b>'),
-    act('skill', 'fuse', '[data-k=fuse]:not(:disabled)', '良ければ<b>ここで融合！</b>', { alt: '素材はLv5以上が必要。足りない時は「スキル一覧」で強化してから戻ろう。' }) ] },
+    at('skill', 'fuse', '.reclist', '今作れる中から<b>おすすめが3件</b>並ぶ。<b>新効果</b>の印は、まだ持っていない固有効果。<b>素材の技は無くならない。</b>'),
+    act('skill', 'fuse', '[data-k=rec0]', '<b>押すだけで融合</b>できる。気に入ったものをどうぞ。', { alt: '素材はLv5以上が必要。足りない時は「スキル一覧」で強化してから戻ろう。' }) ] },
   { id: 'awaken', at: 15, invite: true, label: '覚醒', title: '覚醒の時', tab: 'grow', when: (s) => C.canAwaken(s), need: (s) => s.awaken.n === 0, steps: [
     tab('grow'),
     at('grow', '', '#awakebox', '<b>覚醒</b>すると全能力が上がり、さらに<b>力・護り・飢え</b>の道を1つ選んで伸ばせる。'),
@@ -45,21 +44,24 @@ const COURSES = [
     act('grow', '', '[data-k^=line-]', '<b>気に入った道を1つ</b>選ぼう。最初は無料で、後から選び直せる。') ] },
   { id: 'blood', at: 24, label: '血の属性', title: '血の属性', tab: 'skill', when: (s) => C.has(s, 'blood') && Object.keys(s.skills).some((id) => C.SKILL[id].el === 'blood'), steps: [
     tab('skill'), at('skill', 'list', '.equip', '新しい属性<b>血</b>が目覚めた。HPを払う代わりに強く、与えた傷から命を啜る。下の一覧の「血」の技を装備して試そう。') ] },
-  { id: 'bounty', at: 26, invite: true, label: '賞金首', title: '賞金首の手配書', tab: 'world', when: (s) => C.has(s, 'bounty'), need: (s) => !Object.keys(s.bounty).length, steps: [
+  { id: 'bounty', at: 18, invite: true, label: '賞金首', title: '賞金首の手配書', tab: 'world', when: (s) => C.has(s, 'bounty'), need: (s) => !Object.keys(s.bounty).length, steps: [
     tab('world'), seg('world', 'bounty', '上の<b>「賞金首」</b>を選ぼう。'),
     at('world', 'bounty', '[data-k=bounty]', '<b>まずは一番上の相手</b>がおすすめ。倒すと固有の技と<b>遺装</b>が手に入る。負けても失うものはない。') ] },
   { id: 'mark', at: 28, invite: true, label: '魔核の刻印', title: 'スキルに刻印を刻む', tab: 'skill', when: (s) => C.has(s, 'mark') && Object.keys(s.marks.have).length > 0, need: (s) => !Object.keys(s.marks.on).length, steps: [
     tab('skill'),
     act('skill', 'list', '[data-k=markhead]', '<b>まずここを押して</b>、刻印の一覧を開こう。', { tap: true }),
     act('skill', 'list', '.markpick', '<b>刻印を1つ選ぶ</b>と、その技の性質が変わる。付け替えは無料なので気軽に試そう。') ] },
-  { id: 'regalia', at: 32, invite: true, label: '遺装', title: '遺装を身につける', tab: 'gear', when: (s) => C.has(s, 'regalia'), steps: [
-    tab('gear'), seg('gear', 'regalia', '上の<b>「遺装」</b>を選ぼう。'),
-    at('gear', 'regalia', '.item.gearx', '強者が遺した装具。<b>2枠</b>まで身につけられ、<b>同じ組をそろえる</b>と特別な効果が出る。賞金首などから手に入る。', { alt: '遺装は賞金首などを倒すと手に入る。手に入れたら、この画面で身につけよう。' }) ] },
+  { id: 'regalia', at: 18, invite: true, label: '遺装', title: '遺装を身につける', tab: 'gear', when: (s) => C.has(s, 'regalia'), steps: [
+    tab('gear'), seg('gear', 'maso', '上の<b>「遺装」</b>を選ぼう。'),
+    at('gear', 'maso', '.item.gearx', '強者が遺した装具。<b>2枠</b>まで身につけられ、<b>同じ組をそろえる</b>と特別な効果が出る。賞金首などから手に入る。', { alt: '遺装は賞金首などを倒すと手に入る。手に入れたら、この画面で身につけよう。' }) ] },
   { id: 'third', at: 40, invite: true, label: '第3進化', title: '第3進化：2つの道', tab: 'skill', when: (s) => C.has(s, 'third') && Object.keys(s.skills).some((id) => C.thirdInfo(s, id)), steps: [
     tab('skill'),
     act('skill', 'list', '[data-k=thirdhead]', '2回進化した技などは、さらに先がある。<b>まずここを押して</b>2つの道を見よう。', { tap: true }),
     at('skill', 'list', '[data-k=thirdhead]', '<b>攻めの道か、支えの道か。</b>道ごとの条件を満たすと進化できる。後から魔晶で切り替えられる。') ] },
-  { id: 'trial', at: 48, invite: true, label: '第3段階の試練', title: '高難易度の試練', tab: 'world', when: (s) => C.open(s), need: (s) => Object.keys(s.trials).length === 0, steps: [
+  { id: 'strong', at: 3, label: '強敵再戦', title: '強敵再戦', tab: 'world', when: (s) => s.unlocked >= C.STRONG.from && s.beaten.some(Boolean), need: (s) => !C.strongCount(s), steps: [
+    tab('world'), seg('world', 'map', '上の<b>「地図」</b>を選ぼう。'),
+    at('world', 'map', '[data-k^=strong]', '倒した主が<b>特徴を一つ持って</b>戻ってきた。初めて勝つと<b>全能力が伸びる</b>。負けても失うものはない。', { extra: world, alt: '制覇した土地のある章を開くと、「強敵再戦」が選べる。' }) ] },
+  { id: 'trial', at: 32, invite: true, label: '高難易度の試練', title: '高難易度の試練', tab: 'world', when: (s) => C.trialsOpen(s), need: (s) => Object.keys(s.trials).length === 0, steps: [
     tab('world'), seg('world', 'trial', '上の<b>「試練」</b>を選ぼう。'),
     at('world', 'trial', '.trial', '<b>まずは一番上の試練</b>から。突破すると、常時効果の<b>権能</b>が手に入る。勝てない時はレベルと装備を整えて出直そう。') ] },
   { id: 'corridor', at: 49, invite: true, label: '無限回廊', title: '無限回廊の挑戦', tab: 'world', when: (s) => s.unlocked >= D.BASE && !s.run, need: (s) => !s.deep, steps: [
@@ -90,10 +92,10 @@ const COURSES = [
     at('grow', '', '#reactbox', '燃焼や毒などを帯びた敵に、組になる属性の技を当てると<b>反応</b>が起きる。'),
     act('grow', '', '[data-k=reactlist]', '<b>まずここを押して</b>組み合わせを見てみよう。', { tap: true }),
     at('grow', '', '#reactbox', '例えば<b>燃焼させてから風の技</b>。反応できる技は、戦闘画面で<b>金色</b>に光る。光ったら押すだけでいい。') ] },
-  { id: 'crave', at: 53, invite: true, label: '魔核の渇き', title: '魔核の渇き', tab: 'grow', when: (s) => C.has(s, 'crave') && !!s.tut.react && !!s.crave, steps: [
-    tab('grow'),
-    at('grow', '', '#cravebox', '魔核が<b>欲求</b>を示すようになった。書かれたことを戦いの中で満たすと、<b>全能力が伸びて</b>次の欲求が現れる。'),
-    at('grow', '', '[data-k=recrave]', '難しい時は<b>別の渇き</b>に替えてよい。何度でも無料。') ] },
+  { id: 'crave', at: 53, invite: true, label: '繰り返し使命', title: '繰り返し使命', tab: 'world', when: (s) => C.has(s, 'crave') && !!s.tut.react && !!s.crave, steps: [
+    tab('world'), seg('world', 'goal', '上の<b>「目標」</b>を選ぼう。'),
+    at('world', 'goal', '#cravebox', '終わりのない<b>繰り返し使命</b>が加わった。戦いの中で満たすと<b>全能力が伸びて</b>次が現れる。'),
+    at('world', 'goal', '[data-k=recrave]', '難しい時は<b>別の内容</b>に替えてよい。何度でも無料。') ] },
   { id: 'ripen', at: 57, invite: true, label: '力の熟成', title: '力の熟成', tab: 'skill', when: (s) => C.has(s, 'ripen') && !!s.tut.crave, need: (s) => !s.ripens && !s.ripening, steps: [
     tab('skill'),
     at('skill', 'list', '[data-k=ripen]', '技を一つ<b>手放して</b>熟成させられる。その間は使えないが、戦いを重ねると熟し、威力・速さ・反応のどれかを伸ばして戻る。<b>最初は、外しても困らない技</b>がおすすめ。') ] },

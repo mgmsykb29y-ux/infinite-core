@@ -23,10 +23,10 @@ function todos(s) {
   const gear = Object.keys(C.GEAR).filter((k) => { const c = C.gearCost(s, k); return s.gear[k] < C.gearCap(s) && c.mat <= s.unlocked && s.gold >= c.gold && s.mats[c.mat] >= c.n; });
   if (gear.length) add('gear', 'gear', 'gear', `鍛えられる：${gear.map((k) => C.GEAR[k].kind).join('・')}`, gear.map((k) => `[data-k=gear-${k}]`).join(','));
   if (C.worn(s).length < C.kenSlots(s) && Object.keys(s.kens).length > C.worn(s).length) add('gear', 'ken', 'ken', '権能の空き枠がある', '.kenslots .empty');
-  if (C.has(s, 'regalia') && [0, 1].some((i) => !(s.gearx || [])[i]) && Object.keys(s.regalia).some((id) => !(s.gearx || []).includes(id))) add('gear', 'regalia', 'regalia', '遺装の空き枠がある', '[data-k=wearx]:not(:disabled)');
+  if (C.has(s, 'regalia') && [0, 1].some((i) => !(s.gearx || [])[i]) && Object.keys(s.regalia).some((id) => !(s.gearx || []).includes(id))) add('gear', 'maso', 'regalia', '遺装の空き枠がある', '[data-k=regaliatab][aria-expanded=false],[data-k=wearx]:not(:disabled)', { fold: 'regalia' });
   if (C.has(s, 'bmat')) {
     const fresh = C.CREST.map((_, i) => i).filter((i) => { const q = C.crestInfo(s, i); return !q.lv && q.ok; });
-    if (fresh.length) add('gear', 'crest', 'crest', `新しい主の武具を作れる（${fresh.length}）`, fresh.map((i) => `[data-k=forge${i}]`).join(','));
+    if (fresh.length) add('gear', 'gear', 'crest', `新しい主の武具を作れる（${fresh.length}）`, ['[data-k=cresttab][aria-expanded=false]', ...fresh.map((i) => `[data-k=forge${i}]`)].join(','), { fold: 'crest', place: '主の武具' });
   }
   if (C.masoOpen(s)) {
     const m = s.maso, free = ['w', 'a', 'c'].filter((k) => !m.on[k] && m.inv.some((x) => x.k === k));

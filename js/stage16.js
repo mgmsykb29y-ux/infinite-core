@@ -5,7 +5,7 @@ const C = node ? require('./stage15.js') : root.CORE, D = node ? require('./data
 const { Game, hooks } = C, P = Game.prototype;
 const int = (x, max = 1e12) => (Number.isFinite(x) && x >= 0 ? Math.floor(Math.min(x, max)) : 0);
 
-C.UNLOCKS.push({ k: 'chain', area: 50, n: '状態の連鎖' }, { k: 'crave', area: 53, n: '魔核の渇き' }, { k: 'ripen', area: 57, n: '力の熟成' }, { k: 'vow', area: 61, n: '追想戦の誓約' });
+C.UNLOCKS.push({ k: 'chain', area: 50, n: '状態の連鎖' }, { k: 'crave', area: 53, n: '繰り返し使命' }, { k: 'ripen', area: 57, n: '力の熟成' }, { k: 'vow', area: 61, n: '追想戦の誓約' });
 C.UNLOCKS.sort((a, b) => a.area - b.area);
 
 /* ---------- 状態の連鎖：状態を帯びた敵に、特定の属性の攻撃技を当てると反応する ---------- */
@@ -134,7 +134,7 @@ hooks.power = (s, id) => prevPower(s, id) * (1 + .08 * ripeOf(s, id).p);
 hooks.cd = (s, id) => prevCd(s, id) * (1 - .05 * ripeOf(s, id).c);
 
 /* ---------- 追想戦の誓約：縛りを自分で重ね、主の格を上げて挑む ---------- */
-const WEIGHT = { noheal: 3, noshield: 2, time90: 2, slot3: 2, noelem: 2, bigup: 2, noburst: 1, noitem: 1, half: 1, cd13: 1 };
+const WEIGHT = { noheal: 3, noshield: 2, time90: 2, slot3: 2, noelem: 2, bigup: 2, noburst: 1, half: 1, cd13: 1 };
 const VOW = .001;
 const vowRules = (i) => Object.keys(WEIGHT).filter((r) => !(r === 'noelem' && D.AREAS[i].boss.el === 'none'));
 const vowWeight = (rules, rank) => rules.reduce((n, r) => n + WEIGHT[r], 0) + rank;

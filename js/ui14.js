@@ -14,7 +14,7 @@ X.tierLine = function () {
   return `回廊 第${state.endless + 1}層　／　主の武具 ${Object.keys(state.crest).length}/${D.AREAS.length}`;
 };
 
-/* ---------- 道具：道具袋・戦闘道具・異界の証をひとつの画面に ---------- */
+/* ---------- 道具：道具袋と異界の証 ---------- */
 X.exchange = function (p) {
   const { el, btn, state, game, toast, drain, save } = K(); if (!state.proof && !state.mutants && !C.lordCount(state)) return;
   p.append(el('h2', '', `異界の証 <small>×${state.proof}　変異個体・回廊の主・節目の主から</small>`));
@@ -26,9 +26,7 @@ X.exchange = function (p) {
 };
 const items = X.items;
 X.items = function (p) {
-  const { state } = K();
   items(p);
-  if (C.has(state, 'bmat')) X.battleItems(p);
   X.exchange(p);
 };
 

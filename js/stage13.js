@@ -158,7 +158,7 @@ function autoItem(g) {
 }
 
 /* ---------- 追想戦：倒した主の過去と、縛りをつけて戦う。操作はすべて手動 ---------- */
-const RULES = { noheal: '回復禁止', noshield: '盾禁止', time90: '制限時間90秒', slot3: 'スキルは左の3枠だけ', noelem: '主と同じ属性の技は禁止', noburst: '魔核解放禁止', noitem: '戦闘道具禁止', bigup: '大技の傷が1.5倍', half: 'HP半分で開始', cd13: '再使用が1.3倍' };
+const RULES = { noheal: '回復禁止', noshield: '盾禁止', time90: '制限時間90秒', slot3: 'スキルは左の3枠だけ', noelem: '主と同じ属性の技は禁止', noburst: '魔核解放禁止', bigup: '大技の傷が1.5倍', half: 'HP半分で開始', cd13: '再使用が1.3倍' };
 const RKEYS = Object.keys(RULES);
 function recallRules(i, st) {
   const out = []; const el = D.AREAS[i].boss.el;
