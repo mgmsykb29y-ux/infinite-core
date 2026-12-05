@@ -17,7 +17,11 @@ document.addEventListener('pointerdown', (e) => {
   if (knock.n > 5) knock.timer = setTimeout(() => { knock.timer = 0; knock.n = 0; if (knock.then) knock.then(); }, 2000);
 }, true);
 document.addEventListener('pointermove', (e) => { if (knock.timer && Math.hypot(e.clientX - knock.x, e.clientY - knock.y) > 40) stop(); }, true);
-for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { stop(); if (knock.n) knock.at = Date.now(); }, true);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => {
+  stop(); if (knock.n) knock.at = Date.now();
+  /* 長押しがうまくいかない端末のために、10回押すだけでも開く。指を離した直後の押し込みが確認画面に届かないよう、少し待つ */
+  if (t === 'pointerup' && knock.n >= 10) { knock.n = 0; setTimeout(() => { if (knock.then) knock.then(); }, 400); }
+}, true);
 document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.ver.quiet')) e.preventDefault(); });
 X.devEntry = function (p, version) {
   const { el, btn, modal } = K();
