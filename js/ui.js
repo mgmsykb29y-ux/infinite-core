@@ -170,7 +170,19 @@ function story() {
 
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
-let skillAim = 'all';
+let skillAim = 'all', skillDown = true;
+const SORTS = [['rank', '階級順'], ['lv', 'レベル順'], ['pro', '熟練度順'], ['pow', '威力順'], ['el', '属性順'], ['new', '習得順']];
+/* 降順：階級・Lv・熟練度・威力は大きい順、習得は新しい順、属性は並びを逆に */
+function sortSkills(list) {
+  const order = Object.keys(D.ELEMENTS), got = Object.keys(state.skills);
+  const key = { rank: (id) => C.SKILL[id].rank, lv: (id) => state.skills[id].lv, pro: (id) => state.skills[id].pro, pow: (id) => (C.SKILL[id].pow || 0) * (C.SKILL[id].hits || 1) * C.skillPower(state, id), el: (id) => order.indexOf(C.SKILL[id].el), new: (id) => got.indexOf(id) }[skillSort];
+  return list.sort((a, b) => (skillDown ? key(b) - key(a) : key(a) - key(b)) || C.SKILL[b].rank - C.SKILL[a].rank);
+}
+function sortRow() {
+  const so = el('select'); so.setAttribute('aria-label', '並び順'); so.dataset.k = 'sort'; so.innerHTML = SORTS.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); so.value = skillSort; so.onchange = () => { skillSort = so.value; renderPanel(); };
+  const dir = btn(skillDown ? '降順 ↓' : '昇順 ↑', () => { skillDown = !skillDown; }, 'dir'); dir.dataset.k = 'sortdir';
+  return [so, dir];
+}
 let showCourses = false, allMissions = false, allSkills = false, allMats = false;
 let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null, foeOnly = false;
 function chapterChips(maxArea) {
@@ -200,7 +212,8 @@ function pFuse(p) {
   const one = fuseA && !fuseB ? fuseA : !fuseA ? fuseB : null, known = one ? C.knownEffects(state) : null;
   const fresh = (id) => !!one && id !== one && C.isNewEffect(state, C.fusion(state, one, id), known);
   if (one) p.append(el('p', 'sub', '<i class="newfx">新</i> の印は、まだ持っていない固有効果が生まれる相手です。'));
-  Object.keys(state.skills).sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank).forEach((id) => { const k = C.SKILL[id], lv = state.skills[id].lv, b = btn(`${fresh(id) ? '<i class="newfx">新</i>' : ''}${k.n}<small>${D.ELEMENTS[k.el].n}・${D.RANKS[k.rank].n}・Lv${lv}</small>`, () => { if (fuseA === id) fuseA = null; else if (fuseB === id) fuseB = null; else if (!fuseA) fuseA = id; else fuseB = id; $('#panel').scrollTop = 0; }, 't-' + k.type + (fuseA === id || fuseB === id ? ' on' : ''), lv < 5); grid.append(b); });
+  { const r = el('div', 'filters sorting'); r.append(...sortRow()); p.append(r); }
+  sortSkills(Object.keys(state.skills)).forEach((id) => { const k = C.SKILL[id], lv = state.skills[id].lv, b = btn(`${fresh(id) ? '<i class="newfx">新</i>' : ''}${k.n}<small>${D.ELEMENTS[k.el].n}・${D.RANKS[k.rank].n}・Lv${lv}</small>`, () => { if (fuseA === id) fuseA = null; else if (fuseB === id) fuseB = null; else if (!fuseA) fuseA = id; else fuseB = id; $('#panel').scrollTop = 0; }, 't-' + k.type + (fuseA === id || fuseB === id ? ' on' : ''), lv < 5); grid.append(b); });
   p.append(grid, el('h2', '', `秘伝の組み合わせ <small>${Object.keys(state.secrets).length}/${C.SECRET.length}</small>`));
   p.append(el('ul', 'secrets', C.SECRET.map((h) => (state.secrets[h.id] ? `<li class="found">★ ${h.n}</li>` : `<li>？？？ ― ${h.hint}${h.awk > state.awaken.n ? '（覚醒が必要）' : ''}</li>`)).join('')));
 }
@@ -386,12 +399,11 @@ function pSkill(p) {
   p.append(chips);
   const f = el('div', 'filters');
   const sel = el('select'); sel.setAttribute('aria-label', '属性で絞り込み'); sel.innerHTML = '<option value="all">すべての属性</option>' + Object.entries(D.ELEMENTS).map(([k, v]) => `<option value="${k}">${v.n}属性</option>`).join(''); sel.value = skillFilter; sel.onchange = () => { skillFilter = sel.value; renderPanel(); };
-  const so = el('select'); so.setAttribute('aria-label', '並び順'); so.innerHTML = '<option value="rank">階級順</option><option value="lv">レベル順</option><option value="el">属性順</option><option value="new">習得順</option>'; so.value = skillSort; so.onchange = () => { skillSort = so.value; renderPanel(); };
   const pu = el('select'); pu.setAttribute('aria-label', '目的で絞り込み'); pu.dataset.k = 'purpose'; pu.innerHTML = Object.entries(C.PURPOSE).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); pu.value = skillAim; pu.onchange = () => { skillAim = pu.value; allSkills = false; renderPanel(); };
-  f.append(pu, sel, so); p.append(f);
+  f.append(pu, sel); p.append(f); const sr = el('div', 'filters sorting'); sr.append(...sortRow()); p.append(sr);
   const order = Object.keys(D.ELEMENTS);
   const list = ids.filter((id) => (skillFilter === 'all' || C.SKILL[id].el === skillFilter) && (typeFilter === 'all' || C.SKILL[id].type === typeFilter) && C.purpose(state, id, skillAim));
-  if (skillSort === 'rank' || skillAim === 'spare') list.sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank); if (skillSort === 'lv') list.sort((a, b) => state.skills[b].lv - state.skills[a].lv); if (skillSort === 'el') list.sort((a, b) => order.indexOf(C.SKILL[a].el) - order.indexOf(C.SKILL[b].el));
+  sortSkills(list);
   /* 数が多いので、最初は装備中・進化できるもの・上から12個 */
   const third1 = list.find((id) => C.thirdInfo(state, id));
   const keep = list.filter((id, i) => allSkills || i < 12 || id === third1 || (skillAim === 'all' && (state.slots.includes(id) || C.isSealed(state, id) || C.canEvolve(state, id))));
@@ -462,6 +474,7 @@ function pGear(p) {
   if (C.has(state, 'bmat') && fold(p, 'crest', `主の武具（${Object.keys(state.crest).length}/${C.CREST.length}）${state.crestOn >= 0 ? '・装備中「' + C.CREST[state.crestOn][1] + '」' : ''}`)) window.UIX.crest(p);
   const bag = C.ITEMS.reduce((a, x) => a + (state.items[x.id] || 0), 0);
   if ((bag || state.proof || state.mutants || C.lordCount(state)) && fold(p, 'items', `道具袋${state.proof || state.mutants || C.lordCount(state) ? '・異界の証' : ''}（道具${bag}個）`)) window.UIX.items(p);
+  { const b = btn('持ち物の数を一の位まで見る', () => { window.UIX.holdings(); }, 'wide'); b.dataset.k = 'exact'; p.append(b); }
   p.append(btn(`素材の一覧　${allMats ? '▲' : '▼'}`, () => { allMats = !allMats; }, 'wide'));
   if (allMats) p.append(el('dl', 'stats', D.AREAS.map((a, i) => (i <= state.unlocked && (state.mats[i] || i === state.area) ? `<div><dt>${a.mat}</dt><dd>${fmt(state.mats[i])}</dd></div>` : '')).join('')));
 }
@@ -593,8 +606,8 @@ function pSys(p) {
   p.append(el('h2', '', '最初からやり直す'));
   const del = el('button', 'danger', 'データを消去'); del.onclick = () => modal('本当に消去しますか？', '<p>現在の冒険をすべて消して最初から始めます。直前のデータは「直前に戻す」に残ります。</p>', [{ n: '消去する', cls: 'danger', f: () => { store.set(PREV, JSON.stringify(state)); start(C.newState(Date.now())); save(); autoBackup(); setTab('battle'); story(); } }, { n: 'やめる' }]); p.append(del);
   window.UIX.bugReport(p);
-  if (window.UIX.devEntry) window.UIX.devEntry(p);
-  p.append(el('p', 'sub', `無窮の魔核 v${D.VERSION}`));
+  const ver = el('p', 'sub ver', `無窮の魔核 v${D.VERSION}`); p.append(ver);
+  if (window.UIX.devEntry) window.UIX.devEntry(p, ver);
 }
 let renderOff = false;
 const realRender = renderPanel;

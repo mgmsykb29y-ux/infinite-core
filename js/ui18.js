@@ -91,6 +91,8 @@ function itemCard(it) {
   }
   return c;
 }
+const MSORT = { score: ['性能順', (x) => C.masoScore(x)], tier: ['格の順', (x) => C.masoTier(x)], depth: ['階層順', (x) => x.d], got: ['入手順', (x) => x.id] };
+let msort = 'score', mdown = true;
 function pendCard() {
   const { el: h, btn, state: s, save } = K(), p = s.maso.pend, it = C.masoFind(s, p.id), next = { ...it, a: it.a.map((x, i) => (i === p.i ? p.a : x)) };
   const c = h('article', 'item masopend', `<header><b>引き直しの結果：${C.masoName(it)}</b></header><p class="sub">今の能力</p><p class="old">${C.masoLines(it)[p.i]}</p><p class="sub">新しい能力</p><p class="new">${C.masoLines(next)[p.i]}</p>`);
@@ -124,7 +126,9 @@ X.maso = function (p) {
     const chips = h('div', 'chips');
     for (const [k, n] of [['all', '全部'], ...Object.entries(M.KINDS).map(([k, v]) => [k, v.n])]) { const b = h('button', 'chip', n); b.setAttribute('aria-pressed', filter === k); b.dataset.mf = k; b.onclick = () => { F.unlock(); F.SFX.tap(); filter = k; render(); }; chips.append(b); }
     p.append(chips);
-    const list = m.inv.filter((x) => filter === 'all' || x.k === filter).sort((a, b) => C.masoIsOn(s, b) - C.masoIsOn(s, a) || C.masoScore(b) - C.masoScore(a));
+    const bar = h('div', 'filters sorting'), so = h('select'); so.dataset.k = 'masosort'; so.setAttribute('aria-label', '魔装の並び順'); so.innerHTML = Object.entries(MSORT).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); so.value = msort; so.onchange = () => { msort = so.value; render(); };
+    const dir = btn(mdown ? '降順 ↓' : '昇順 ↑', () => { mdown = !mdown; }, 'dir'); dir.dataset.k = 'masodir'; bar.append(so, dir); p.append(bar);
+    const key = MSORT[msort][1], list = m.inv.filter((x) => filter === 'all' || x.k === filter).sort((a, b) => C.masoIsOn(s, b) - C.masoIsOn(s, a) || (mdown ? key(b) - key(a) : key(a) - key(b)) || C.masoScore(b) - C.masoScore(a));
     for (const it of list) p.append(itemCard(it));
   }
   const u = btn(`唯一品の手配書（${Object.keys(m.found).length}/${M.UNIQUES.length}）　${showUni ? '▲' : '▼'}`, () => { showUni = !showUni; }, 'wide'); u.dataset.k = 'unitab'; p.append(u);

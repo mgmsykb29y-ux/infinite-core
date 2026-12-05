@@ -3,16 +3,25 @@
 const D = window.DATA, C = window.CORE, F = window.FXS, G = C.DEBUG, K = () => window.UIK, X = window.UIX, MODE = window.MODE;
 const $ = (q) => document.querySelector(q);
 
-/* 本編側の入口：記録タブの一番下 */
-let asked = false;
+/* 本編側の入口は隠してある（手順は画面のどこにも書かない） */
+const knock = { n: 0, at: 0, timer: 0 };
+function secret(node, then) {
+  node.classList.add('quiet');
+  const stop = () => { clearTimeout(knock.timer); knock.timer = 0; };
+  node.addEventListener('pointerdown', () => {
+    const now = Date.now(); if (now - knock.at > 1500) knock.n = 0; knock.at = now; knock.n++; stop();
+    /* 5回続けて押した後の、6回目を2秒押し続ける */
+    if (knock.n === 6) knock.timer = setTimeout(() => { knock.n = 0; then(); }, 2000);
+    else if (knock.n > 6) knock.n = 1;
+  });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(t, () => { if (knock.timer) { stop(); knock.n = 0; } else knock.at = Date.now(); });
+  node.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 function switchTo(d) { const { save } = K(); save(); MODE.switchTo(d); location.reload(); }
-X.devEntry = function (p) {
+X.devEntry = function (p, version) {
   const { el, btn, modal } = K();
   if (MODE.debug) { p.append(el('h2', '', 'デバッグ用の保存枠で遊んでいます'), btn('操作盤を開く', () => { open(); }, 'primary wide'), btn('本編に戻る', () => switchTo(false), 'wide')); return; }
-  const head = btn(`開発者向け：デバッグ用データ　${asked ? '▲' : '▼'}`, () => { asked = !asked; }, 'wide'); head.dataset.k = 'devfold'; p.append(head);
-  if (!asked) return;
-  const b = btn('デバッグ用データに切り替える', () => { modal('デバッグ用データに切り替える', '<p>本編とは<b>別の保存枠</b>で遊びます。本編の記録は変わりません。</p><p class="sub">画面が読み込み直されます。操作盤の「本編に戻る」でいつでも戻れます。本編の放置報酬は、戻った時にまとめて入ります。</p>', [{ n: 'やめる' }, { n: '切り替える', cls: 'primary', f: () => switchTo(true) }]); }, 'wide');
-  b.dataset.k = 'devon'; p.append(b);
+  secret(version, () => modal('デバッグ用データに切り替える', '<p>本編とは<b>別の保存枠</b>で遊びます。本編の記録は変わりません。</p><p class="sub">画面が読み込み直されます。操作盤の「本編に戻る」でいつでも戻れます。本編の放置報酬は、戻った時にまとめて入ります。</p>', [{ n: 'やめる' }, { n: '切り替える', cls: 'primary', f: () => switchTo(true) }]));
 };
 if (!MODE.debug) return;
 
@@ -67,6 +76,8 @@ function draw() {
 
   head('4. 成長と所持品');
   row(...[10, 100, 1000].map((n) => op(`Lv+${n}`, 'lv' + n, (g) => G.level(g, n))));
+  const lv = el('input'); lv.type = 'number'; lv.min = 1; lv.max = 1e8; lv.inputMode = 'numeric'; lv.placeholder = 'Lvを入力（1〜1億）'; lv.dataset.d = 'lvinput';
+  row(lv, op('このLvにする', 'lvset', (g) => { if (!(+lv.value >= 1)) return false; G.setLevel(g, +lv.value); }));
   row(op('所持品を大量に追加', 'wealth', (g) => G.wealth(g), '魔晶・素材・結晶・道具を追加した'), op('全スキル習得', 'skills', (g) => G.allSkills(g)));
   row(op('スキルLvと熟練を上げる', 'smax', (g) => G.maxSkills(g)), op('装備の鍛錬を上限に', 'gmax', (g) => G.maxGear(g)));
   row(op('魔装を20個', 'loot', (g) => G.loot(g, 20)), op('唯一品を全部', 'uni', (g) => G.uniques(g)), op('権能を全部', 'ken', (g) => G.kens(g)));

@@ -3,8 +3,7 @@
 const MODEKEY = 'mukyu-core-mode', ERRKEY = 'mukyu-core-errors';
 const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-if (/[?&]debug\b/.test(location.search)) { set(MODEKEY, 'debug'); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
-let debug = get(MODEKEY) === 'debug' || /[?&]debug\b/.test(location.search);
+let debug = get(MODEKEY) === 'debug';
 let list = []; try { list = JSON.parse(get(ERRKEY)) || []; } catch (e) {}
 if (!Array.isArray(list)) list = [];
 function note(text) {

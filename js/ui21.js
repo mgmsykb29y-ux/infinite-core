@@ -61,11 +61,11 @@ function chapEnd() {
   if (kind === 'star') {
     const q = w.idx >= ORDER.length ? 2 : w.idx >= 4 ? 1 : 0; f.striking = q ? .25 : .05;
     if (!q) return;
-    add('c-star', q === 2 ? 1.5 : .9, { p: q }); say(q === 2 ? '魔星陣・完成！' : '魔星陣', '#ffd45a', q === 2 ? 92 : 70, 620); F.SFX.burst(); if (q === 2) F.SFX.parry(); shake(14 + q * 10); buzz([60, 30, 60, 30, 160]);
+    add('boss-star', q === 2 ? 1.5 : .9, { p: q }); say(q === 2 ? '魔星陣・完成！' : '魔星陣', '#ffd45a', q === 2 ? 92 : 70, 620); F.SFX.burst(); if (q === 2) F.SFX.parry(); shake(14 + q * 10); buzz([60, 30, 60, 30, 160]);
   } else {
     f.delay = Math.min(f.delay, .15);
     if (!w.power) { f.act = .1; return; }
-    f.act = .4; add('c-fall', 1.4, { p: w.power }); say(w.power === 2 ? '天墜・星砕き！！' : '天墜！', w.power === 2 ? '#ff8ae0' : '#ffd45a', w.power === 2 ? 96 : 88, 200); F.SFX.burst(); F.SFX.parry(); shake(26 + w.power * 12); buzz([100, 40, 220]);
+    f.act = .4; add('boss-fall', 1.4, { p: w.power }); say(w.power === 2 ? '天墜・星砕き！！' : '天墜！', w.power === 2 ? '#ff8ae0' : '#ffd45a', w.power === 2 ? 96 : 88, 200); F.SFX.burst(); F.SFX.parry(); shake(26 + w.power * 12); buzz([100, 40, 220]);
   }
 }
 function drawStar(prog, glow, al) {
@@ -93,11 +93,11 @@ function drawChapWindow() {
 }
 function drawChap(e) {
   const k = e.t / e.d; x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (e.id === 'c-title') {
+  if (e.id === 'boss-title') {
     const al = Math.min(1, k * 6) * Math.min(1, (1 - k) * 4), h = 150 * Math.min(1, k * 7);
     x.globalAlpha = al * .92; x.fillStyle = '#0a0012'; x.fillRect(0, 110 - h / 2, W, h); x.fillStyle = '#ffd45a'; x.fillRect(0, 110 - h / 2, W, 5); x.fillRect(0, 105 + h / 2, W, 5);
     x.globalAlpha = al; x.font = '900 44px serif'; x.fillStyle = '#ffb0e0'; x.fillText(`第${e.ch}章の主`, 360 - (1 - Math.min(1, k * 4)) * 500, 78); x.font = '900 62px serif'; x.fillStyle = '#fff'; x.fillText(e.name, 360 + (1 - Math.min(1, k * 4)) * 500, 140, 690);
-  } else if (e.id === 'c-star') {
+  } else if (e.id === 'boss-star') {
     drawStar(ORDER.length, 14 * (1 - k), Math.min(1, (1 - k) * 1.6));
     x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const p = STAR(i), q = Math.min(1, k * 2.6), px = p.x + (GX - p.x) * q, py = p.y + (GY - p.y) * q; x.strokeStyle = i % 2 ? '#ffd45a' : '#d07bff'; x.lineWidth = 22 * (1 - k); x.globalAlpha = 1 - k; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(px, py); x.stroke(); }
     if (k > .35) { const q = (k - .35) / .65; for (const [r, c] of [[420, '#a040ff'], [260, '#ffd45a'], [120, '#fff']]) { x.globalAlpha = (1 - q) * .8; x.fillStyle = c; x.beginPath(); x.arc(GX, GY, r * eo(q) * (e.p === 2 ? 1 : .6), 0, TAU); x.fill(); } }
@@ -235,8 +235,11 @@ const TYPE = {
   flame: { c: '#d07bff', move: 'cast', rush: 'なぞって爆ぜさせろ！', fin: ['火柱', '魔炎・隕火', '魔炎・焦天！！'] },
 };
 const styled = () => { const f = K() && K().game.fever; return on && f && f.style ? f.style : null; };
+/* 描画の状態を初期に戻す（幅を入れ直すと、積み残した保存も消える） */
+function wipe() { cv.width = W; }
 const add = (kind, d, o = {}) => { if (fx.length > (K().game.s.settings.light ? 14 : 60)) fx.shift(); fx.push({ id: kind, t: 0, d, hit: 0, p: 1, seed: R(0, 99), ...o }); };
 function claws(px, py, a, L, w, k, n = 3) {
+  if (k >= 1) return;
   const q = eo(k * 3), fade = 1 - k * k;
   x.save(); x.translate(px, py); x.rotate(a);
   for (let i = 0; i < n; i++) { const y = (i - (n - 1) / 2) * w * 1.9, off = Math.abs(i - (n - 1) / 2) * 18; for (const [m, c, al] of [[1.9, '#9a0028', .45], [1, '#ff4f6a', .95], [.3, '#ffffff', 1]]) { x.globalAlpha = al * fade; x.fillStyle = c; x.beginPath(); x.moveTo(-L + off, y - 12); x.quadraticCurveTo(0, y - w * m * (1 - k) - 8, -L + 2 * L * q - off, y + 12); x.quadraticCurveTo(0, y + w * m * (1 - k) * .45 + 5, -L + off, y - 12); x.fill(); } }
@@ -463,14 +466,14 @@ function frame(now) {
   /* 知らせや案内が出ている間は、受付の時間を止めて下の画面を押せるようにする */
   const wait = !!K().paused;
   if (win) { if (wait) { pad.hidden = true; pick.hidden = true; tip.hidden = true; held = true; } else if (held) { held = false; tip.hidden = false; pad.hidden = win.kind === 'pick'; pick.hidden = win.kind !== 'pick'; } }
-  x.clearRect(0, 0, W, H);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
   if (f.mode === 'result') {
     /* 締めの帯を、自動で閉じるまでの長さに合わせる */
     const bar = !f.shown && document.querySelector('#fover .fbox button i'); if (bar) bar.style.animationDuration = f.wait + 's';
     f.shown = (f.shown || 0) + dt; if (win) close(); fx = []; words = []; return; }
   if (wait) return;
   if (f.mode === 'swarm') { twisterCount(f); flow(f, dt); }
-  else if (f.chapter && f.mode === 'finale' && !f.didS && !f.cored) { f.didS = 1; const e = f.target; add('c-title', 1.7, { ch: f.chapter, name: e ? e.name.replace(/【.*?】/, '') : '' }); openStar(); F.SFX.burst(); }
+  else if (f.chapter && f.mode === 'finale' && !f.didS && !f.cored) { f.didS = 1; const e = f.target; add('boss-title', 1.7, { ch: f.chapter, name: e ? e.name.replace(/【.*?】/, '') : '' }); openStar(); F.SFX.burst(); }
   else if ((f.mode === 'giant' || f.mode === 'finale') && !f.didD && !f.cored && !(f.chapter && (win || f.striking > 0))) { if (win && win.kind !== 'pick') close(); f.didD = 1; open('pick', quick(f, 1.8), '解放の型を選べ', ''); }
   else if (win && win.kind !== 'pick' && !GAPS.includes(win.kind) && !CHAP.includes(win.kind)) close();
   if (f.act > 0) f.act -= dt;
@@ -487,7 +490,12 @@ function frame(now) {
   f.freeze = !!(win && (win.kind === 'pick' || GAPS.includes(win.kind) || CHAP.includes(win.kind))) || f.striking > 0 || f.act > 0;
   drawTaps(dt);
   const sid = styled(); if (sid && f.mode !== 'down') form(sid, (now || 0) / 1000);
-  for (const e of fx.slice()) { e.t += dt; if (e.id.startsWith('c-')) drawChap(e); else if (e.id.startsWith('g-')) drawGap(e); else if (e.id.includes('-')) drawType(e); else drawStrike(e); } fx = fx.filter((e) => e.t < e.d);
+  for (const e of fx.slice()) {
+    e.t += dt;
+    /* 一つの演出が描けなくても、その演出だけを捨てて描画の状態を戻す */
+    try { if (e.id.startsWith('boss-')) drawChap(e); else if (e.id.startsWith('g-')) drawGap(e); else if (e.id.includes('-')) drawType(e); else drawStrike(e); } catch (err) { e.t = e.d; wipe(); if (window.MODE) window.MODE.note(`演出 ${e.id}: ${err.stack || err.message}`); }
+  }
+  fx = fx.filter((e) => e.t < e.d);
   /* 指の案内は、残っている演出より手前に描く */
   if (win) { tip.children[2].style.width = Math.max(0, win.left / win.max) * 100 + '%'; drawWindow(); }
   for (const w of words) { w.t += dt; const q = Math.min(1, w.t / .13), k = win ? .62 : 1; x.save(); x.translate(W / 2, win ? (win.kind === 'bow' ? 715 : 185) : w.y); x.rotate(-.06); x.scale((2 - q) * k, (2 - q) * k); x.globalAlpha = w.t > .7 ? Math.max(0, (1 - w.t) / .3) : 1; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `900 ${w.size}px serif`; x.lineWidth = 18; x.strokeStyle = '#1a0014'; x.strokeText(w.s, 0, 0); x.fillStyle = w.c; x.fillText(w.s, 0, 0); x.restore(); }

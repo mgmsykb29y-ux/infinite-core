@@ -53,6 +53,23 @@ function apply() { const g = K() && K().game; if (g) document.body.classList.tog
 const tick = X.tick;
 X.tick = function () { apply(); return tick.apply(this, arguments); };
 
+/* ---------- 持ち物の数を一の位まで ---------- */
+const full = (v) => { v = Math.floor(v || 0); return v.toLocaleString('en-US'); };
+function holdings() {
+  const { el, state: s, modal } = K(), body = el('div', 'mbody exact');
+  const group = (title, rows) => { rows = rows.filter(Boolean); if (rows.length) body.append(el('h3', '', title), el('dl', '', rows.map(([n, v, u]) => `<div><dt>${n}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`).join(''))); };
+  const row = (n, v) => [n, full(v), v >= 100000 ? fmt(v) : ''];
+  group('基本', [row('魔晶', s.gold), row('経験値', s.exp), row('次のLvまで', Math.max(0, C.expNeed(s.lv) - s.exp)), row('レベル', s.lv), row('能力ポイント', s.pts), s.stones ? row('秘石', s.stones) : null, s.proof ? row('異界の証', s.proof) : null, s.maso && s.maso.ash ? row('魔装片', s.maso.ash) : null, s.shards ? row('遺片', s.shards) : null]);
+  group('道具', C.ITEMS.filter((x) => s.items[x.id]).map((x) => row(x.n, s.items[x.id])));
+  group('主の素材', Object.entries(s.bmat || {}).filter(([i, v]) => v && C.CREST[i]).map(([i, v]) => row(C.CREST[i][0], v)));
+  group('土地の素材', D.AREAS.map((a, i) => (s.mats[i] ? row(a.mat, s.mats[i]) : null)));
+  group('記録', [row('討伐数', s.totalKills), row('主の撃破', s.bossWins), row('番人の撃破', s.eliteWins), row('暴走', s.bursts || 0)]);
+  if ([s.gold, s.exp, s.pts, ...s.mats].some((v) => v > Number.MAX_SAFE_INTEGER)) body.append(el('p', 'sub', '※約9007兆を超える数は、下の方の桁がおおよその値になります。'));
+  modal('持ち物の数', body, [{ n: '閉じる', cls: 'primary' }]);
+}
+X.holdings = holdings;
+{ const m = document.querySelector('.money'); m.setAttribute('role', 'button'); m.tabIndex = 0; m.setAttribute('aria-label', '持ち物の数を見る'); m.addEventListener('click', () => { holdings(); }); }
+
 /* ---------- 不具合報告：外には何も送らない。文章を作ってコピーするだけ ---------- */
 function report(withSave) {
   const { state: s, game } = K(), a = D.AREAS[s.area], errs = window.MODE.errors();

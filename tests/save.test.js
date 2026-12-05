@@ -624,3 +624,14 @@ console.log('第3段階OK');
   A.ok(C.forgeAll(m.s) > 0); A.equal(C.forgeAll(m.s), 0); X.maxSkills(m); const e = C.evolveList(m.s).length; A.ok(e > 0); A.ok(C.evolveAll(m.s).length > 0);
   console.log('v16 自己ベスト・章の主・まとめて操作・デバッグ用データ OK　まとめ進化の対象', e);
 }
+
+/* v16.1 大きな数の保存、桁違いのデバッグ用データ */
+{ const C = require('../js/debug.js'), A = require('assert'), now = 5e12;
+  const s = C.newState(now); s.gold = 3e30; s.exp = 5; A.equal(C.importSave(C.exportSave(s), now).gold, 3e30);
+  for (const id of ['x1', 'x2', 'x3']) { const d = C.DEBUG.make(id, now), g = new C.Game(d, () => .5); const h = C.heroStats(d); A.ok([h.atk, h.hp, h.def].every(Number.isFinite), id);
+    for (let i = 0; i < 400; i++) { g.tick(.05); g.events.length = 0; } const r = C.importSave(C.exportSave(d), now); A.equal(r.lv, d.lv); A.ok([r.gold, r.exp, r.pts].every(Number.isFinite));
+    C.DEBUG.rampage(g); for (let i = 0; i < 1200; i++) { g.tick(.05); g.events.length = 0; } A.ok(!g.fever, id);
+    console.log(id, 'Lv', d.lv, '攻撃', h.atk.toExponential(2), 'HP', h.hp.toExponential(2)); }
+  const g = new C.Game(C.newState(0)); C.DEBUG.setLevel(g, 500); A.equal(g.s.lv, 500); C.DEBUG.setLevel(g, 10); A.equal(g.s.lv, 10);
+  console.log('v16.1 大きな数 OK');
+}

@@ -202,7 +202,7 @@ function drawBig(g, dt) {
 }
 function say(s, c, d = 1.6, z = 42) { texts = texts.filter((x) => x.y !== 250); texts.push({ s, c, t: 0, d, y: 250, z }); }
 
-function fmt(n) { n = Math.floor(n); if (n < 100000) return n.toLocaleString('en-US'); const u = ['万', '億', '兆', '京', '垓']; let i = -1, x = n; while (x >= 10000 && i < u.length - 1) { x /= 10000; i++; } return (x >= 100 ? Math.floor(x) : x.toFixed(1)) + u[i]; }
+function fmt(n) { n = Math.floor(n); if (n < 100000) return n.toLocaleString('en-US'); const u = ['万', '億', '兆', '京', '垓', '秭', '穣', '溝', '澗', '正', '載', '極']; let i = -1, x = n; while (x >= 10000 && i < u.length - 1) { x /= 10000; i++; } return (x >= 100 ? Math.floor(x) : x.toFixed(1)) + u[i]; }
 const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
 /* 幅に収まるように文字を縮める */
 function fit(g, s, size, max) { g.font = `900 ${size}px ${SERIF}`; const w = g.measureText(s).width; return w > max ? Math.floor(size * max / w) : size; }

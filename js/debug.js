@@ -58,6 +58,17 @@ function everything(g) {
   g.s.bursts = Math.max(g.s.bursts, 250); g.s.deep = Math.max(g.s.deep || 0, 120); g.reset();
 }
 
+/* 通常の遊びでは届かない強さ。表示や大きな数の確認にも使う */
+const TIERS = { x1: { lv: 1e5, gear: 3000, skill: 1000, wealth: 1e20, n: 1e6 }, x2: { lv: 1e7, gear: 20000, skill: 10000, wealth: 1e32, n: 1e9 }, x3: { lv: 1e8, gear: 99999, skill: 100000, wealth: 1e44, n: 1e12 } };
+function setLevel(g, lv) { const s = g.s; lv = Math.max(1, Math.min(1e8, Math.floor(lv))); if (lv > s.lv) s.pts += (lv - s.lv) * 3; else { s.pts = lv * 3; s.stat = { str: 0, vit: 0, grd: 0 }; } s.lv = lv; s.exp = 0; if (s.autoStat) C.spreadStats(s); g.reset(); }
+function ascend(g, id) {
+  const t = TIERS[id], s = g.s; everything(g); setLevel(g, t.lv);
+  for (const k in C.GEAR) s.gear[k] = t.gear;
+  for (const k in s.skills) { s.skills[k].lv = t.skill; s.skills[k].pro = t.n; }
+  s.gold = t.wealth; s.stones = t.n; s.proof = t.n; s.mats = s.mats.map(() => t.n); for (const k in s.bmat) s.bmat[k] = t.n > 9999 ? 9999 : t.n; if (s.maso) s.maso.ash = Math.min(1e9, t.n);
+  g.reset();
+}
+
 const PRESETS = [
   ['new', '最初から', '新しい主人公。案内もそのまま出る'],
   ['2', '序盤：暴走を覚えた頃', '2エリア制覇'],
@@ -67,18 +78,21 @@ const PRESETS = [
   ['48', '終盤：回廊が開いた頃', '48エリア制覇'],
   ['64', '本編を制覇', '64エリア制覇'],
   ['end', 'やりこみ', '回廊の深層まで進んだ後'],
-  ['max', '全部盛り', '高レベル・全スキル・大量の所持品・唯一品'],
+  ['max', '全部盛り', 'Lv3000・全スキル・大量の所持品・唯一品'],
+  ['x1', '超越', 'Lv10万・鍛錬+3000・魔晶1垓'],
+  ['x2', '神域', 'Lv1000万・鍛錬+2万・技Lv1万'],
+  ['x3', '極限', 'Lv1億（上限）・すべて桁違い'],
 ];
 function make(id, now, rng = Math.random) {
   if (!PRESETS.some((p) => p[0] === id)) return null;
   let s;
   if (id === 'new') s = C.newState(now);
   else {
-    s = C.importSave(DATA[id === 'max' ? 'end' : id], now);
+    s = C.importSave(DATA[id === 'max' || TIERS[id] ? 'end' : id], now);
     s.lastSeen = s.maxSeen = now; s.tutOff = true; s.name = '検証'; s.offered = s.offered || {};
     s.seenStory = [...D.AREAS.map((a) => a.id), 'endless']; for (const q of C.unread(s)) s.tale.read[q.id] = 1;
     s.settings.autoBurst = s.settings.autoEat = false; s.notice14 = null; s.notice15 = false;
-    if (id === 'max') everything(new C.Game(s, rng));
+    if (id === 'max') everything(new C.Game(s, rng)); else if (TIERS[id]) ascend(new C.Game(s, rng), id);
     for (const q of C.unread(s)) s.tale.read[q.id] = 1;
   }
   s.debugData = true; return s;
@@ -104,7 +118,7 @@ function corridor(g, depth) {
   if (!C.startRun(g)) return false; s.run.depth = depth; s.run.start = depth; s.endless = depth; s.endlessKills = 0; g.enemy = null; g.wait = .3; return true;
 }
 
-const DEBUG = { PRESETS, make, clearTo, level, wealth, allSkills, maxSkills, maxGear, loot, uniques, kens, everything, move, boss, guard, chapterBoss, rampage, defeat, die, away, corridor };
+const DEBUG = { PRESETS, make, clearTo, level, setLevel, ascend, wealth, allSkills, maxSkills, maxGear, loot, uniques, kens, everything, move, boss, guard, chapterBoss, rampage, defeat, die, away, corridor };
 C.DEBUG = DEBUG;
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -38,8 +38,10 @@ function sanitize(raw, now) {
   const b = newState(now), s = { ...b, ...raw };
   const num = (x, d, max = 1e15) => (Number.isFinite(x) && x >= 0 ? Math.min(x, max) : d);
   s.lv = Math.max(1, Math.floor(num(s.lv, 1, 1e8)));
-  for (const k of ['exp', 'gold', 'pts', 'endless', 'endlessKills', 'totalKills', 'bossWins', 'eliteWins', 'upgrades', 'deaths']) s[k] = Math.floor(num(s[k], 0));
-  s.stat = { str: num(s.stat.str, 0), vit: num(s.stat.vit, 0), grd: num(s.stat.grd, 0) };
+  for (const k of ['endless', 'endlessKills', 'totalKills', 'bossWins', 'eliteWins', 'upgrades', 'deaths']) s[k] = Math.floor(num(s[k], 0));
+  /* 持ち物の数は大きくなるので、上限をとても高くしておく */
+  for (const k of ['exp', 'gold', 'pts']) s[k] = Math.floor(num(s[k], 0, 1e60));
+  s.stat = { str: num(s.stat.str, 0, 1e60), vit: num(s.stat.vit, 0, 1e60), grd: num(s.stat.grd, 0, 1e60) };
   s.gear = { ...b.gear, ...s.gear }; for (const k in b.gear) s.gear[k] = Math.floor(num(s.gear[k], 0, 1e5));
   for (const k of ['mats', 'progress', 'region', 'beaten']) s[k] = b[k].map((d, i) => (Array.isArray(raw[k]) && raw[k][i] !== undefined ? raw[k][i] : d));
   s.region = s.region.map((x) => Math.min(REGIONS - 1, Math.floor(num(x, 0))));
