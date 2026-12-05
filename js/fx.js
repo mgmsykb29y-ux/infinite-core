@@ -83,21 +83,21 @@ let absorb = [];
 function stage4Event(e) {
   if (e.t === 'lineage') { const c = window.CORE.LINES[e.line].c; list.push({ k: 'column', c, t: 0, d: 1.4 }, { k: 'ring', c, t: 0, d: .9 }); burst(HX, HY, c, 140, 700, { sh: 1, s: 9, life: 1.4 }); quake(40, c); }
   if (e.t === 'core') { SFX.core(); buzz(30); }
-  if (e.t === 'rush') { rushing = true; aimAt = null; SFX.crack(); buzz([50, 30, 120]); quake(36, '#ffd1f4'); zoom = 1; say('体勢崩し！！', '#ff9ce6', 1.1, 76); list.push({ k: 'ring', c: '#ffd1f4', t: 0, d: .6 }); burst(FX, FY, '#ffb8ee', 110, 720, { sh: 1, s: 9 }); }
+  if (e.t === 'rush') { if (window.PSTYLE) window.PSTYLE.broke(); rushing = true; aimAt = null; SFX.crack(); buzz([50, 30, 120]); quake(36, '#ffd1f4'); zoom = 1; say('体勢崩し！！', '#ff9ce6', 1.1, 76); list.push({ k: 'ring', c: '#ffd1f4', t: 0, d: .6 }); burst(FX, FY, '#ffb8ee', 110, 720, { sh: 1, s: 9 }); }
   if (e.t === 'slash') {
-    blinkSide++; move('flurry', .22);
+    blinkSide++; move(window.PSTYLE ? window.PSTYLE.move('flurry') : 'flurry', .22);
     const a = aimAt && aimAt.a !== null && !e.auto ? aimAt.a : R(-Math.PI, Math.PI), x = aimAt && !e.auto ? Math.max(-150, Math.min(150, aimAt.x - FX)) : R(-80, 80), y = aimAt && !e.auto ? Math.max(-130, Math.min(130, aimAt.y - FY)) : R(-70, 80);
     const c = ['#9ffcff', '#ff8ae0', '#ffe66a'][e.n % 3];
-    list.push({ k: 'slash', c, t: 0, d: .3, a, x, y }); burst(FX + x, FY + y, c, 12, 520, { sh: 1, s: 6 }); shake = Math.max(shake, 8 + Math.min(10, e.n / 3)); knock = (e.n % 2 ? 26 : -18); SFX.slash(e.n);
+    if (!(window.PSTYLE && window.PSTYLE.slash(FX + x, FY + y, a, e.n))) { list.push({ k: 'slash', c, t: 0, d: .3, a, x, y }); burst(FX + x, FY + y, c, 12, 520, { sh: 1, s: 6 }); } shake = Math.max(shake, 8 + Math.min(10, e.n / 3)); knock = (e.n % 2 ? 26 : -18); SFX.slash(e.n);
   }
   if (e.t === 'finishready') { SFX.ready(); move('leap', 1.4); }
   if (e.t === 'finish') {
     rushing = false; const c = ['#aaaacc', '#8ffcff', '#ffe66a'][e.grade];
     say(['締め', 'フィニッシュ！', '連携フィニッシュ！！'][e.grade], c, 1.2 + e.grade * .5, 50 + e.grade * 20);
     if (e.gold) texts.push({ s: '追撃報酬 魔晶+' + fmt(e.gold), c: '#8ff0ff', t: 0, d: 1.8, y: 330, z: 28 });
-    move('blink', .55); list.push({ k: 'slashes', c, t: 0, d: .6 }); quake(14 + e.grade * 16, e.grade ? c : null);
+    move('blink', .55); if (!(window.PSTYLE && window.PSTYLE.finish(e.grade))) list.push({ k: 'slashes', c, t: 0, d: .6 }); quake(14 + e.grade * 16, e.grade ? c : null);
     if (e.grade) { SFX.boom(); list.push({ k: 'ring', c: '#fff', t: 0, d: .6 }); burst(FX, FY, c, 60 + e.grade * 60, 760, { sh: 1, s: 10 }); }
-    if (e.grade === 2) { SFX.parry(); buzz([60, 40, 60, 40, 220]); slow = .7; zoom = 1.4; list.push({ k: 'rift', c: '#ffe66a', t: -.08, d: .8 }, { k: 'column', c: '#ffe66a', t: 0, d: .9 }); }
+    if (e.grade === 2) { SFX.parry(); buzz([60, 40, 60, 40, 220]); slow = .7; zoom = 1.4; if (!(window.PSTYLE && window.PSTYLE.on())) list.push({ k: 'rift', c: '#ffe66a', t: -.08, d: .8 }, { k: 'column', c: '#ffe66a', t: 0, d: .9 }); }
   }
 }
 function stage3Event(e) {
@@ -158,7 +158,8 @@ function event(e) {
   if (e.t === 'secretart') special(e.k);
   if (e.t === 'dmg') damage(e);
   if (e.t === 'skill') { const sk = window.CORE.SKILL[e.id]; skill(sk); }
-  if (e.t === 'swing') { lunge = .3; if (!act && !rushing) move('dash', .34); list.push({ k: 'slash', c: '#9fc4ff', t: 0, d: .26, a: R(-1, -.4), x: R(-40, 40), y: R(-30, 50) }); burst(FX, FY + 20, '#cfe0ff', 8, 340, { s: 4, sh: 1 }); shake = Math.max(shake, 4); SFX.swing(); }
+  if (e.t === 'swing' && window.PSTYLE && window.PSTYLE.swing()) { lunge = .3; if (!act && !rushing) move(window.PSTYLE.move('dash'), .34); SFX.swing(); }
+  else if (e.t === 'swing') { lunge = .3; if (!act && !rushing) move('dash', .34); list.push({ k: 'slash', c: '#9fc4ff', t: 0, d: .26, a: R(-1, -.4), x: R(-40, 40), y: R(-30, 50) }); burst(FX, FY + 20, '#cfe0ff', 8, 340, { s: 4, sh: 1 }); shake = Math.max(shake, 4); SFX.swing(); }
   if (e.t === 'hurt') { heroHurt = .22; foeRush = { t: 0, d: e.big ? .55 : .34, big: e.big }; if (e.absorbed) { list.push({ k: 'guard', c: '#7fe8ff', t: 0, d: .4 }); SFX.shield(); nums.push({ x: HX, y: HY - 190, v: '防御 ' + fmt(e.absorbed), c: '#7fe8ff', t: 0, s: 30, tag: '' }); } if (e.v) { SFX.hurt(); nums.push({ x: HX + R(-40, 40), y: HY - 130, v: fmt(e.v), c: '#ff5d6e', t: 0, s: e.big ? 54 : 30, tag: '' }); } if (e.big) { quake(28, '#ff2244'); SFX.boom(); } else shake = Math.max(shake, 5); }
   if (e.t === 'heal') { SFX.heal(); burst(HX, HY, '#8dffb0', 30, 220, { g: -300, s: 6 }); nums.push({ x: HX, y: HY - 170, v: '+' + fmt(e.v), c: '#8dffb0', t: 0, s: 34, tag: '' }); }
   if (e.t === 'shield') { SFX.shield(); list.push({ k: 'guard', c: '#7fe8ff', t: 0, d: .7 }); }

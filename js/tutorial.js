@@ -45,7 +45,7 @@ const STEPS = [
   { id: 'rush', urgent: true, title: '追撃のしかた', tab: 'battle', target: '#stage', ok: true, when: (s, g) => !!g.rush && g.rush.phase === 'slash' && !g.rush.auto, need: (s) => s.finishes === 0,
     text: '「次へ」の後、画面を<b>なぞって斬りまくれ</b>！<br>最後に出る<b>縮む輪が内側の丸に重なった時</b>に押すと<b>連携フィニッシュ</b>。<br>手間なら下の「追撃：オート」でおまかせもできる（成果は控えめ）。' },
   { id: 'burst', urgent: true, title: '魔核暴走！', tab: 'battle', target: '#burstbtn', when: (s, g) => g.canBurst(), need: (s) => s.bursts === 0,
-    text: '<b>暴走ゲージ</b>が満ちた！<b>ここを押す</b>と魔物の大群を一掃し、大物に<b>魔核解放</b>！<br>光る<b>弱点コア</b>を砕き、なぞって斬り、輪で締めよう（押さなくても進みます）。', snap: (s) => s.bursts, done: (s, g) => !!g.fever || s.bursts > 0, praise: 'これが魔核暴走！戦いと「喰らう」でまた溜まる' },
+    text: '<b>暴走ゲージ</b>が満ちた！<b>ここを押す</b>と魔物の大群を一掃し、大物に<b>魔核解放</b>！<br><b>画面の案内通りに指を動かすと参加</b>できます。型を選び、<b>弱点コア</b>を砕いて、なぞって斬り、輪で締めよう（押さなくても進み、報酬は同じ）。', snap: (s) => s.bursts, done: (s, g) => !!g.fever || s.bursts > 0, praise: 'これが魔核暴走！戦いと「喰らう」でまた溜まる' },
   { id: 'parry', urgent: true, title: '大技を見切れ！', tab: 'battle', target: '#parrybtn', when: (s, g) => g.canParry() && g.enemy.charge <= g.parryWindow() * .85, need: (s) => s.parries === 0,
     text: '敵の大技の直前、<b>今ここを押せば</b>攻撃を打ち消して大反撃！', done: (s, g) => !g.enemy || !(g.enemy.charge > 0), praise: '見事！ゲージが残りわずかになったら押そう' },
   /* 急がないもの：「！」で知らせ、見たい時に見る。at＝おおよその解放時期（新しいものを先に知らせる） */

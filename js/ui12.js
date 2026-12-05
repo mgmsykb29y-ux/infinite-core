@@ -6,7 +6,8 @@ X.autoOps = function (p) {
   const { el, btn, state } = K(), s = state.settings, row = el('div', 'row');
   const a = btn('おまかせ暴走 ' + (s.autoBurst ? 'ON' : 'OFF'), () => { s.autoBurst = !s.autoBurst; }), b = btn('おまかせ喰らう ' + (s.autoEat ? 'ON' : 'OFF'), () => { s.autoEat = !s.autoEat; });
   a.dataset.k = 'autoburst'; b.dataset.k = 'autoeat'; a.setAttribute('aria-pressed', !!s.autoBurst); b.setAttribute('aria-pressed', !!s.autoEat); row.append(a, b);
-  p.append(el('h2', '', 'おまかせ操作'), row, el('p', 'sub', '暴走はゲージが満ちて6秒後に自動で始まります（暴走の報酬は手動と同じ）。喰らうは3秒後に効果6割で自動で行います。'));
+  const c = btn('暴走の操作 ' + (s.rampage !== false ? 'ON' : 'OFF'), () => { s.rampage = s.rampage === false; }, 'wide'); c.dataset.k = 'rampage'; c.setAttribute('aria-pressed', s.rampage !== false);
+  p.append(el('h2', '', 'おまかせ操作'), row, c, el('p', 'sub', '暴走中は指の動きで参加できます（押さなくても進み、報酬は同じ）。OFFにすると眺めるだけになります。暴走はゲージが満ちて6秒後に自動で始まります（暴走の報酬は手動と同じ）。喰らうは3秒後に効果6割で自動で行います。'));
   p.append(btn('物語の文字送り ' + (s.typing !== false ? 'ON' : 'OFF'), () => { s.typing = s.typing === false; }, 'wide'));
 };
 

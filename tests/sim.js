@@ -1,7 +1,7 @@
 // 自動プレイでストーリーの所要時間と進行不能を確認する
 //   expert : 構成を最適化し、大技に合わせて防御する
 //   casual : オート発動まかせ。強化や割り振りはときどきだけ
-const C = require('../js/stage19.js'), D = require('../js/data4.js');
+const C = require('../js/stage20.js'), D = require('../js/data4.js');
 function rnd(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /* lazy: 魔核解放・喰らう・見切り・進化・融合・覚醒・装備製作を一切使わず、おまかせ装備と強化だけ */
 /* idle : 戦闘中の新操作は使わないが、進化・融合・覚醒・製作はする */

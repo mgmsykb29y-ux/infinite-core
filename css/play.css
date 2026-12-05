@@ -1,0 +1,23 @@
+/* 暴走への参加（ui21） */
+#pcv{position:absolute;pointer-events:none;z-index:6}
+#pad{position:absolute;z-index:7;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pcv[hidden],#pad[hidden],#ptip[hidden],#ppick[hidden]{display:none}
+/* 受付の札は一行 */
+#ptip{position:absolute;left:10px;right:10px;top:6px;z-index:8;pointer-events:none;text-align:center;background:rgba(14,4,22,.88);border:2px solid #ffd45a;border-radius:12px;padding:2px 8px 6px;overflow:hidden;animation:pin .18s}
+#ptip b{display:block;font-size:15px;color:#ffe66a;line-height:1.3}#ptip small{display:none}
+#ptip i{position:absolute;left:0;bottom:0;height:4px;background:#ffd45a}
+#ptip.lord,#ptip.hold,#ptip.parry{top:auto;bottom:10px}
+#ptip.spin{top:auto;bottom:4px}
+#ptip.eyes,#ptip.seal,#ptip.bow{opacity:.93}
+#ptip.hold,#ptip.spin{border-color:#7ff4ff}#ptip.hold b,#ptip.spin b{color:#bff8ff}#ptip.hold i,#ptip.spin i{background:#7ff4ff}
+#ptip.parry{border-color:#ff6a6a}#ptip.parry b{color:#ffb0a0}#ptip.parry i{background:#ff6a6a}
+#ppick{position:absolute;left:8px;right:8px;bottom:10px;z-index:10;display:flex;gap:8px}
+#ppick button{flex:1;min-height:86px;border:2px solid var(--c);border-radius:14px;background:rgba(14,4,22,.93);box-shadow:0 0 16px var(--c);animation:pin .22s}
+#ppick b{display:block;font-size:26px;color:var(--c)}#ppick small{display:block;font-size:12px;color:#fff}
+@keyframes pin{from{transform:scale(1.25);opacity:0}}
+#stage.pq{animation:pq .22s linear}
+@keyframes pq{20%{transform:translate(var(--q),calc(var(--q)*-.6))}45%{transform:translate(calc(var(--q)*-.8),var(--q))}70%{transform:translate(calc(var(--q)*.5),calc(var(--q)*.4))}}
+/* 参加中は、戦いの札を隠し、弱点コアと追撃を演出より手前に置く */
+body.rampage #goalbox,body.rampage #newchip,body.rampage #talechip,body.rampage #fgoal{display:none!important}
+#stage.live #corebtn,#stage.live #rush{z-index:9}
+@media (max-height:640px){#ptip{padding:1px 8px 5px}#ptip.lord,#ptip.hold,#ptip.parry,#ptip.eyes,#ptip.seal{top:auto;bottom:4px}#ptip.bow{top:2px}}

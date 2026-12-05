@@ -225,5 +225,81 @@ function draw(c, rdt, k) {
   /* 画面の縁を締める */
   const v = c.createRadialGradient(360, 380, 270, 360, 380, 540); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
 }
-window.SWARM = { reset, draw, pile, phaseOf, get state() { return st; } };
+/* ---------- 参加操作（ui21 から呼ぶ） ---------- */
+let run = null;
+function kill(f, ang, col, force) { if (st.foes.includes(f)) { split(f, ang, col, force); return 1; } return 0; }
+/* 群れの主を撃ち抜く */
+function lordOn() { if (!st) return; st.lord = addFoe(500, 300, { s: 250 }); st.foes.pop(); st.lord.base = { x: 500, y: 300 }; st.lt = 0; for (let i = 0; i < 12; i++) addFoe(450 + R(-230, 230), 330 + R(-200, 190), { s: R(95, 140) }); }
+function lordOff() { if (st) st.lord = null; }
+function hold() { st.pending = null; st.next = Math.max(st.next, 1.3); }
+function pierce(done) {
+  if (!st || !st.lord) return;
+  const l = st.lord, h = st.hero, x0 = h.x, y0 = h.y, a = Math.atan2(l.y - y0, l.x - x0); hold();
+  for (let i = st.foes.length; i < 30; i++) { const b = R(0, TAU), r = R(120, 340); addFoe(l.x + Math.cos(b) * r, l.y + Math.sin(b) * r * .9, { s: R(85, 135) }); }
+  run = { t: 0, x0, y0, x: l.x, y: l.y, a, done, n: 0, hit: false };
+  cut(x0, y0, l.x + Math.cos(a) * 520, l.y + Math.sin(a) * 520, '#ffd45a', 90, .6); cut(x0, y0, l.x + Math.cos(a) * 520, l.y + Math.sin(a) * 520, '#ffffff', 28, .45);
+  flash('#ffffff', .5); st.shake = 24; snd('slash', st.snd++);
+}
+function step(dt) {
+  if (!st) return;
+  if (st.lord) { const l = st.lord; st.lt += dt; l.age += dt; l.x = l.base.x + Math.sin(st.lt * 2.1) * 95; l.y = l.base.y + Math.sin(st.lt * 3.3) * 50; }
+  if (!run) return; run.t += dt; const r = run, h = st.hero;
+  hold(); {
+    const q = Math.min(1, r.t / .16); h.x = h.fx = h.tx = r.x0 + (r.x + Math.cos(r.a) * 150 - r.x0) * q; h.y = h.fy = h.ty = r.y0 + (r.y + Math.sin(r.a) * 150 - r.y0) * q; h.m = 1;
+    if (q < 1) st.trail.push({ x: h.x, y: h.y, face: h.face, t: 0 });
+    if (!r.hit && r.t > .16) { r.hit = true; const l = st.lord; st.lord = null; if (l) { st.foes.push(l); split(l, r.a, '#ffd45a', 2.4); r.n++; } flash('#ffd45a', .8); st.shake = 46; st.zoom = 1.3; st.stop = .14; spark(r.x, r.y, '#ffd45a', 90, 1100, 1.4); st.waves.push({ ring: 1, t: 0, d: .6, c: '#ffd45a' }); snd('gakiin', 1.2); }
+    /* 誘爆：主を中心に、輪が広がるように弾ける */
+    if (r.hit) { const R0 = (r.t - .3) * 760; let k = 0; for (const f of st.foes.slice()) if (Math.hypot(f.x - r.x, f.y - r.y) < R0 && k < 4) { k++; r.n++; spark(f.x, f.y, '#ff8a3c', 16, 620, 1); st.pillars.push({ x: f.x, t: 0, d: .35, c: r.n % 2 ? '#ffd45a' : '#ff6a3c' }); split(f, Math.atan2(f.y - r.y, f.x - r.x), r.n % 2 ? '#ffd45a' : '#ff6a3c', 1.5); }
+      if (k) { st.shake = Math.max(st.shake, 20); if (r.n % 6 < k) snd('boom', .6); } }
+    if (r.t > 1.0) { const d = r.done, n = r.n; run = null; flash('#ffffff', .6); st.shake = 34; snd('boom', 1.1); d && d(n); }
+  }
+}
+/* 魔竜巻：円を描くほど育つ ／ 魔矢：引き絞って放つ ／ 追い打ち */
+function poke(x, y) { if (!st) return 0; for (let i = 0; i < 3; i++) addFoe(x + R(-80, 80), y + R(-70, 70), { s: R(80, 120) }); const a = R(-1, 1); cut(x - Math.cos(a) * 190, y - Math.sin(a) * 190, x + Math.cos(a) * 190, y + Math.sin(a) * 190, '#ffffff', 34, .3); let n = 0; for (const f of st.foes.slice()) if (Math.hypot(f.x - x, f.y - y) < 150) { n++; split(f, a, '#ff4fb0', 1.3); } flash('#ff4fb0', .18); st.shake = Math.max(st.shake, 10); snd('slash', st.snd++); return n; }
+function twister(x, y, p, dir) { if (!st) return; if (!st.tw) { st.tw = { x, y, p, dir, a: 0, feed: 0, kill: 0, n: 0 }; flash('#7ff4ff', .35); snd('draw'); } Object.assign(st.tw, { tx: x, ty: y, p, dir }); }
+function stepTwister(dt) {
+  const w = st && st.tw; if (!w || !dt) return; w.x += (w.tx - w.x) * Math.min(1, dt * 9); w.y += (w.ty - w.y) * Math.min(1, dt * 9); w.a += dt * (5 + w.p * 14) * w.dir;
+  const reach = 170 + w.p * 330; if ((w.feed -= dt) <= 0 && st.foes.length < 30) { w.feed = .11 - w.p * .06; const b = R(0, TAU); addFoe(w.x + Math.cos(b) * reach, w.y + Math.sin(b) * reach * .8, { s: R(80, 130) }); }
+  for (const f of st.foes) { const dx = f.x - w.x, dy = f.y - w.y, d = Math.hypot(dx, dy); if (d > reach + 60) continue; delete f.orbit; delete f.vin; const a = Math.atan2(dy, dx) + dt * w.dir * (2.5 + w.p * 6), nd = Math.max(20, d - dt * (90 + w.p * 330)); f.x = w.x + Math.cos(a) * nd; f.y = w.y + Math.sin(a) * nd - dt * 60 * w.p; f.r += dt * 9 * w.dir; }
+  if ((w.kill -= dt) <= 0) { const f = st.foes.find((q) => Math.hypot(q.x - w.x, q.y - w.y) < 75 + w.p * 60); if (f) { w.kill = .1 - w.p * .065; w.n++; split(f, w.a + 1.57, w.n % 2 ? '#7ff4ff' : '#d07bff', 1.5 + w.p); if (w.n % 4 === 0) snd('slash', st.snd++); } }
+  st.shake = Math.max(st.shake, 3 + w.p * 15); st.pending = null; st.next = Math.max(st.next, .4);
+}
+function twisterEnd() {
+  const w = st && st.tw; if (!w) return 0; st.tw = null; const list = st.foes.slice(); list.forEach((f, i) => split(f, i * 2.4, i % 2 ? '#7ff4ff' : '#d07bff', 1.8 + w.p));
+  flash('#bff8ff', .45 + w.p * .45); st.shake = 20 + w.p * 34; st.zoom = .6 + w.p * .8; spark(w.x, w.y, '#7ff4ff', 50 + w.p * 110, 800 + w.p * 700, 1.4); st.waves.push({ ring: 1, t: 0, d: .6, c: '#7ff4ff' }, { ring: 1, t: -.1, d: .7, c: '#d07bff' }); for (let i = 0; i < 3 + Math.round(w.p * 7); i++) st.pillars.push({ x: 60 + R(0, 600), t: -i * .03, d: .6, c: i % 2 ? '#7ff4ff' : '#d07bff' }); snd('boom', .7 + w.p * .4); if (w.p > .6) snd('gakiin', 1.1); return list.length;
+}
+function drawTwister(c) {
+  const w = st && st.tw; if (!w) return; const h = 230 + w.p * 330, top = w.y - h * .72;
+  c.save(); c.globalCompositeOperation = 'lighter'; glow(c, w.x, w.y, 110 + w.p * 170, '#7a3cff', .55); c.lineCap = 'round';
+  for (let i = 0; i < 12; i++) { const u = i / 11, y = top + (1 - u) * h, rx = 22 + u * (80 + w.p * 190), ox = Math.sin(w.a * .35 + i * .8) * 22 * (1 + w.p); for (let j = 0; j < 2; j++) { const a = w.a * (1.5 - u * .6) + i * .9 + j * Math.PI; for (const [wd, col, al] of [[13 + w.p * 9, i % 2 ? '#7ff4ff' : '#d07bff', .5], [3.5, '#ffffff', .85]]) { c.globalAlpha = al; c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.ellipse(w.x + ox, y, rx, rx * .25, 0, a, a + 1.9 + w.p * .8); c.stroke(); } } }
+  c.restore();
+}
+function arrow(a, p, done) {
+  if (!st) return; const x0 = 360, y0 = 540; for (let i = st.foes.length; i < 24; i++) { const d = R(120, 600), s = R(-120, 120); addFoe(x0 + Math.cos(a) * d - Math.sin(a) * s, y0 + Math.sin(a) * d + Math.cos(a) * s, { s: R(80, 130) }); }
+  hold(); st.arrow = { x0, y0, a, p, t: 0, n: 0, done }; flash('#ffffff', .4 + p * .3); st.shake = 18 + p * 20; snd('slash', st.snd++); snd('gakiin', .8 + p * .4);
+}
+function drawArrow(c, dt) {
+  const w = st && st.arrow; if (!w) return; w.t += dt; const reach = Math.min(1, w.t / .2) * 1000, ux = Math.cos(w.a), uy = Math.sin(w.a); hold();
+  let k = 0; for (const f of st.foes.slice()) { const dx = f.x - w.x0, dy = f.y - w.y0, al = dx * ux + dy * uy, off = Math.abs(-dx * uy + dy * ux); if (al < reach && off < 110 + w.p * 130 + Math.max(0, w.t - .3) * 900 && k < 5) { k++; w.n++; split(f, w.a + (-dx * uy + dy * ux > 0 ? 1.2 : -1.2), w.n % 2 ? '#ffd45a' : '#ff4fb0', 1.6 + w.p); } }
+  const fade = 1 - Math.max(0, (w.t - .3) / .55); if (fade > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(w.x0, w.y0); c.rotate(w.a); for (const [wd, col, al] of [[150 + w.p * 150, '#7a1cff', .35], [70 + w.p * 80, '#ff4fb0', .7], [30 + w.p * 34, '#ffd45a', .95], [11 + w.p * 12, '#ffffff', 1]]) { const h = wd * fade; c.globalAlpha = al * fade; c.fillStyle = col; c.beginPath(); c.moveTo(-60, 0); c.quadraticCurveTo(reach * .7, -h, reach + 90, 0); c.quadraticCurveTo(reach * .7, h, -60, 0); c.fill(); } for (let i = 0; i < 3; i++) { const v = (w.t * 2.4 + i / 3) % 1; c.globalAlpha = fade * (1 - v); c.strokeStyle = '#fff'; c.lineWidth = 9 * (1 - v); c.beginPath(); c.ellipse(v * 620, 0, 20 + v * 40, 60 + v * 150 * (.5 + w.p), 0, 0, TAU); c.stroke(); } c.restore(); }
+  if (w.t > .75) { st.arrow = null; st.zoom = .8 + w.p * .6; flash('#ffffff', .5); snd('boom', .8 + w.p * .4); w.done && w.done(w.n); }
+}
+/* 主の絵 */
+function over(c) {
+  if (!st) return; const l = st.lord, now = performance.now() / 1000;
+  if (l) { c.save(); c.globalCompositeOperation = 'lighter'; glow(c, l.x, l.y, 190, '#ffb020', .75); c.strokeStyle = '#ffd45a'; c.lineWidth = 6; for (let i = 0; i < 12; i++) { const a = now * 1.6 + i * TAU / 12; c.beginPath(); c.moveTo(l.x + Math.cos(a) * 135, l.y + Math.sin(a) * 135); c.lineTo(l.x + Math.cos(a) * 175, l.y + Math.sin(a) * 175); c.stroke(); } c.restore(); foe(c, l, false); c.save(); c.fillStyle = '#ffd45a'; c.strokeStyle = '#3a1c00'; c.lineWidth = 6; c.beginPath(); const y = l.y - l.s * .52; c.moveTo(l.x - 50, y); c.lineTo(l.x - 56, y - 52); c.lineTo(l.x - 24, y - 26); c.lineTo(l.x, y - 66); c.lineTo(l.x + 24, y - 26); c.lineTo(l.x + 56, y - 52); c.lineTo(l.x + 50, y); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+}
+function boom(grade, done) {
+  if (!st) return;
+  const list = st.foes.slice(); for (let i = list.length; i < 12 + grade * 10; i++) list.push(addFoe(450 + R(-150, 150), 330 + R(-130, 140), { s: R(90, 160) }));
+  list.forEach((f) => split(f, R(-3, 3), pick(COL), 1.4 + grade * .6));
+  flash(grade === 2 ? '#ffffff' : '#7ff4ff', .55 + grade * .22); st.shake = 24 + grade * 16; st.zoom = .6 + grade * .45; st.stop = .05 + grade * .04;
+  spark(450, 330, '#7ff4ff', 50 + grade * 80, 900 + grade * 320, 1.4); for (let i = 0; i < 30 + grade * 30; i++) shard(450 + R(-120, 120), 330 + R(-100, 100));
+  st.waves.push({ ring: 1, t: 0, d: .6, c: '#7ff4ff' }); if (grade) st.waves.push({ ring: 1, t: -.1, d: .7, c: '#ff4fb0' });
+  for (let i = 0; i < grade * 4; i++) st.pillars.push({ x: 70 + i * 82 + R(-20, 20), t: -i * .03, d: .75, c: pick(COL.slice(0, 4)) });
+  snd('boom', .7 + grade * .25); if (grade) snd('gakiin', .9 + grade * .2); if (grade === 2) snd('annihilate');
+  done && done(list.length);
+}
+{ const d0 = draw; draw = (c, dt, k) => { step(dt); stepTwister(dt); d0(c, dt, k); over(c); drawTwister(c); drawArrow(c, dt); }; const r0 = reset; reset = (e) => { run = null; r0(e); }; }
+window.SWARM = { reset, draw, pile, phaseOf, lordOn, lordOff, pierce, poke, twister, twisterEnd, arrow, boom, get state() { return st; } };
 })();

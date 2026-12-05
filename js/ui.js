@@ -230,8 +230,8 @@ function updateRush() {
   box.hidden = !r;
   if (r) {
     const head = $('#rushhead'), slashing = r.phase === 'slash';
-    head.children[0].textContent = slashing ? (r.auto ? '追撃中（オート）' : 'なぞって斬れ！') : '締めの一撃！';
-    head.children[1].textContent = `${r.n} 斬`; head.children[2].style.width = Math.max(0, r.t / (slashing ? r.max : C.RUSH.finish)) * 100 + '%';
+    head.children[0].textContent = slashing ? (r.auto ? '追撃中（オート）' : window.PSTYLE ? window.PSTYLE.rushWord('なぞって斬れ！') : 'なぞって斬れ！') : '締めの一撃！';
+    head.children[1].textContent = `${r.show || r.n} 斬`; head.children[2].style.width = Math.max(0, r.t / (slashing ? r.max : C.RUSH.finish)) * 100 + '%';
     fb.hidden = slashing;
     if (!slashing) { const now = g.finishGrade() === 2; fb.classList.toggle('now', now); fb.lastElementChild.textContent = r.auto ? 'おまかせ' : now ? '今！' : '待て'; fb.firstElementChild.style.transform = `scale(${1 + Math.max(0, r.t - C.RUSH.perfect[0] - .15) * 1.15})`; }
   }
@@ -605,7 +605,7 @@ function go(t, view, x) {
   setTab(t);
 }
 function inviteCourse(st) { F.SFX.learn(); modal('新しくできることがあります', `<div class="get" style="--c:#6fe8ff"><strong>${st.label}</strong><p>押す場所を順に示して案内します（${st.steps.length}手順）。</p></div><p class="sub">「あとで」を選んでも、画面上の「！」や「記録」からいつでも見られます。</p>`, [{ n: 'あとで' }, { n: '案内を見る', cls: 'primary', f: () => T.begin(st.id, state) }], 'invite'); }
-window.UIK = { fold, go, invite: inviteCourse, load: (s) => { start(s); setTab('battle'); updateTabs(); }, clearModals: () => { queue.length = 0; holdUntil = 0; showModal(); $('#story').hidden = true; }, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
+window.UIK = { get paused() { return !$('#modal').hidden || !$('#story').hidden || holding() || T.paused; }, fold, go, invite: inviteCourse, load: (s) => { start(s); setTab('battle'); updateTabs(); }, clearModals: () => { queue.length = 0; holdUntil = 0; showModal(); $('#story').hidden = true; }, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
 
 
 /* ---- 起動とループ ---- */
