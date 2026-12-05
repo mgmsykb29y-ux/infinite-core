@@ -4,20 +4,21 @@ const D = window.DATA, C = window.CORE, F = window.FXS, G = C.DEBUG, K = () => w
 const $ = (q) => document.querySelector(q);
 
 /* 本編側の入口は隠してある（手順は画面のどこにも書かない） */
-const knock = { n: 0, at: 0, timer: 0 };
-function secret(node, then) {
-  node.classList.add('quiet');
-  const stop = () => { clearTimeout(knock.timer); knock.timer = 0; };
-  node.addEventListener('pointerdown', () => {
-    const now = Date.now(); if (now - knock.at > 1500) knock.n = 0; knock.at = now; knock.n++; stop();
-    /* 5回続けて押した後の、6回目を2秒押し続ける */
-    if (knock.n === 6) knock.timer = setTimeout(() => { knock.n = 0; then(); }, 2000);
-    else if (knock.n > 6) knock.n = 1;
-  });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(t, () => { if (knock.timer) { stop(); knock.n = 0; } else knock.at = Date.now(); });
-  node.addEventListener('contextmenu', (e) => e.preventDefault());
-}
-function switchTo(d) { const { save } = K(); save(); MODE.switchTo(d); location.reload(); }
+const knock = { n: 0, at: 0, timer: 0, x: 0, y: 0, then: null };
+const stop = () => { clearTimeout(knock.timer); knock.timer = 0; };
+function secret(node, then) { node.classList.add('quiet'); knock.then = then; }
+/* 画面は戦闘中に作り直されるので、押した場所の判定は文書全体で受ける */
+document.addEventListener('pointerdown', (e) => {
+  const hit = e.target.closest && e.target.closest('.ver.quiet'); stop();
+  if (!hit) { knock.n = 0; return; }
+  if (Date.now() - knock.at > 5000) knock.n = 0;
+  knock.at = Date.now(); knock.x = e.clientX; knock.y = e.clientY; knock.n++;
+  /* 5回押した後なら、どの回でも2秒押し続ければ開く */
+  if (knock.n > 5) knock.timer = setTimeout(() => { knock.timer = 0; knock.n = 0; if (knock.then) knock.then(); }, 2000);
+}, true);
+document.addEventListener('pointermove', (e) => { if (knock.timer && Math.hypot(e.clientX - knock.x, e.clientY - knock.y) > 40) stop(); }, true);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { stop(); if (knock.n) knock.at = Date.now(); }, true);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.ver.quiet')) e.preventDefault(); });
 X.devEntry = function (p, version) {
   const { el, btn, modal } = K();
   if (MODE.debug) { p.append(el('h2', '', 'デバッグ用の保存枠で遊んでいます'), btn('操作盤を開く', () => { open(); }, 'primary wide'), btn('本編に戻る', () => switchTo(false), 'wide')); return; }
