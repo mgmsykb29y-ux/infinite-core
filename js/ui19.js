@@ -12,14 +12,17 @@ const over = el('div'); over.id = 'fover'; over.hidden = true; document.body.app
 const relBar = el('div'); relBar.id = 'rel'; relBar.hidden = true; relBar.innerHTML = '<b>魔核解放中　弱点コアを砕き、締めろ</b>'; $('#stage').append(relBar);
 const note = el('div'); note.id = 'fnote'; note.hidden = true; $('#stage').append(note);
 const flashEl = el('div'); flashEl.id = 'fflash'; document.body.append(flashEl);
-function flash(c) { flashEl.style.background = c; flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); }
-function buzz(p) { if (navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
+/* 設定「画面の揺れと閃光」「端末の振動」「効果音」を、暴走の演出にも効かせる */
+const opt = () => (game() && game().s.settings) || {};
+const quake = () => { const o = opt(); return o.shake === false ? { shake: 0, flash: .22 } : o.shakeSoft ? { shake: .4, flash: .55 } : { shake: 1, flash: 1 }; };
+function flash(c) { flashEl.style.filter = `opacity(${quake().flash})`; flashEl.style.background = c; flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); }
+function buzz(p) { if (opt().vibe !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
 
 /* ---- 効果音：重低音と金属は暴走中だけ。それ以外は元の音のまま ---- */
-let S = null, actx = null;
-function audio() { try { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); S = window.PSFX.make(actx); } if (actx.state !== 'running') actx.resume(); } catch (e) {} }
+let S = null, actx = null, vol = null;
+function audio() { try { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); vol = actx.createGain(); vol.connect(actx.destination); S = window.PSFX.make(actx, vol); } if (actx.state !== 'running') actx.resume(); } catch (e) {} }
 document.addEventListener('pointerdown', audio, { capture: true });
-const snd = (name, ...a) => { if (S && actx.state === 'running' && !document.hidden) S[name](...a); };
+const snd = (name, ...a) => { const o = opt(); if (S && o.sound !== false && actx.state === 'running' && !document.hidden) { vol.gain.value = Math.min(1.05, (o.vol ?? .6) / .6); S[name](...a); } };
 const raging = () => { const g = game(), f = g && g.fever; return !!f && f.mode !== 'result'; };
 const O = Object.assign({}, F.SFX), during = (name, f) => (...a) => (raging() && S ? f(...a) : O[name] && O[name](...a));
 Object.assign(F.SFX, {
@@ -61,7 +64,7 @@ function foes(s) {
 function begin(kind) {
   audio(); flash('radial-gradient(circle,#fff,#ff2a8a 40%,transparent 75%)'); snd('fever'); buzz([80, 40, 160]); close(); note.hidden = true;
   shown = 0; rank = 0; pop = 0; word = null; ready = false;
-  if (kind === 'swarm') { window.SWARM.reset({ defs: foes(game().s), state: dress, snd: (n, ...a) => { snd(n, ...a); if (n === 'annihilate') buzz([120, 40, 220]); } }); ready = true; }
+  if (kind === 'swarm') { window.SWARM.reset({ defs: foes(game().s), state: dress, quake, snd: (n, ...a) => { snd(n, ...a); if (n === 'annihilate') buzz([120, 40, 220]); } }); ready = true; }
   else F.say('魔核暴走！！', '#ff7ad0', 1.6, 90);
 }
 function aura(W, H) {

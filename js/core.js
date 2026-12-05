@@ -380,7 +380,8 @@ class Game {
 
 /* 放置報酬。起動中の約半分の効率。ボス・スキル習得は対象外 */
 function offline(s, now) {
-  const from = Math.max(s.lastSeen, 0);
+  /* すでに受け取った時刻より前の分は数えない（時計を戻してから進め直しても二重にならない） */
+  const from = Math.max(s.lastSeen, s.maxSeen || 0, 0);
   /* 端末の時計を戻した場合は何も与えない */
   if (now < s.maxSeen - 120000) { s.lastSeen = now; return null; }
   const boost = hooks.offline(s), sec = Math.min(boost.cap, Math.floor((now - from) / 1000));

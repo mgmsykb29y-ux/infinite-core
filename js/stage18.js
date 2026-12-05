@@ -242,5 +242,21 @@ P.tick = function (dt) {
 };
 
 Object.assign(C, { FEVER, FEVERPASSIVE: PASSIVE, FEVERRANK: RANK, feverPassives: passives, feverRank: rank, feverNextPassive: nextPassive, feverNextRank: nextRank, feverInterval: interval, feverInPlace: inPlace });
+/* 姿が似ていた魔物を、色と飾りで描き分ける：[体の色, 縁の色, 足す飾り...] */
+{
+  const LOOK = {
+    造形主プロメ: ['#6b3a1c', '#ffbf8a', 'armor', 'chain'], 景品の宝箱: ['#8a1f6b', '#ffb0e6', 'crown', 'sparkle'], 玉座の影法師: ['#14101c', '#b89cff', 'chain', 'flame'],
+    重力の巨拳: ['#101018', '#d0d0ff', 'orbit', 'rings'], 氷柱の巨腕: ['#2a6f96', '#e8fbff', 'crystal', 'shard'], 古竜の指先: ['#3f4a1c', '#d9ff6a', 'horns', 'flame'],
+    原初の氷柱: ['#14586e', '#d8fbff', 'crystal', 'shard'], 大司書ムネモス: ['#4a3a14', '#ffe39a', 'rings', 'staff'], 竜都の衛兵: ['#3a1030', '#ff9ad0', 'armor', 'spear', 'helmet'],
+    門衛の双角牛: ['#14384a', '#7fe8ff', 'armor', 'chain'], 砂海の牙虫: ['#a8621c', '#ffcf5a', 'horns', 'flame'], 円卓の長ゼオン: ['#6b5a10', '#fff27a', 'nova', 'sword'],
+    霜の花弁蝶: ['#245a8a', '#dff6ff', 'crystal', 'sparkle'], 鎖の聖騎士: ['#6b5410', '#ffe08a', 'chain', 'sword', 'halo'], 根源神アルケー: ['#0a0612', '#ff7ae0', 'wings', 'orbit'],
+    始祖竜アポフィス: ['#150c28', '#9dffb0', 'horns', 'halo'], 無言の面: ['#22252e', '#d8d8e8', 'chain', 'hood'],
+  };
+  for (const a of D.AREAS) for (const e of [...a.enemies, a.boss]) {
+    const v = e && LOOK[e.n]; if (!v || !e.art) continue;
+    const [kind, , , size, ...acc] = e.art; e.art = [kind, v[0], v[1], size, ...new Set([...acc, ...v.slice(2)])];
+  }
+}
+
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

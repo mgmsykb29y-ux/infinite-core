@@ -232,6 +232,22 @@ function background(area) {
   g.strokeStyle = a.fog; g.globalAlpha = .25; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(FX, 520, 110 + i * 80, 22 + i * 15, 0, 0, TAU); g.stroke(); } g.globalAlpha = .45; g.beginPath(); g.ellipse(HX, 710, 105, 17, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
   return (bgCache[area] = { cv, fog: a.fog });
 }
+/* 絵の左右の余白に、同じ景色を折り返して敷く（土地か大きさが変わった時だけ描く） */
+let backKey = '';
+function backdrop(cv, bg, area, dim) {
+  const box = cv.parentElement; if (!box) return;
+  const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
+  const key = [area, w, h, dim].join(); let back = box.querySelector('#backdrop');
+  if (back && backKey === key) return;
+  if (!back) { back = document.createElement('canvas'); back.id = 'backdrop'; box.prepend(back); }
+  backKey = key; back.width = w; back.height = h;
+  const g = back.getContext('2d'), k = Math.min(w / cv.width, h / cv.height), cw = cv.width * k, ch = cv.height * k, x = (w - cw) / 2, y = (h - ch) / 2;
+  const put = (dx, flip) => { g.save(); g.translate(dx, y); if (flip) { g.translate(cw, 0); g.scale(-1, 1); } g.drawImage(bg.cv, 60, 60, W, H, 0, 0, cw, ch); g.restore(); };
+  put(x, false); for (let i = 1; i * cw - cw < x; i++) { put(x - cw * i, i % 2 === 1); put(x + cw * i, i % 2 === 1); }
+  const side = (x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, 'rgba(0,0,0,.3)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), h); };
+  if (x > 1) { side(0, x); side(w, w - x); }
+  if (dim) { g.fillStyle = dim > 1 ? 'rgba(4,0,10,.8)' : 'rgba(10,0,40,.42)'; g.fillRect(0, 0, w, h); }
+}
 function drawFx(g, f) {
   const p = f.t / f.d, glowDot = window.ART.glowDot; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = f.c; g.fillStyle = f.c; g.shadowColor = f.c; g.shadowBlur = 22;
   if (f.k === 'ring') { g.globalAlpha = 1 - p; g.lineWidth = 24 * (1 - p) + 2; g.beginPath(); g.ellipse(FX, FY, p * 480, p * 360, 0, 0, TAU); g.stroke(); }
@@ -260,7 +276,7 @@ function render(g, game, t, rdt, mini) {
   if (zoom > 0) { const z = 1 + Math.min(1, zoom) * .14; g.translate(FX - 70, FY + 60); g.scale(z, z); g.translate(70 - FX, -FY - 60); }
   if (shake > .5 && opts.shake) { const q = opts.shakeSoft ? shake * .4 : shake; g.translate(R(-q, q), R(-q, q)); const z = 1 + q * .0015; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); }
   shake *= Math.pow(.004, dt);
-  if (!mini) g.drawImage(bg.cv, -60, -60);
+  if (!mini) { g.drawImage(bg.cv, -60, -60); backdrop(g.canvas, bg, s.area, game.fever && game.fever.mode === 'swarm' ? 2 : game.rush ? 1 : 0); }
   if (game.rush) { g.fillStyle = 'rgba(10,0,40,.42)'; g.fillRect(-60, -60, W + 120, H + 120); g.save(); g.strokeStyle = '#9ffcff'; g.lineWidth = 2; for (let i = 0; i < 16; i++) { const y = (i * 131 + t * 40) % H, x = W - ((t * (900 + (i % 5) * 220) + i * 233) % (W + 300)); g.globalAlpha = .28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 150, y); g.stroke(); } g.restore(); }
   for (let i = 0; i < 26; i++) { const x = (i * 173 + Math.sin(t + i) * 30) % W, y = H - ((t * (16 + (i % 7) * 8) + i * 97) % H); g.fillStyle = i % 3 ? bg.fog : '#f0c46a'; g.globalAlpha = .22 + .25 * Math.sin(t * 3 + i); g.fillRect(x, y, 3, 3); } g.globalAlpha = 1;
   hurtT -= dt; lunge -= dt; heroHurt -= dt;

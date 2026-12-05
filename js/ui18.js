@@ -8,6 +8,7 @@ const ICON = {
   w: '<path d="M34 4l8 0 0 8-18 20-8-8zM12 26l12 12-4 4-4-4-8 8-4-4 8-8-4-4z"/>',
   a: '<path d="M10 8l8-4 5 5 5-5 8 4 4 12-8 3v19H14V23l-8-3z"/>',
   c: '<path d="M23 3l8 8-8 8-8-8zM23 16a14 14 0 1 0 .1 0zm0 6a8 8 0 1 1-.1 0z" fill-rule="evenodd"/>',
+  r: '<path d="M7 33V11l9 9 7-15 7 15 9-9v22zM9 37h28v5H9z"/>',
 };
 /* 格が上がるほど、絵の飾りが増える：稀=輪、秘=四方の刃、神=後光と翼、唯一=回る紋 */
 const deco = (n, sc) => {
@@ -55,7 +56,7 @@ function lootItem(e) {
 }
 function lootRegalia(id) {
   const p = C.PART[id];
-  queue.push({ color: '#ffd45a', level: 2, big: false, icon: 'c', head: '遺装がドロップ！', tag: '<span class="mq" style="--c:#ffd45a">遺装</span>', name: p.n, body: '', note: '装備タブの「遺装」に入った' });
+  queue.push({ color: '#ffd45a', level: 2, big: false, icon: 'r', head: '遺装がドロップ！', tag: '<span class="mq" style="--c:#ffd45a">遺装</span>', name: p.n, body: '', note: '装備タブの「遺装」に入った' });
   show();
 }
 X.lootBusy = busy; X.lootClose = () => { queue.length = 0; close(); }; X.lootShow = lootItem;

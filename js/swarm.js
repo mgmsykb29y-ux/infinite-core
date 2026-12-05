@@ -195,7 +195,7 @@ function draw(c, rdt, k) {
   st.shake *= Math.pow(.006, rdt); st.zoom = Math.max(0, st.zoom - rdt * 3.4); st.flash = Math.max(0, st.flash - rdt * 3.6);
   const ph = st.phase, hold = ph === 'final' && fin && !fin.done;
   c.save();
-  const z = 1 + st.zoom * .09 + (ph === 'gather' ? (k - .66) * .5 : 0); c.translate(360, 380); c.scale(z, z); c.rotate((Math.random() - .5) * st.shake * .0016); c.translate(-360 + R(-st.shake, st.shake) * .8, -380 + R(-st.shake, st.shake) * .8);
+  const z = 1 + st.zoom * .09 + (ph === 'gather' ? (k - .66) * .5 : 0); c.translate(360, 380); c.scale(z, z); const q = env.quake ? env.quake() : { shake: 1, flash: 1 }, sh = st.shake * q.shake; c.rotate((Math.random() - .5) * sh * .0016); c.translate(-360 + R(-sh, sh) * .8, -380 + R(-sh, sh) * .8);
   background(c, k, ph);
   if (ph === 'gather') { c.save(); glow(c, 450, 330, 210, '#7ff4ff', .45); c.fillStyle = '#02000a'; c.beginPath(); c.arc(450, 330, 36 + (k - .66) * 330, 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { c.strokeStyle = i % 2 ? '#c07bff' : '#7ff4ff'; c.lineWidth = 7 - i; c.beginPath(); const r = 60 + (k - .66) * 330 + i * 30; c.arc(450, 330, r, st.t * (7 - i) + i, st.t * (7 - i) + i + 3.6); c.stroke(); } c.restore(); }
   if (hold) { c.fillStyle = `rgba(0,0,6,${.88})`; c.fillRect(-80, -80, W + 160, H + 160); }
@@ -221,7 +221,7 @@ function draw(c, rdt, k) {
     if (q > .16) { const s = ease((q - .16) / .18); c.save(); c.translate(360, 300); c.scale(2.2 - 1.2 * s, 2.2 - 1.2 * s); c.rotate(-.08); c.globalAlpha = s; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 190px serif'; c.lineJoin = 'round'; c.lineWidth = 24; c.strokeStyle = '#2a0018'; c.strokeText('一掃', 0, 0); const g = c.createLinearGradient(0, -90, 0, 90); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#ffd45a'); g.addColorStop(1, '#ff2f6f'); c.fillStyle = g; c.fillText('一掃', 0, 0); c.restore(); }
   }
   cutin(c, k);
-  if (st.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(.9, st.flash); c.fillStyle = st.fcol; c.fillRect(0, 0, W, H); c.restore(); }
+  if (st.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(.9, st.flash) * (env.quake ? env.quake().flash : 1); c.fillStyle = st.fcol; c.fillRect(0, 0, W, H); c.restore(); }
   /* 画面の縁を締める */
   const v = c.createRadialGradient(360, 380, 270, 360, 380, 540); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
 }

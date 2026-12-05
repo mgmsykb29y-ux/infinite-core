@@ -543,3 +543,13 @@ console.log('第3段階OK');
     A.ok(count >= 2 && worst < 60, 'fever ' + count + ' ' + worst); for (const v of [g.hero.hp, g.s.gold, g.s.exp]) A.ok(Number.isFinite(v)); }
   console.log('v13 魔核暴走 OK');
 }
+
+/* v13.1：時計を進める→戻す→また進める、で放置報酬が二重にならない */
+{
+  const C2 = require('../js/stage18.js'), assert2 = require('assert');
+  const s = C2.newState(0), T = 1.8e12; s.lastSeen = s.maxSeen = T;
+  assert2.ok(C2.offline(s, T + 86400e3)); assert2.strictEqual(C2.offline(s, T), null); s.lastSeen = T;
+  assert2.strictEqual(C2.offline(s, T + 86400e3), null);
+  assert2.ok(C2.offline(s, T + 2 * 86400e3));
+  console.log('ok v13.1 放置報酬の二重受け取りなし');
+}
