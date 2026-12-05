@@ -180,7 +180,7 @@ function fuse(s, a, b, ev) {
 
 /* ---------- 新要素の解放：制覇したエリア数に応じて1つずつ ---------- */
 const UNLOCKS = [
-  { k: 'eat', area: 2, n: '喰らう' }, { k: 'core', area: 3, n: '弱点コアと追撃' }, { k: 'burst', area: 5, n: '魔核解放' }, { k: 'parry', area: 7, n: '見切り' }, { k: 'evolve', area: 8, n: 'スキル進化' },
+  { k: 'eat', area: 2, n: '喰らう' }, { k: 'core', area: 2, n: '弱点コアと追撃' }, { k: 'burst', area: 2, n: '魔核暴走' }, { k: 'parry', area: 7, n: '見切り' }, { k: 'evolve', area: 8, n: 'スキル進化' },
   { k: 'fuse', area: 13, n: 'スキル融合' }, { k: 'awaken', area: 15, n: '覚醒' },
 ];
 /* 前の版ですでに使った要素は、使えるままにする */

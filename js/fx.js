@@ -107,7 +107,7 @@ function stage3Event(e) {
   if (e.t === 'undying') { SFX.evolve(); buzz([120, 50, 120]); quake(36, '#ff9a5a'); say('不死！', '#ffb060', 1.8, 80); list.push({ k: 'column', c: '#ff9a5a', t: 0, d: 1 }); }
 }
 function stage2Event(e) {
-  if (e.t === 'burstready') { SFX.burstready(); say('魔核が満ちた！', '#8ffcff', 1.6); }
+  if (e.t === 'burstready') { SFX.burstready(); say('暴走の力が満ちた！', '#8ffcff', 1.6); }
   if (e.t === 'burst') { SFX.burst(); buzz([40, 40, 60, 40, 200]); quake(46, '#bff8ff'); say('魔核解放', '#9ffcff', 2, 110); list.push({ k: 'column', c: '#9ffcff', t: 0, d: 1.4 }, { k: 'ring', c: '#9ffcff', t: 0, d: .7 }, { k: 'ring', c: '#ff6bd5', t: -.2, d: .8 }, { k: 'rift', c: '#ff6bd5', t: 0, d: .8 }); burst(HX, HY, '#9ffcff', 150, 780, { sh: 1, s: 9, life: 1.3 }); burst(FX, FY, '#ff8ae0', 100, 650, { s: 10 }); }
   if (e.t === 'burstend') say('魔核が静まった', '#8aa8b8', 1);
   if (e.t === 'parry') { SFX.parry(); buzz([90, 50, 160]); quake(42, '#ffffff'); say('見切り！！', '#ffe66a', 1.8, 100); list.push({ k: 'guard', c: '#ffe66a', t: 0, d: .7 }, { k: 'slashes', c: '#ffe66a', t: 0, d: .8 }, { k: 'ring', c: '#fff', t: 0, d: .5 }); burst(HX + 100, HY - 60, '#fff4b0', 70, 700, { sh: 1, s: 8 }); burst(FX, FY, '#ffe66a', 90, 650, { sh: 1 }); }

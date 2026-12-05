@@ -4,9 +4,9 @@ const D = window.DATA, C = window.CORE, F = window.FXS, fmt = F.fmt, K = () => w
 
 X.autoOps = function (p) {
   const { el, btn, state } = K(), s = state.settings, row = el('div', 'row');
-  const a = btn('おまかせ解放 ' + (s.autoBurst ? 'ON' : 'OFF'), () => { s.autoBurst = !s.autoBurst; }), b = btn('おまかせ喰らう ' + (s.autoEat ? 'ON' : 'OFF'), () => { s.autoEat = !s.autoEat; });
+  const a = btn('おまかせ暴走 ' + (s.autoBurst ? 'ON' : 'OFF'), () => { s.autoBurst = !s.autoBurst; }), b = btn('おまかせ喰らう ' + (s.autoEat ? 'ON' : 'OFF'), () => { s.autoEat = !s.autoEat; });
   a.dataset.k = 'autoburst'; b.dataset.k = 'autoeat'; a.setAttribute('aria-pressed', !!s.autoBurst); b.setAttribute('aria-pressed', !!s.autoEat); row.append(a, b);
-  p.append(el('h2', '', 'おまかせ操作'), row, el('p', 'sub', '手動より弱めです。解放はゲージが満ちて6秒後、喰らうは3秒後に効果6割で自動で行います。自分で押せばすぐ・全力で発動します。'));
+  p.append(el('h2', '', 'おまかせ操作'), row, el('p', 'sub', '暴走はゲージが満ちて6秒後に自動で始まります（暴走の報酬は手動と同じ）。喰らうは3秒後に効果6割で自動で行います。'));
   p.append(btn('物語の文字送り ' + (s.typing !== false ? 'ON' : 'OFF'), () => { s.typing = s.typing === false; }, 'wide'));
 };
 

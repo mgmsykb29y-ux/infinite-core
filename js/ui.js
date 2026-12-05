@@ -255,8 +255,8 @@ function updateStage() {
   const s = state, h = game.hero, e = game.enemy;
   updateRush();
   const bb = $('#burstbtn'); bb.hidden = !C.has(s, 'burst');
-  const full = s.burst >= 100, on = h.burstT > 0;
-  bb.style.setProperty('--p', (on ? (h.burstT / (game.burstMax || 8)) * 100 : s.burst) + '%'); bb.classList.toggle('ready', full && !on); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? Math.ceil(h.burstT) + '秒' : full ? '押せ！' : Math.floor(s.burst) + '%';
+  const fv = game.fever, full = s.burst >= 100 && !fv, on = !!fv || h.burstT > 0;
+  bb.style.setProperty('--p', (on ? 100 : s.burst) + '%'); bb.classList.toggle('ready', full); bb.classList.toggle('on', on); bb.lastElementChild.textContent = on ? '暴走中' : full ? '押せ！' : Math.floor(s.burst) + '%';
   const pb = $('#parrybtn'), charging = !!(C.has(s, 'parry') && e && !e.done && e.charge > 0 && h.hp > 0);
   pb.hidden = !charging || !!game.rush;
   if (charging) { const now = !e.parryLock && e.charge <= game.parryWindow(); pb.className = e.parryLock ? 'locked' : now ? 'now' : ''; pb.firstElementChild.textContent = e.parryLock ? '早すぎた' : now ? '今だ！見切れ！' : '見切り…待て'; pb.lastElementChild.textContent = e.parryLock ? '盾スキルで防ごう' : now ? '押す！' : 'ゲージが残りわずかで押す'; pb.style.setProperty('--p', (e.charge / e.chargeT) * 100 + '%'); pb.style.setProperty('--w', (game.parryWindow() / e.chargeT) * 100 + '%'); }
@@ -566,7 +566,7 @@ function pSys(p) {
     p.append(btn(`案内を見返す（${seen.length}件）　${showCourses ? '▲' : '▼'}`, () => { showCourses = !showCourses; }, 'wide'));
     if (showCourses) { const g = el('div', 'courselist'); for (const c of seen) { const b = btn(c.label, () => { state.tutOff = false; setTab('battle'); T.begin(c.id, state); return false; }); b.dataset.course = c.id; g.append(b); } p.append(g); }
   }
-  p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>攻撃で魔核ゲージが溜まったら「魔核解放」。時々光る「弱点コア」を押して砕くと体勢が崩れ、画面をなぞって追撃、縮む輪に合わせて押すと連携フィニッシュ（オートにもできます）。<br>ほかの画面では上のミニ窓で戦闘が続き、窓を押すと戦闘画面へ戻ります。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
+  p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>暴走ゲージが満ちたら「魔核暴走」を押すと、魔物の大群を一掃し、現れた大物に「魔核解放」して締めます（主との戦いでは、その場で解放します）。主との戦いと暴走では「弱点コア」が光り、押して砕くと画面をなぞって追撃、縮む輪に合わせて押すと連携フィニッシュ（オートにもできます）。暴走を重ねると「暴走の型」と「位階」が身につきます。<br>ほかの画面では上のミニ窓で戦闘が続き、窓を押すと戦闘画面へ戻ります。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
   p.append(el('h2', '', '最初からやり直す'));
   const del = el('button', 'danger', 'データを消去'); del.onclick = () => modal('本当に消去しますか？', '<p>現在の冒険をすべて消して最初から始めます。直前のデータは「直前に戻す」に残ります。</p>', [{ n: '消去する', cls: 'danger', f: () => { store.set(PREV, JSON.stringify(state)); start(C.newState(Date.now())); save(); autoBackup(); setTab('battle'); story(); } }, { n: 'やめる' }]); p.append(del);
   p.append(el('p', 'sub', `無窮の魔核 v${D.VERSION}`));
@@ -603,7 +603,7 @@ function boot() {
   const cv = $('#cv'), g = cv.getContext('2d'); cv.width = F.W; cv.height = F.H;
   A.coreIcon($('#logo').getContext('2d'), 96);
   const press = (sel, fn) => { $(sel).onpointerdown = (ev) => { ev.preventDefault(); F.unlock(); fn(); drain(); updateStage(); }; $(sel).onclick = (ev) => { if (ev.detail === 0) { fn(); drain(); } }; };
-  press('#burstbtn', () => { if (!game.unleash()) toast(state.burst >= 100 ? '敵がいる時に解放できます' : '戦うとゲージが溜まります'); });
+  press('#burstbtn', () => { if (!game.unleash()) toast(game.fever ? '暴走中です' : state.burst >= 100 ? '今は暴走できません。次の敵を待ちましょう' : '戦いと「喰らう」でゲージが溜まります'); });
   press('#parrybtn', () => game.parry()); press('#eatbtn', () => game.eat()); bindRush();
   $('#newchip').onclick = () => { F.unlock(); F.SFX.tap(); const n = T.pending(state, game); if (n) T.begin(n.id, state); };
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { F.unlock(); F.SFX.tap(); setTab(b.dataset.t); const n = T.pending(state, game, b.dataset.t); if (n && !n.steps) T.begin(n.id, state, game); }));

@@ -7,7 +7,7 @@ const { hooks, Game, SKILL } = C;
 const FAM = { atk: { n: '攻', c: '#ff6b6b', d: '攻撃+20%' }, def: { n: '護', c: '#5fb4ff', d: '最大HPと防御+20%' }, tour: { n: '巡', c: '#ffd45a', d: '経験値と素材+20%' } };
 const K = (id, n, fam, src, d) => ({ id, n, fam, src, d });
 const KEN = [
-  K('rai', '雷霆', 'atk', 'trial', '魔核解放が4秒延び、解放中は必ず会心'),
+  K('rai', '雷霆', 'atk', 'trial', '魔核暴走の無双が4秒延び、解放中は必ず会心'),
   K('kyou', '鏡界', 'def', 'trial', '見切りの受付が延び、成功すると全スキルが再使用できる'),
   K('fushi', '不死', 'def', 'trial', '敵1体につき1回、倒れる攻撃をHP30%で耐える'),
   K('banshou', '万象', 'atk', 'trial', '弱点を突くと威力+35%。苦手な属性でも威力が下がらない'),

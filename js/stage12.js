@@ -223,7 +223,7 @@ const DOT = (e) => e.st.burn || e.st.poison;
 P.tick = function (dt) {
   const s = this.s;
   /* おまかせ操作：手動より少し遅く、喰らう効果は控えめ */
-  if (s.settings.autoBurst && this.canBurst()) { if ((this.autoB = (this.autoB || 0) + dt) >= 6) { this.autoB = 0; this.unleash(); } } else this.autoB = 0;
+  /* おまかせ暴走は stage18.js（戦いの処理の途中で始めないため） */
   if (s.settings.autoEat && this.offer && this.offer.max - this.offer.t >= 3) this.eat(.6);
   const r = o.tick.call(this, dt);
   const e = this.enemy, h = this.hero; if (!e || e.done || h.hp <= 0 || (!e.abil && !e.sig)) return r;
