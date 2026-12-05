@@ -135,7 +135,7 @@ function result(r) {
 }
 
 /* ---- 次の型までの目印 ---- */
-let last = performance.now();
+let held = 0, odd = false, last = performance.now();
 function paint(dt) {
   const g = game(); if (!g) return;
   const f = g.fever, s = g.s, on = C.has(s, 'burst');
@@ -151,7 +151,8 @@ function paint(dt) {
     if (b.textContent !== title) b.textContent = title; if (m.textContent !== sub) m.textContent = sub;
     goal.querySelector('i').style.width = (f ? 100 : s.burst) + '%'; goal.classList.toggle('hot', !f && s.burst >= 100);
   }
-  draw(dt);
+  /* 軽量モードは、暴走の絵の更新を一回おきにする */
+  held += dt; if (!s.settings.light || (odd = !odd)) { draw(held); held = 0; }
 }
 (function loop(now) { requestAnimationFrame(loop); const t = now || performance.now(), dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; paint(dt); })();
 window.FEVERUI = { state: () => ({ raging: raging(), shown: !over.hidden }) };

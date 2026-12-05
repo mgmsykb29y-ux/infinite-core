@@ -1,7 +1,9 @@
 /* 画面・操作・保存 */
 (function () {
 const D = window.DATA, C = window.CORE, A = window.ART, F = window.FXS, T = window.TUTORIAL, fmt = F.fmt;
-const KEY = 'mukyu-core-save', AUTO = 'mukyu-core-auto', PREV = 'mukyu-core-prev';
+/* デバッグ用の保存枠は、本編とは別の名前にする */
+const SLOT = window.MODE && window.MODE.debug ? '-debug' : '';
+const KEY = 'mukyu-core-save' + SLOT, AUTO = 'mukyu-core-auto' + SLOT, PREV = 'mukyu-core-prev' + SLOT;
 const $ = (q) => document.querySelector(q);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const mem = {};
@@ -168,6 +170,7 @@ function story() {
 
 /* ---- 各タブ ---- */
 function setTab(t) { if (t !== tab && (t === 'world' || t === 'book')) chapterView = null; tab = t; dirty = true; document.body.dataset.tab = t; setMini(); document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t)); $('#panel').scrollTop = 0; renderPanel(); }
+let skillAim = 'all';
 let showCourses = false, allMissions = false, allSkills = false, allMats = false;
 let bookView = 'foe', worldView = 'map', gearView = 'gear', skillFilter = 'all', skillSort = 'rank', typeFilter = 'all', skillView = 'list', chapterView = null, fuseA = null, fuseB = null, foeOnly = false;
 function chapterChips(maxArea) {
@@ -374,6 +377,7 @@ function pSkill(p) {
   quick.append(qa, qu);
   if (law) p.append(el('p', 'law', window.UIX.lawText(law)));
   p.append(eq, quick, el('p', 'sub', `装備中をタップで外せます。「おまかせ装備」は今の土地のボスに有利な構成を選びます。強化は現在Lv${C.skillCap(state)}まで。`));
+  window.UIX.bulkSkill(p);
   const ids = Object.keys(state.skills);
   const base = ids.filter((id) => BASEIDS.has(id)).length, made = ids.length - base;
   p.append(el('h2', '', `習得スキル <small>${base}/${D.SKILLS.length}種${made ? `　＋進化・融合 ${made}` : ''}</small>`));
@@ -383,13 +387,15 @@ function pSkill(p) {
   const f = el('div', 'filters');
   const sel = el('select'); sel.setAttribute('aria-label', '属性で絞り込み'); sel.innerHTML = '<option value="all">すべての属性</option>' + Object.entries(D.ELEMENTS).map(([k, v]) => `<option value="${k}">${v.n}属性</option>`).join(''); sel.value = skillFilter; sel.onchange = () => { skillFilter = sel.value; renderPanel(); };
   const so = el('select'); so.setAttribute('aria-label', '並び順'); so.innerHTML = '<option value="rank">階級順</option><option value="lv">レベル順</option><option value="el">属性順</option><option value="new">習得順</option>'; so.value = skillSort; so.onchange = () => { skillSort = so.value; renderPanel(); };
-  f.append(sel, so); p.append(f);
+  const pu = el('select'); pu.setAttribute('aria-label', '目的で絞り込み'); pu.dataset.k = 'purpose'; pu.innerHTML = Object.entries(C.PURPOSE).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); pu.value = skillAim; pu.onchange = () => { skillAim = pu.value; allSkills = false; renderPanel(); };
+  f.append(pu, sel, so); p.append(f);
   const order = Object.keys(D.ELEMENTS);
-  const list = ids.filter((id) => (skillFilter === 'all' || C.SKILL[id].el === skillFilter) && (typeFilter === 'all' || C.SKILL[id].type === typeFilter));
-  if (skillSort === 'rank') list.sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank); if (skillSort === 'lv') list.sort((a, b) => state.skills[b].lv - state.skills[a].lv); if (skillSort === 'el') list.sort((a, b) => order.indexOf(C.SKILL[a].el) - order.indexOf(C.SKILL[b].el));
+  const list = ids.filter((id) => (skillFilter === 'all' || C.SKILL[id].el === skillFilter) && (typeFilter === 'all' || C.SKILL[id].type === typeFilter) && C.purpose(state, id, skillAim));
+  if (skillSort === 'rank' || skillAim === 'spare') list.sort((a, b) => C.SKILL[b].rank - C.SKILL[a].rank); if (skillSort === 'lv') list.sort((a, b) => state.skills[b].lv - state.skills[a].lv); if (skillSort === 'el') list.sort((a, b) => order.indexOf(C.SKILL[a].el) - order.indexOf(C.SKILL[b].el));
   /* 数が多いので、最初は装備中・進化できるもの・上から12個 */
   const third1 = list.find((id) => C.thirdInfo(state, id));
-  const keep = list.filter((id, i) => allSkills || i < 12 || id === third1 || state.slots.includes(id) || C.isSealed(state, id) || C.canEvolve(state, id));
+  const keep = list.filter((id, i) => allSkills || i < 12 || id === third1 || (skillAim === 'all' && (state.slots.includes(id) || C.isSealed(state, id) || C.canEvolve(state, id))));
+  if (!list.length) p.append(el('p', 'hint', '条件に合うスキルはありません。'));
   for (const id of keep) {
     const k = C.SKILL[id], me = state.skills[id], pw = C.skillPower(state, id), pl = C.proLevel(me.pro), on = state.slots.indexOf(id);
     const sup = 1 + (pw - 1) * .35;
@@ -438,6 +444,7 @@ function fold(p, key, label, def = false) {
   b.onclick = () => { F.unlock(); F.SFX.tap(); folds[key] = !open; renderPanel(); }; p.append(b); return open;
 }
 function pGear(p) {
+  const bulkAt = () => window.UIX.bulkGear(p);
   const gs = [['gear', '装備']]; if (C.has(state, 'regalia') || C.masoOpen(state)) gs.push(['maso', C.masoOpen(state) ? '魔装' : '遺装']); if (C.open(state) || Object.keys(state.kens).length) gs.push(['ken', '権能']);
   if (!gs.some((x) => x[0] === gearView)) gearView = 'gear';
   if (gs.length > 1) segment(p, gs, gearView, (v) => (gearView = v));
@@ -445,6 +452,7 @@ function pGear(p) {
   if (gearView === 'maso') { if (C.has(state, 'regalia')) window.UIX.regalia(p); if (C.masoOpen(state)) window.UIX.maso(p); return; }
   const cap = C.gearCap(state);
   p.append(el('h2', '', `装備の鍛錬 <small>現在+${cap}まで（制覇で上限アップ）</small>`));
+  bulkAt();
   for (const [k, g] of Object.entries(C.GEAR)) {
     const c = C.gearCost(state, k), a = D.AREAS[c.mat], have = state.mats[c.mat], lv = state.gear[k], capped = lv >= cap;
     const it = el('article', 'item gear g-' + k, `<header><span class="type">${g.kind}</span><b>${C.gearName(state, k)}</b><em>+${lv}</em></header><p class="num">1段階ごとに ${g.d}</p><div class="meter mile"><i style="width:${(lv % 10) * 10}%"></i></div><p class="sub">+${(Math.floor(lv / 10) + 1) * 10}で名前が変わる${k === 'charm' ? '' : '（性能がさらに+10%）'}</p><p class="cost"><span class="${state.gold >= c.gold ? 'ok' : 'ng'}">魔晶 ${fmt(state.gold)}/${fmt(c.gold)}</span><span class="${have >= c.n ? 'ok' : 'ng'}">${a.mat} ${fmt(have)}/${c.n}</span></p>${have < c.n ? `<p class="sub">「${a.n}」の魔物・番人・ボスから手に入ります</p>` : ''}`);
@@ -459,6 +467,7 @@ function pGear(p) {
 }
 function pGoal(p) {
   window.UIX.goals(p);
+  window.UIX.bulkGoal(p);
   if (window.UIX.crave) window.UIX.crave(p);
   p.append(el('h2', '', '使命 <small>達成すると次の目標が現れます</small>'));
   const ms = el('div'); ms.id = 'missions';
@@ -534,6 +543,7 @@ function pBook(p) {
 }
 function pSys(p) {
   window.UIX.tales(p);
+  window.UIX.best(p);
   p.append(el('h2', '', '音'));
   const s = state.settings, r4 = el('div', 'row');
   r4.append(btn('BGM ' + (s.bgm !== false ? 'ON' : 'OFF'), () => { s.bgm = s.bgm === false; }), btn('効果音 ' + (s.sound ? 'ON' : 'OFF'), () => { s.sound = !s.sound; }));
@@ -552,6 +562,7 @@ function pSys(p) {
   r6.append(vibe, btn('ミニ戦闘窓 ' + (s.mini !== false ? 'ON' : 'OFF'), () => { s.mini = s.mini === false; setMini(); }));
   p.append(r6);
   if (!navigator.vibrate) p.append(el('p', 'sub', '※この端末（ブラウザ）は振動に対応していません。'));
+  window.UIX.lightButton(p);
   window.UIX.autoOps(p);
   p.append(el('h2', '', 'セーブとバックアップ'), el('p', 'sub', saveOk ? '10秒ごとに自動保存、10分ごとに予備セーブも作ります。端末の故障やブラウザのデータ削除に備えて、ときどき書き出してください。' : '⚠ この環境では端末に保存できません。下の書き出しを使ってください。'));
   const box = el('textarea'); box.id = 'backup'; box.rows = 4; box.placeholder = 'ここにバックアップ文字列を貼り付けて「読み込む」'; box.setAttribute('aria-label', 'バックアップ文字列');
@@ -564,7 +575,7 @@ function pSys(p) {
   if (window.self !== window.top) p.append(el('p', 'sub', '※試遊ページ内では「ファイルに保存」が使えないことがあります。文字列の書き出しを使ってください。'));
   const restore = (text) => {
     let s; try { s = C.importSave(text, Date.now()); } catch (e) { modal('読み込めませんでした', `<p>${e.message}</p><p class="sub">現在のデータは変わっていません。</p>`); return; }
-    modal('このデータに置き換えますか？', `<p>読み込むデータ：Lv${s.lv}／討伐${fmt(s.totalKills)}</p><p>現在のデータ：Lv${state.lv}／討伐${fmt(state.totalKills)}</p><p class="sub">現在のデータは「直前に戻す」で復元できます。</p>`, [{ n: '置き換える', cls: 'primary', f: () => { save(); store.set(PREV, JSON.stringify(state)); start(s); save(); autoBackup(); setTab('battle'); toast('復元しました'); } }, { n: 'やめる' }]);
+    modal('このデータに置き換えますか？', `${s.debugData && !window.MODE.debug ? '<p class="warn"><b>これはデバッグ用に作ったデータです。本編の記録が置き換わります。</b></p>' : ''}<p>読み込むデータ：Lv${s.lv}／討伐${fmt(s.totalKills)}</p><p>現在のデータ：Lv${state.lv}／討伐${fmt(state.totalKills)}</p><p class="sub">現在のデータは「直前に戻す」で復元できます。</p>`, [{ n: '置き換える', cls: 'primary', f: () => { save(); store.set(PREV, JSON.stringify(state)); start(s); save(); autoBackup(); setTab('battle'); toast('復元しました'); } }, { n: 'やめる' }]);
   };
   const file = el('input'); file.type = 'file'; file.accept = '.txt,text/plain'; file.hidden = true; file.onchange = () => { const f = file.files[0]; if (f) f.text().then(restore); file.value = ''; };
   const r2 = el('div', 'row'); const b1 = el('button', '', '貼り付けた文字列を読み込む'); b1.onclick = () => restore(box.value); const b2 = el('button', '', 'ファイルから読み込む'); b2.onclick = () => file.click(); r2.append(b1, b2, file); p.append(r2);
@@ -581,6 +592,8 @@ function pSys(p) {
   p.append(el('h2', '', '遊び方'), el('p', 'sub', '通常攻撃は自動。スキルは下のボタンで発動します。敵を倒すと魔核がその力を喰らい、スキルを習得します。ボスが赤く光ったら大技の合図。「見切り」を直前に押すと反撃できます。盾やひるみのスキルでも防げます。弱点属性は1.7倍。番人やボスに負けるたび、魔核が敵を解析して有利になります。オート発動はボスの大技に合わせた対応をしません。<br>先へ進むと新しい要素が1つずつ解放されます。<br>48エリア制覇後は、上位世界・高難易度の試練・秘境が開き、常時効果の「権能」を装着できます。<br>暴走ゲージが満ちたら「魔核暴走」を押すと、魔物の大群を一掃し、現れた大物に「魔核解放」して締めます（主との戦いでは、その場で解放します）。主との戦いと暴走では「弱点コア」が光り、押して砕くと画面をなぞって追撃、縮む輪に合わせて押すと連携フィニッシュ（オートにもできます）。暴走を重ねると「暴走の型」と「位階」が身につきます。<br>ほかの画面では上のミニ窓で戦闘が続き、窓を押すと戦闘画面へ戻ります。撃破後の「喰らう」は少しの成長で、運が良いとスキルも得られます（押さなくても進めます）。<br>閉じている間も最大12時間ぶん、起動中より低い効率で経験値・魔晶・素材が貯まります。'));
   p.append(el('h2', '', '最初からやり直す'));
   const del = el('button', 'danger', 'データを消去'); del.onclick = () => modal('本当に消去しますか？', '<p>現在の冒険をすべて消して最初から始めます。直前のデータは「直前に戻す」に残ります。</p>', [{ n: '消去する', cls: 'danger', f: () => { store.set(PREV, JSON.stringify(state)); start(C.newState(Date.now())); save(); autoBackup(); setTab('battle'); story(); } }, { n: 'やめる' }]); p.append(del);
+  window.UIX.bugReport(p);
+  if (window.UIX.devEntry) window.UIX.devEntry(p);
   p.append(el('p', 'sub', `無窮の魔核 v${D.VERSION}`));
 }
 let renderOff = false;
@@ -599,13 +612,13 @@ function welcome() {
 
 /* 「できること」から、その場所を開く */
 function go(t, view, x) {
-  if (t === 'skill') { skillView = view; skillFilter = typeFilter = 'all'; }
+  if (t === 'skill') { skillView = view; skillFilter = typeFilter = skillAim = 'all'; }
   if (t === 'gear') { gearView = view; if (x && x.fold) folds[x.fold] = true; }
   if (t === 'world') { worldView = view; if (x.chapter !== undefined) chapterView = x.chapter; }
   setTab(t);
 }
 function inviteCourse(st) { F.SFX.learn(); modal('新しくできることがあります', `<div class="get" style="--c:#6fe8ff"><strong>${st.label}</strong><p>押す場所を順に示して案内します（${st.steps.length}手順）。</p></div><p class="sub">「あとで」を選んでも、画面上の「！」や「記録」からいつでも見られます。</p>`, [{ n: 'あとで' }, { n: '案内を見る', cls: 'primary', f: () => T.begin(st.id, state) }], 'invite'); }
-window.UIK = { get paused() { return !$('#modal').hidden || !$('#story').hidden || holding() || T.paused; }, fold, go, invite: inviteCourse, load: (s) => { start(s); setTab('battle'); updateTabs(); }, clearModals: () => { queue.length = 0; holdUntil = 0; showModal(); $('#story').hidden = true; }, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
+window.UIK = { get paused() { return !$('#modal').hidden || !$('#story').hidden || holding() || T.paused; }, fold, go, invite: inviteCourse, load: (s) => { start(s); setTab('battle'); updateTabs(); }, welcome: () => welcome(), clearModals: () => { queue.length = 0; holdUntil = 0; showModal(); $('#story').hidden = true; }, el, btn, segment, modal, toast, rankTag, elTag, typeTag, thumb, skillCard, save, buildSkillBar, drain, setTab, render: () => renderPanel(), get state() { return state; }, get game() { return game; } };
 
 
 /* ---- 起動とループ ---- */
@@ -636,7 +649,7 @@ function boot() {
   else { if (loadNote) modal('お知らせ', `<p>${loadNote}</p>`, [{ n: 'OK', f: () => story() }]); welcome(); }
   save();
 
-  let last = performance.now(), acc = 0, t = 0, uiT = 0, saveT = 0, backT = 0;
+  let held = 0, odd = false, last = performance.now(), acc = 0, t = 0, uiT = 0, saveT = 0, backT = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; t += dt;
@@ -646,7 +659,8 @@ function boot() {
     window.UIX.tick();
     const paused = !$('#modal').hidden || !$('#story').hidden || holding() || T.paused;
     if (!paused) { acc += dt; while (acc >= .05) { game.tick(.05); acc -= .05; } drain(); }
-    if (tab === 'battle' || mini) { F.render(g, game, t, dt, mini); updateStage(); }
+    /* 軽量モードは、絵の更新を一回おきにする */
+    held += dt; if ((tab === 'battle' || mini) && (!state.settings.light || (odd = !odd))) { F.render(g, game, t, held, mini); updateStage(); held = 0; } else if (!state.settings.light) held = 0;
     if ((uiT += dt) > .1) { uiT = 0; updateBattle(); updateTabs(); window.UIX.dots(); const nt = T.pendingAll(state, game); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('notice', nt.some((x) => x.tab === b.dataset.t))); T.update({ state, game, tab, busy: !$('#story').hidden || !$('#modal').hidden || performance.now() < holdUntil || stopped || window.UIX.lootBusy(), save, refresh: () => { dirty = true; renderPanel(); buildSkillBar(); updateBattle(); }, go: (t, view, x) => (view ? go(t, view, x || {}) : setTab(t)), invite: inviteCourse, praise: (m) => { toast(m); F.SFX.learn(); }, prepare: (step) => { skillFilter = typeFilter = 'all'; skillView = step.view || 'list'; worldView = 'map'; gearView = 'gear'; bookView = 'foe'; renderPanel(); } }); }
     if ((saveT += dt) > 10) { saveT = 0; save(); if (dirty && (tab === 'world' || tab === 'book' || tab === 'gear' || tab === 'grow')) renderPanel(); }
     if ((backT += dt) > 600) { backT = 0; autoBackup(); }

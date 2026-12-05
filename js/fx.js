@@ -76,7 +76,7 @@ const SFX = {
 
 /* ---- 画面効果 ---- */
 let parts = [], list = [], nums = [], texts = [], shake = 0, flash = null, hurtT = 0, lunge = 0, heroHurt = 0, combo = 0, comboT = 0, dying = null, banner = null;
-function burst(x, y, col, n, sp, o = {}) { for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .2, sp); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (o.up || 0), g: o.g ?? 300, l: R(.3, o.life || .9), t: 0, s: R(2, o.s || 7), c: col, sh: o.sh || 0 }); } if (parts.length > 700) parts.splice(0, parts.length - 700); }
+function burst(x, y, col, n, sp, o = {}) { if (opts.light) n = Math.ceil(n * .35); for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .2, sp); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (o.up || 0), g: o.g ?? 300, l: R(.3, o.life || .9), t: 0, s: R(2, o.s || 7), c: col, sh: o.sh || 0 }); } if (parts.length > 700) parts.splice(0, parts.length - 700); }
 function quake(p, col) { shake = Math.max(shake, p); if (col) flash = { c: col, a: Math.min(.6, p / 55) }; if (opts.vibe !== false && p > 18 && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(Math.round(p * 2)); } catch (e) {} }
 function buzz(p) { if (opts.vibe !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} }
 let absorb = [];

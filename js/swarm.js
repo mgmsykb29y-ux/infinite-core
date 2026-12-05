@@ -28,8 +28,9 @@ function reset(e) {
 const snd = (n, ...a) => env.snd(n, ...a);
 function addFoe(x, y, o = {}) { const def = pick(env.defs), f = { def, x, y, sx: x, sy: y, s: R(125, 190), r: R(-.2, .2), age: 0, mark: 0, ang: 0, ...o }; st.foes.push(f); return f; }
 function flash(col, a) { st.flash = Math.max(st.flash, a); st.fcol = col; }
-function spark(x, y, col, n, v = 700, len = 1) { for (let i = 0; i < n && st.sparks.length < 520; i++) { const a = R(0, TAU), s = R(v * .25, v); st.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, d: R(.22, .6), c: i % 4 ? col : '#fff', w: R(2, 5), len }); } }
-function shard(x, y) { if (st.shards.length < 190) st.shards.push({ x, y, vx: R(-260, 260), vy: R(-520, -160), s: R(6, 13), r: R(0, 3), vr: R(-9, 9), c: Math.random() < .12 ? '#ff6ad5' : Math.random() < .55 ? '#ffd45a' : '#7ff4ff', rest: false, floor: R(0, 1) }); }
+const light = () => !!(window.UIK && window.UIK.game && window.UIK.game.s.settings.light);
+function spark(x, y, col, n, v = 700, len = 1) { if (light()) n = Math.ceil(n * .3); for (let i = 0; i < n && st.sparks.length < 520; i++) { const a = R(0, TAU), s = R(v * .25, v); st.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, d: R(.22, .6), c: i % 4 ? col : '#fff', w: R(2, 5), len }); } }
+function shard(x, y) { if (st.shards.length < (light() ? 40 : 190)) st.shards.push({ x, y, vx: R(-260, 260), vy: R(-520, -160), s: R(6, 13), r: R(0, 3), vr: R(-9, 9), c: Math.random() < .12 ? '#ff6ad5' : Math.random() < .55 ? '#ffd45a' : '#7ff4ff', rest: false, floor: R(0, 1) }); }
 /* 敵を、斬った角度で真っ二つにする */
 function split(f, ang, col = '#ff4fb0', force = 1) {
   const i = st.foes.indexOf(f); if (i >= 0) st.foes.splice(i, 1);

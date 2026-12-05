@@ -37,7 +37,7 @@ P.tick = function (dt) {
       if (f.want !== undefined) { f.t = f.want * f.max; delete f.want; f.waited = 0; }
       else if (f.step && PLAY.phase[f.step]) { f.t = Math.min(t0 + (f.t - t0) * .45, PLAY.phase[f.step][1] * f.max); if ((f.waited = (f.waited || 0) + dt) > PLAY.stuck) delete f.step; }
     }
-    if (f.freeze && d0 > 0 && (f.frozen = (f.frozen || 0) + dt) < PLAY.stuck) f.delay = d0;
+    if (f.freeze && d0 > 0 && (f.frozen = (f.frozen || 0) + dt) < PLAY.stuck + (f.chapter ? 9 : 0)) f.delay = d0;
     if (m0 !== f.mode && f.mode === 'down') f.wait = PLAY.down;
     if (m0 !== f.mode && f.mode === 'result' && !(f.result && (f.result.passive || f.result.rank))) f.wait = PLAY.show;
   }

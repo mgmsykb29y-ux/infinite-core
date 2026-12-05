@@ -40,10 +40,82 @@ function release() {
   say(['爆発', '大爆発！', '天地崩壊！！'][grade], ['#bfe8ff', '#ffd45a', '#ff8ae0'][grade], [84, 104, 112][grade], 600);
   buzz(grade === 2 ? [90, 40, 180] : 60);
 }
-const DRAG = ['spin', 'bow', 'seal'];
+const DRAG = ['spin', 'bow', 'seal', 'star', 'slam'];
+/* ---------- 章の主：魔星陣（光る点を順に結ぶ）と、天墜（持ち上げて叩き落とす） ---------- */
+const CHAP = ['star', 'slam'], ORDER = [0, 2, 4, 1, 3, 0];
+const SY = 450, STAR = (i) => ({ x: 360 + Math.cos(-Math.PI / 2 + i * TAU / 5) * 225, y: SY + Math.sin(-Math.PI / 2 + i * TAU / 5) * 225 });
+function openStar() { open('star', 4.2, '光る点を順になぞって結べ', ''); Object.assign(win, { idx: 0, down: false, now: null }); }
+function openSlam() { open('slam', 3, '上へ持ち上げて → 下へ叩き落とせ', ''); Object.assign(win, { down: false, top: false, now: null, y0: 0, vel: [] }); }
+function starTouch(p) {
+  win.now = p; let hit = false;
+  while (win.idx < ORDER.length) { const t = STAR(ORDER[win.idx]); if (Math.hypot(p.x - t.x, p.y - t.y) > 100) break; win.idx++; hit = true; F.SFX.slash(Math.min(4, win.idx)); buzz(25); shake(5 + win.idx * 2); }
+  if (hit && win.idx >= ORDER.length) chapEnd();
+}
+function slamMove(p) {
+  const now = performance.now(); win.now = p; win.vel.push({ ...p, t: now }); while (win.vel.length > 1 && now - win.vel[0].t > 120) win.vel.shift();
+  if (!win.top && win.y0 - p.y > 170) { win.top = true; win.high = p.y; say('今だ、叩き落とせ！', '#ffd45a', 64, 640); F.SFX.slash(3); buzz(40); }
+  if (win.top) { win.high = Math.min(win.high, p.y); if (p.y - win.high > 220) { const a = win.vel[0], v = (p.y - a.y) / Math.max(16, now - a.t); win.power = v > 2.4 ? 2 : 1; chapEnd(); } }
+}
+function chapEnd() {
+  const f = K().game.fever, w = win, kind = w.kind; close(); if (!f) return;
+  if (kind === 'star') {
+    const q = w.idx >= ORDER.length ? 2 : w.idx >= 4 ? 1 : 0; f.striking = q ? .25 : .05;
+    if (!q) return;
+    add('c-star', q === 2 ? 1.5 : .9, { p: q }); say(q === 2 ? '魔星陣・完成！' : '魔星陣', '#ffd45a', q === 2 ? 92 : 70, 620); F.SFX.burst(); if (q === 2) F.SFX.parry(); shake(14 + q * 10); buzz([60, 30, 60, 30, 160]);
+  } else {
+    f.delay = Math.min(f.delay, .15);
+    if (!w.power) { f.act = .1; return; }
+    f.act = .4; add('c-fall', 1.4, { p: w.power }); say(w.power === 2 ? '天墜・星砕き！！' : '天墜！', w.power === 2 ? '#ff8ae0' : '#ffd45a', w.power === 2 ? 96 : 88, 200); F.SFX.burst(); F.SFX.parry(); shake(26 + w.power * 12); buzz([100, 40, 220]);
+  }
+}
+function drawStar(prog, glow, al) {
+  x.save(); x.globalAlpha = al; x.globalCompositeOperation = 'lighter'; x.lineCap = x.lineJoin = 'round';
+  x.strokeStyle = '#ffd45a'; x.lineWidth = 4; x.beginPath(); x.arc(360, SY, 250, 0, TAU); x.stroke();
+  for (const [w, c] of [[30, 'rgba(180,80,255,.45)'], [13, '#ffd45a'], [4, '#fff']]) { x.strokeStyle = c; x.lineWidth = w + glow; x.beginPath(); for (let i = 0; i < prog; i++) { const p = STAR(ORDER[i]); x[i ? 'lineTo' : 'moveTo'](p.x, p.y); } x.stroke(); }
+  x.restore();
+}
+function drawChapWindow() {
+  const now = performance.now() / 1000; x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(8,0,16,.5)'; x.fillRect(0, 0, W, H);
+  if (win.kind === 'star') {
+    drawStar(win.idx, 0, 1);
+    if (win.down && win.now && win.idx > 0) { const p = STAR(ORDER[win.idx - 1]); x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(win.now.x, win.now.y); x.stroke(); }
+    if (win.idx < ORDER.length) { const t = STAR(ORDER[win.idx]); x.setLineDash([14, 16]); x.lineDashOffset = -now * 90; x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 5; if (win.idx) { const p = STAR(ORDER[win.idx - 1]); x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(t.x, t.y); x.stroke(); } x.setLineDash([]); }
+    for (let i = 0; i < 5; i++) { const p = STAR(i), next = win.idx < ORDER.length && ORDER[win.idx] === i, done = ORDER.slice(0, win.idx).includes(i), r = next ? 52 + Math.sin(now * 12) * 9 : 34; x.beginPath(); x.arc(p.x, p.y, r, 0, TAU); x.fillStyle = next ? '#fff' : done ? '#ffd45a' : '#3a1850'; x.fill(); x.lineWidth = 7; x.strokeStyle = next ? '#ff4fb0' : '#ffd45a'; x.stroke(); if (next) { x.fillStyle = '#2a0030'; x.font = '900 40px serif'; x.fillText(win.idx ? '次' : '始', p.x, p.y + 2); } }
+  } else {
+    const p = win.down && win.now ? win.now : { x: 360, y: 430 + Math.sin(now * 5) * 8 };
+    x.globalCompositeOperation = 'lighter'; x.strokeStyle = win.top ? '#ff8ae0' : '#7ff4ff'; x.lineWidth = 16;
+    const dir = win.top ? 1 : -1; for (let i = 0; i < 3; i++) { const y = (win.top ? 330 : 260) + dir * ((now * 2.4 + i / 3) % 1) * (win.top ? 240 : -150); x.globalAlpha = 1 - ((now * 2.4 + i / 3) % 1) * .7; x.beginPath(); x.moveTo(280, y - dir * 40); x.lineTo(360, y + dir * 20); x.lineTo(440, y - dir * 40); x.stroke(); }
+    x.globalAlpha = 1; for (const [r, c] of [[100, 'rgba(160,60,255,.35)'], [62, 'rgba(255,212,90,.8)'], [30, '#fff']]) { x.fillStyle = c; x.beginPath(); x.arc(p.x, p.y, r + Math.sin(now * 17) * 4, 0, TAU); x.fill(); }
+    x.globalCompositeOperation = 'source-over'; x.font = '900 60px serif'; x.lineWidth = 12; x.strokeStyle = '#1a0014'; x.strokeText(win.top ? '下へ！' : '上へ！', 360, 690); x.fillStyle = '#fff'; x.fillText(win.top ? '下へ！' : '上へ！', 360, 690);
+  }
+  x.restore();
+}
+function drawChap(e) {
+  const k = e.t / e.d; x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (e.id === 'c-title') {
+    const al = Math.min(1, k * 6) * Math.min(1, (1 - k) * 4), h = 150 * Math.min(1, k * 7);
+    x.globalAlpha = al * .92; x.fillStyle = '#0a0012'; x.fillRect(0, 110 - h / 2, W, h); x.fillStyle = '#ffd45a'; x.fillRect(0, 110 - h / 2, W, 5); x.fillRect(0, 105 + h / 2, W, 5);
+    x.globalAlpha = al; x.font = '900 44px serif'; x.fillStyle = '#ffb0e0'; x.fillText(`第${e.ch}章の主`, 360 - (1 - Math.min(1, k * 4)) * 500, 78); x.font = '900 62px serif'; x.fillStyle = '#fff'; x.fillText(e.name, 360 + (1 - Math.min(1, k * 4)) * 500, 140, 690);
+  } else if (e.id === 'c-star') {
+    drawStar(ORDER.length, 14 * (1 - k), Math.min(1, (1 - k) * 1.6));
+    x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const p = STAR(i), q = Math.min(1, k * 2.6), px = p.x + (GX - p.x) * q, py = p.y + (GY - p.y) * q; x.strokeStyle = i % 2 ? '#ffd45a' : '#d07bff'; x.lineWidth = 22 * (1 - k); x.globalAlpha = 1 - k; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(px, py); x.stroke(); }
+    if (k > .35) { const q = (k - .35) / .65; for (const [r, c] of [[420, '#a040ff'], [260, '#ffd45a'], [120, '#fff']]) { x.globalAlpha = (1 - q) * .8; x.fillStyle = c; x.beginPath(); x.arc(GX, GY, r * eo(q) * (e.p === 2 ? 1 : .6), 0, TAU); x.fill(); } }
+  } else {
+    const fall = Math.min(1, k / .22), q = Math.max(0, (k - .22) / .78); x.globalCompositeOperation = 'lighter';
+    if (fall < 1) { const y = -200 + fall * fall * (GY + 230); for (const [w, c] of [[230, 'rgba(150,50,255,.45)'], [110, '#ffd45a'], [40, '#fff']]) { x.fillStyle = c; x.beginPath(); x.moveTo(GX - w / 2, y); x.lineTo(GX + w / 2, y); x.lineTo(GX, y - 520); x.fill(); x.beginPath(); x.arc(GX, y, w / 2, 0, TAU); x.fill(); } }
+    else {
+      const o = K().game.s.settings; x.globalAlpha = Math.max(0, 1 - q * 3.5) * (o.shake === false ? .2 : o.shakeSoft || o.light ? .4 : .75); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+      x.globalAlpha = 1 - q; for (let i = 0; i < 3; i++) { const r = eo(Math.min(1, q * (1.6 - i * .35))) * 620; x.strokeStyle = ['#fff', '#ffd45a', '#d07bff'][i]; x.lineWidth = 40 * (1 - q); x.beginPath(); x.ellipse(GX, GY + 130, r, r * .32, 0, 0, TAU); x.stroke(); }
+      for (let i = 0; i < 13; i++) { const a = -Math.PI + i * Math.PI / 12, L = (260 + (i % 3) * 150) * eo(Math.min(1, q * 2)); x.strokeStyle = i % 2 ? '#ffd45a' : '#ff6ad5'; x.lineWidth = 26 * (1 - q); x.beginPath(); x.moveTo(GX, GY + 130); x.lineTo(GX + Math.cos(a) * L, GY + 130 + Math.sin(a) * L); x.stroke(); }
+    }
+  }
+  x.restore();
+}
 pad.onpointerdown = (e) => {
   if (!win) return; e.preventDefault(); const p = at(e), k = win.kind;
   { const f = K().game.fever; if (f) { f.touched = true; f.idle = false; } }
+  if (CHAP.includes(k)) { if (performance.now() - win.born < 150) return; try { pad.setPointerCapture(e.pointerId); } catch (_) {} win.down = true; win.id = e.pointerId; if (k === 'star') starTouch(p); else { win.y0 = p.y; win.top = false; win.vel = []; slamMove(p); } return; }
   if (k === 'lord') { const l = window.SWARM.state && window.SWARM.state.lord; if (l && Math.hypot(p.x - l.x, p.y - l.y) < 165) strikeLord(); else { win.miss = { ...p, t: performance.now() }; F.SFX.tap(); } return; }
   try { pad.setPointerCapture(e.pointerId); } catch (_) {}
   if (k === 'spin') { win.down = true; win.id = e.pointerId; win.prev = null; win.head = null; win.trail = []; return; }
@@ -57,6 +129,7 @@ pad.onpointerdown = (e) => {
 };
 pad.onpointermove = (e) => {
   if (!win || !DRAG.includes(win.kind)) return; e.preventDefault(); const p = at(e), k = win.kind;
+  if (CHAP.includes(k)) { if (win.down && e.pointerId === win.id) (k === 'star' ? starTouch : slamMove)(p); return; }
   if (k === 'spin') { if (e.pointerId === win.id) spinMove(p); }
   else if (k === 'bow') { if (win.start && e.pointerId === win.id) win.now = p; }
   else if (win.grab && e.pointerId === win.id) { win.em.x = p.x; win.em.y = p.y; const now = performance.now(); win.vel.push({ ...p, t: now }); while (win.vel.length > 1 && now - win.vel[0].t > 130) win.vel.shift(); }
@@ -65,6 +138,7 @@ pad.onpointerup = pad.onpointercancel = (e) => {
   if (!win) return; const k = win.kind;
   if (k === 'hold') { if (win.down) { win.down = false; /* 一瞬の接触は、押していないことにする */ if (win.holding < .18) win.holding = null; else release(); } }
   else if (k === 'spin') { if (e.pointerId === win.id) win.down = false; }
+  else if (CHAP.includes(k)) { if (e.pointerId === win.id) { win.down = false; if (k === 'slam') { win.top = false; win.vel = []; } } }
   else if (k === 'bow') { if (win.start && e.pointerId === win.id) { if (e.type === 'pointercancel') win.start = null; else bowRelease(); } }
   else if (k === 'seal') { if (win.grab && e.pointerId === win.id) { if (e.type === 'pointercancel') win.grab = false; else sealRelease(); } }
 };
@@ -118,6 +192,7 @@ function drawStrike(e) {
 function drawWindow() {
   const now = performance.now() / 1000;
   if (GAPS.includes(win.kind)) return drawGapWindow();
+  if (CHAP.includes(win.kind)) return drawChapWindow();
   if (win.kind === 'spin') {
     const n = turns(); x.save(); x.textAlign = 'center'; x.lineJoin = x.lineCap = 'round';
     if (win.trail.length > 1 && win.down) { x.globalCompositeOperation = 'lighter'; for (const [w, c, al] of [[34, '#7a3cff', .4], [14, '#7ff4ff', .85], [5, '#fff', 1]]) { x.globalAlpha = al; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); win.trail.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q.x, q.y)); x.stroke(); } x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
@@ -160,7 +235,7 @@ const TYPE = {
   flame: { c: '#d07bff', move: 'cast', rush: 'なぞって爆ぜさせろ！', fin: ['火柱', '魔炎・隕火', '魔炎・焦天！！'] },
 };
 const styled = () => { const f = K() && K().game.fever; return on && f && f.style ? f.style : null; };
-const add = (kind, d, o = {}) => { if (fx.length > 60) fx.shift(); fx.push({ id: kind, t: 0, d, hit: 0, p: 1, seed: R(0, 99), ...o }); };
+const add = (kind, d, o = {}) => { if (fx.length > (K().game.s.settings.light ? 14 : 60)) fx.shift(); fx.push({ id: kind, t: 0, d, hit: 0, p: 1, seed: R(0, 99), ...o }); };
 function claws(px, py, a, L, w, k, n = 3) {
   const q = eo(k * 3), fade = 1 - k * k;
   x.save(); x.translate(px, py); x.rotate(a);
@@ -395,22 +470,24 @@ function frame(now) {
     f.shown = (f.shown || 0) + dt; if (win) close(); fx = []; words = []; return; }
   if (wait) return;
   if (f.mode === 'swarm') { twisterCount(f); flow(f, dt); }
-  else if ((f.mode === 'giant' || f.mode === 'finale') && !f.didD && !f.cored) { if (win && win.kind !== 'pick') close(); f.didD = 1; open('pick', quick(f, 1.8), '解放の型を選べ', ''); }
-  else if (win && win.kind !== 'pick' && !GAPS.includes(win.kind)) close();
+  else if (f.chapter && f.mode === 'finale' && !f.didS && !f.cored) { f.didS = 1; const e = f.target; add('c-title', 1.7, { ch: f.chapter, name: e ? e.name.replace(/【.*?】/, '') : '' }); openStar(); F.SFX.burst(); }
+  else if ((f.mode === 'giant' || f.mode === 'finale') && !f.didD && !f.cored && !(f.chapter && (win || f.striking > 0))) { if (win && win.kind !== 'pick') close(); f.didD = 1; open('pick', quick(f, 1.8), '解放の型を選べ', ''); }
+  else if (win && win.kind !== 'pick' && !GAPS.includes(win.kind) && !CHAP.includes(win.kind)) close();
   if (f.act > 0) f.act -= dt;
   if ((f.mode === 'giant' || f.mode === 'finale') && f.style && !f.didE && !win && !(f.striking > 0) && !f.cored && f.delay > 0) { f.didE = 1; openGap(nextGap()); }
-  if (win && (GAPS.includes(win.kind) || win.kind === 'pick') && (f.cored || (f.mode !== 'giant' && f.mode !== 'finale'))) close();
+  if (f.chapter && f.mode === 'finale' && f.didE && !f.didT && !win && !(f.striking > 0) && !(f.act > 0) && !f.cored && f.delay > 0) { f.didT = 1; openSlam(); }
+  if (win && (GAPS.includes(win.kind) || CHAP.includes(win.kind) || win.kind === 'pick') && (f.cored || (f.mode !== 'giant' && f.mode !== 'finale'))) close();
   if (f.striking > 0) f.striking -= dt;
   if (win) {
     if (win.kind === 'hold' && win.holding !== null) { win.holding += dt; if (radius(win.holding) <= 62) release(); }
-    else if ((win.kind === 'bow' && win.start || win.kind === 'seal' && win.grab) && (win.held = (win.held || 0) + dt) < 3) { /* 操作中 */ }
-    else { win.left -= dt; if (win.left <= 0 && win.kind === 'bow' && win.start) bowRelease(); else if (win.left <= 0) { if (win.kind === 'pick') choose(STYLE[Math.floor(Math.random() * 3)][0], false); else if (GAPS.includes(win.kind)) gapEnd(false); else close(); } }
+    else if ((win.kind === 'bow' && win.start || win.kind === 'seal' && win.grab || CHAP.includes(win.kind) && win.down) && (win.held = (win.held || 0) + dt) < 3) { /* 操作中 */ }
+    else { win.left -= dt; if (win.left <= 0 && win.kind === 'bow' && win.start) bowRelease(); else if (win.left <= 0) { if (win.kind === 'pick') choose(STYLE[Math.floor(Math.random() * 3)][0], false); else if (GAPS.includes(win.kind)) gapEnd(false); else if (CHAP.includes(win.kind)) chapEnd(); else close(); } }
   }
   /* 型選びと合間の間は、弱点コアを待たせる */
-  f.freeze = !!(win && (win.kind === 'pick' || GAPS.includes(win.kind))) || f.striking > 0 || f.act > 0;
+  f.freeze = !!(win && (win.kind === 'pick' || GAPS.includes(win.kind) || CHAP.includes(win.kind))) || f.striking > 0 || f.act > 0;
   drawTaps(dt);
   const sid = styled(); if (sid && f.mode !== 'down') form(sid, (now || 0) / 1000);
-  for (const e of fx.slice()) { e.t += dt; if (e.id.startsWith('g-')) drawGap(e); else if (e.id.includes('-')) drawType(e); else drawStrike(e); } fx = fx.filter((e) => e.t < e.d);
+  for (const e of fx.slice()) { e.t += dt; if (e.id.startsWith('c-')) drawChap(e); else if (e.id.startsWith('g-')) drawGap(e); else if (e.id.includes('-')) drawType(e); else drawStrike(e); } fx = fx.filter((e) => e.t < e.d);
   /* 指の案内は、残っている演出より手前に描く */
   if (win) { tip.children[2].style.width = Math.max(0, win.left / win.max) * 100 + '%'; drawWindow(); }
   for (const w of words) { w.t += dt; const q = Math.min(1, w.t / .13), k = win ? .62 : 1; x.save(); x.translate(W / 2, win ? (win.kind === 'bow' ? 715 : 185) : w.y); x.rotate(-.06); x.scale((2 - q) * k, (2 - q) * k); x.globalAlpha = w.t > .7 ? Math.max(0, (1 - w.t) / .3) : 1; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `900 ${w.size}px serif`; x.lineWidth = 18; x.strokeStyle = '#1a0014'; x.strokeText(w.s, 0, 0); x.fillStyle = w.c; x.fillText(w.s, 0, 0); x.restore(); }
@@ -431,7 +508,7 @@ function spinMove(q) {
   const s = Math.floor(turns() / 1.3); if (s > win.step) { win.step = s; say(['', '竜巻！', '大竜巻！！', '天衝く魔嵐！！！'][Math.min(3, s)], ['', '#bff8ff', '#7ff4ff', '#ffd45a'][Math.min(3, s)], 70 + Math.min(3, s) * 10, 640); shake(10 + s * 6); F.SFX.slash(Math.min(4, s + 1)); buzz(30 + s * 25); }
 }
 let spun = 0;
-function endSpin() { const f = K().game.fever, w = win; if (!f || f.mode !== 'swarm') return; const n = turns(); spun = n; const k = window.SWARM.twisterEnd(); if (k) { f.kills += k; if (n >= 1) say(`魔竜巻 ${n.toFixed(0)}回転`, '#7ff4ff', 70, 560); buzz([60, 40, 140]); } }
+function endSpin() { const f = K().game.fever, w = win; if (!f || f.mode !== 'swarm') return; const n = turns(); spun = n; if (f.live && n >= 1) K().game.record('spin', Math.floor(n * 10) / 10); const k = window.SWARM.twisterEnd(); if (k) { f.kills += k; if (n >= 1) say(`魔竜巻 ${n.toFixed(0)}回転`, '#7ff4ff', 70, 560); buzz([60, 40, 140]); } }
 /* 回した分だけ撃破が増える（毎コマ数える） */
 function twisterCount(f) { const s = window.SWARM.state; if (s && s.tw) { f.kills += s.tw.n - (s.tw.got || 0); s.tw.got = s.tw.n; } }
 
