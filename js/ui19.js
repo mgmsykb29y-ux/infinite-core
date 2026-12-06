@@ -88,7 +88,8 @@ function draw(dt) {
   if (!ready) return;
   const k = Math.min(1, f.t / f.max), ph = window.SWARM.phaseOf(k);
   window.SWARM.draw(x, dt, k);
-  const total = f.kills; if (total !== shown) { shown = total; pop = 1; } pop = Math.max(0, pop - dt * 9);
+  /* 数える体数は、実際に進む体数に合わせる（演出の勢いで増える） */
+  const total = f.goal > 0 ? Math.round(f.goal * Math.min(1, f.kills / 200)) : f.kills; if (total !== shown) { shown = total; pop = 1; } pop = Math.max(0, pop - dt * 9);
   if (ph === 'intro') return;
   while (rank < RANKS.length && total >= RANKS[rank][0]) { word = { s: RANKS[rank][1], c: RANKS[rank][2], t: 0 }; rank++; snd('rank', rank - 1); buzz([60, 30, 90]); }
   x.save(); x.lineJoin = 'round'; x.textAlign = 'right';
@@ -120,7 +121,8 @@ function result(r) {
   }
   note.hidden = true; over.hidden = false; const box = el('div', 'fbox'); over.append(box);
   box.append(el('h2', '', r.grade === 2 ? '完璧な暴走！' : '暴走終了'));
-  const count = el('div', 'count', '<b>0</b>撃破'); box.append(count, el('p', 'sub', `経験値 +${F.fmt(r.exp)}　魔晶 +${F.fmt(r.gold)}`));
+  const count = el('div', 'count', '<b>0</b>撃破'); box.append(count, el('p', 'sub', `経験値 +${F.fmt(r.exp)}　魔晶 +${F.fmt(r.gold)}（倒した分を含む）`));
+  if (r.cleared) box.append(el('p', 'sub gain', r.left > 0 ? `エリアの進み +${r.cleared}　番人まで あと${r.left}体` : `エリアの進み +${r.cleared}　番人が現れた！`));
   const t0 = performance.now(); (function up() { const k = Math.min(1, (performance.now() - t0) / 700); count.firstChild.textContent = Math.round(r.kills * k); if (k < 1 && !over.hidden) requestAnimationFrame(up); })();
   const row = el('div', 'cards'); box.append(row); let at = 600;
   r.cards.forEach((c) => {

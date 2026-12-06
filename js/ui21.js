@@ -146,7 +146,7 @@ pad.addEventListener('gesturestart', (e) => e.preventDefault());
 
 function choose(id, mine) {
   const f = K().game.fever; if (!f || !win || win.kind !== 'pick' || mine && performance.now() - win.born < 200) return; close();
-  f.style = id; f.striking = .1; if (mine) f.idle = false; const s = STYLE.find((q) => q[0] === id);
+  f.style = id; f.striking = .1; f.beat = 1; f.delay = Math.max(f.delay, 1.6); if (mine) f.idle = false; const s = STYLE.find((q) => q[0] === id);
   say(`${s[1]}の解放`, s[3], 88, 640); strike(id, 1); if (mine) buzz([60, 30, 120]);
 }
 function strike(id, power) {
@@ -324,7 +324,7 @@ const FLAV = {
 function gapEnd(ok) {
   const f = K().game.fever, w = win, kind = w.kind; close(); if (!f) return;
   const id = f.style || 'claw', c = TYPE[id].c, fl = FLAV[id];
-  f.delay = Math.min(f.delay, .15);
+  f.delay = .9; /* 技の余韻を見せてから弱点コア */
   if (kind === 'parry') {
     if (ok) { f.act = .2; add('g-parry', 1.05, { s: id }); say('ガキーン！！', '#ffffff', 112, 200); say(fl.parry, c, 62, 600); F.SFX.parry(); shake(34); buzz([90, 30, 190]); }
     else { f.act = .15; add('g-guard', .55, { s: id }); say('受け止めた', '#cfd6ee', 66, 600); F.SFX.slash(1); shake(10); }
@@ -420,7 +420,7 @@ function drawGap(e) {
 /* 群れの場面の進行：主 → 竜巻 → 収束 → 魔矢。前の演出が残っていても、次の操作をすぐ出す */
 const quick = (f, sec) => (f.idle ? sec * .65 : sec);
 function openStep(f, step) {
-  f.step = step; f.want = PHASE[step][0]; f.waited = 0;
+  f.step = step; f.waited = 0;
   if (step === 'lord') { open('lord', quick(f, 1.7), '主を押せ', ''); window.SWARM.lordOn(); }
   else if (step === 'spin') openSpin(quick(f, 2.5 + Math.max(0, Math.min(1.5, (f.max - C.FEVER.swarm) * .18))));
   else if (step === 'hold') open('hold', quick(f, 1.4), '長押し → 輪が重なったら離す', '');
@@ -432,7 +432,7 @@ function chain(f) {
 }
 function flow(f, dt) {
   f.age = (f.age || 0) + dt;
-  if (!f.step) { if (!f.started && f.age > .2 && window.SWARM.state) { f.started = true; openStep(f, 'lord'); } return; }
+  if (!f.step) { if (!f.started && f.age > .2 && window.SWARM.state && f.t >= (PHASE.lord[0] - .012) * f.max) { f.started = true; openStep(f, 'lord'); } return; }
   if (win) {
     if (win.kind === 'spin') {
       if (!win.full && turns() >= 4) { win.full = true; win.left = Math.min(win.left, .45); }
@@ -441,10 +441,12 @@ function flow(f, dt) {
     }
     return;
   }
-  if (f.step === 'out') { if (f.outT > 0 && (f.outT -= dt) <= 0) f.want = 1; return; }
+  if (f.step === 'out') { if (f.outT > 0) f.outT -= dt; return; }
   /* 一度も触れられなかった受付の後は、次を短くして先へ進む */
+  const n = NEXT[f.step]; if (!n) return;
+  if (n !== 'out' && f.t < (PHASE[n][0] - .012) * f.max) return; /* 次の場面が始まってから操作を出す */
   f.idle = !f.touched; f.touched = false;
-  const n = NEXT[f.step]; if (!n) return; if (n === 'out') { f.step = 'out'; f.outT = .45; } else openStep(f, n);
+  if (n === 'out') { f.step = 'out'; f.outT = .45; } else openStep(f, n);
 }
 
 /* 参加するのは、設定がONで、戦闘画面を見ている時。途中で目を離した暴走は、最後まで自動で進める */
@@ -477,7 +479,8 @@ function frame(now) {
   else if ((f.mode === 'giant' || f.mode === 'finale') && !f.didD && !f.cored && !(f.chapter && (win || f.striking > 0))) { if (win && win.kind !== 'pick') close(); f.didD = 1; open('pick', quick(f, 1.8), '解放の型を選べ', ''); }
   else if (win && win.kind !== 'pick' && !GAPS.includes(win.kind) && !CHAP.includes(win.kind)) close();
   if (f.act > 0) f.act -= dt;
-  if ((f.mode === 'giant' || f.mode === 'finale') && f.style && !f.didE && !win && !(f.striking > 0) && !f.cored && f.delay > 0) { f.didE = 1; openGap(nextGap()); }
+  if (f.beat > 0) f.beat -= dt;
+  if ((f.mode === 'giant' || f.mode === 'finale') && f.style && !f.didE && !win && !(f.striking > 0) && !(f.beat > 0) && !f.cored && f.delay > 0) { f.didE = 1; openGap(nextGap()); }
   if (f.chapter && f.mode === 'finale' && f.didE && !f.didT && !win && !(f.striking > 0) && !(f.act > 0) && !f.cored && f.delay > 0) { f.didT = 1; openSlam(); }
   if (win && (GAPS.includes(win.kind) || CHAP.includes(win.kind) || win.kind === 'pick') && (f.cored || (f.mode !== 'giant' && f.mode !== 'finale'))) close();
   if (f.striking > 0) f.striking -= dt;

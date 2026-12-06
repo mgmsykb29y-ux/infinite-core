@@ -7,8 +7,8 @@ const hooks = C.hooks, P = C.Game.prototype;
 
 /* 数値の調整はここ */
 const PLAY = {
-  rush: 3.2, gap: .05, auto: .55,          /* 追撃の秒数 / なぞりの間隔 / おまかせの斬撃を速める分 */
-  down: .9, show: 3.2,                     /* 締めの余韻 / 結果発表を閉じるまで（型の習得がある時は長いまま） */
+  rush: 3.2, gap: .05, auto: 0, pace: .8,          /* 追撃の秒数 / なぞりの間隔 / おまかせの斬撃を速める分 */
+  down: C.FEVER.down, show: C.FEVER.show,                     /* 締めの余韻 / 結果発表を閉じるまで（型の習得がある時は長いまま） */
   stuck: 9,                                /* 画面側の操作が届かないまま、この秒数を超えたら通常の進み方に戻す */
   ranks: [[100, '神速'], [65, '烈'], [38, '鋭']],
   /* 群れの場面：主 → 竜巻 → 収束 → 魔矢。割合は大群の一掃の絵の区切り */
@@ -34,8 +34,9 @@ P.tick = function (dt) {
   if (f.live) {
     if (m0 === 'swarm' && f.mode === 'swarm') {
       /* 操作が一つ済んだら次の場面へ飛ぶ。受付中は場面の終わりで待つ */
-      if (f.want !== undefined) { f.t = f.want * f.max; delete f.want; f.waited = 0; }
-      else if (f.step && PLAY.phase[f.step]) { f.t = Math.min(t0 + (f.t - t0) * .45, PLAY.phase[f.step][1] * f.max); if ((f.waited = (f.waited || 0) + dt) > PLAY.stuck) delete f.step; }
+      /* 演出は元の流れのまま、操作の間隔が広がるよう少しゆっくり進める。操作の場面の終わりでは、次を待つ */
+      delete f.want; f.t = t0 + (f.t - t0) * PLAY.pace;
+      if (f.step && PLAY.phase[f.step]) { f.t = Math.min(f.t, PLAY.phase[f.step][1] * f.max); if ((f.waited = (f.waited || 0) + dt) > PLAY.stuck) delete f.step; }
     }
     if (f.freeze && d0 > 0 && (f.frozen = (f.frozen || 0) + dt) < PLAY.stuck + (f.chapter ? 9 : 0)) f.delay = d0;
     if (m0 !== f.mode && f.mode === 'down') f.wait = PLAY.down;

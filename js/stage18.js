@@ -7,7 +7,7 @@ const hooks = C.hooks, P = C.Game.prototype;
 
 /* 数値の調整はここ */
 const FEVER = {
-  base: 55, first: 28, step: 6, last: 142,   /* 暴走の間隔の目安（秒）。回数を重ねるほど長くなる */
+  base: 55, first: 300, step: 12, last: 600,   /* 暴走の間隔の目安（秒）。5分から始まり、回数を重ねるほど長くなる（最大10分） */
   prime: 60,                       /* 解禁直後のゲージ。最初の1回はすぐ来る */
   floor: .42, events: .13, cap: 1.35, /* 時間で溜まる割合 / 戦いで溜まる量の倍率 / 戦いで溜まる速さの上限 */
   drain: .3,                       /* 敵の「ゲージを削る」能力の効き方 */
@@ -15,7 +15,7 @@ const FEVER = {
   swarm: 9, extra: 8,              /* 無双の秒数 / 装備や権能で延びる上限 */
   awake: 1.8, core: 4,             /* 解放を見せる時間 / 弱点コアの時間 */
   down: 1.2, show: 4.5,            /* 締めの余韻 / 結果発表を閉じるまで */
-  advance: 12,                     /* 無双で進む、区の進み具合 */
+  advance: 12, share: .5,          /* 無双で進む、区の進み具合の下限 / 区の必要数に対する割合 */
   kills: 16,                       /* 無双の報酬（敵何体ぶんの魔晶と経験値か） */
   pulse: .6, haste: .25,           /* 解禁後の常時の底上げ：以前の魔核解放と通常戦の追撃のぶん */
   hp: 70,                          /* 大物の体力（攻撃力の何倍か） */
@@ -113,7 +113,7 @@ P.unleash = function () {
   if (this.offer) this.eat(1);
   this.resetRush(); this.offer = null; this.enemy = null; this.reset();
   const max = swarmTime(this);
-  this.fever = { kind: 'swarm', mode: 'swarm', t: 0, max, kills: 0, acc: 0, swing: 0, at: where(this) };
+  this.fever = { kind: 'swarm', mode: 'swarm', t: 0, max, kills: 0, acc: 0, swing: 0, at: where(this), goal: plan(this) };
   this.emit({ t: 'fever', kind: 'swarm' }); return true;
 };
 function toGiant(g) {
@@ -126,18 +126,27 @@ function toGiant(g) {
 /* 打ち切り：場所を移った・倒れた。ゲージは解放していなければ残る */
 function cancel(g) { if (!g.fever) return; g.fever = null; calm(g); g.resetRush(); g.emit({ t: 'feverend', cancel: true }); }
 
+/* 大群で進める体数（区の必要数の半分、下限あり。残りが少なければその分） */
+function plan(g) {
+  const s = g.s, i = s.area, need = g.need(), was = s.progress[i];
+  if (!(was >= 0) || was >= need) return 0;
+  return Math.min(need - was, Math.max(FEVER.advance, Number.isFinite(need) ? Math.round(need * FEVER.share) : 0));
+}
 /* 大群を倒したぶん、番人や主へ近づく */
 function advance(g) {
   const s = g.s, i = s.area, need = g.need(), was = s.progress[i];
-  if (was >= need) return;
-  s.progress[i] = Math.min(need, was + FEVER.advance);
+  if (!(was >= 0) || was >= need) return 0;
+  s.progress[i] = Math.min(need, was + Math.max(FEVER.advance, Number.isFinite(need) ? Math.round(need * FEVER.share) : 0));
   if (s.progress[i] === need) { if (g.bossReady()) g.emit({ t: 'bossready' }); else if (!s.beaten[i] && !C.isEndless(s)) g.emit({ t: 'eliteready' }); }
+  return s.progress[i] - was;
 }
 function reward(g, f) {
   const s = g.s, area = Math.min(s.area, D.AREAS.length - 1), a = D.AREAS[area] && D.AREAS[area].enemies ? D.AREAS[area] : D.AREAS[D.MAIN - 1];
   const ai = D.AREAS.indexOf(a), lv = C.isEndless(s) && g.enemy ? g.enemy.lv : a.lv;
   const base = C.enemyStats(a.enemies[0], lv, 'normal', ai), full = f.kind === 'swarm';
-  const gold = Math.round(base.gold * (full ? FEVER.kills : 4) * (1 + C.rfx(s, 'gold'))), exp = Math.max(1, Math.round(base.exp * (full ? FEVER.kills : 3) * (1 + C.rfx(s, 'exp')) * C.expFor(s, lv)));
+  /* 大群で倒した体数ぶん（区の進み）の経験値と魔晶を、従来の報酬に足す */
+  const cleared = full ? advance(g) : 0, sweep = FEVER.kills + cleared;
+  const gold = Math.round(base.gold * (full ? sweep : 4) * (1 + C.rfx(s, 'gold'))), exp = Math.max(1, Math.round(base.exp * (full ? sweep : 3) * (1 + C.rfx(s, 'exp')) * C.expFor(s, lv)));
   const cards = [];
   for (let i = 0; i < 3; i++) {
     const r = g.rng() + (i === 2 ? .22 : 0), tier = r > .97 ? 2 : r > .66 ? 1 : 0, k = Math.floor(g.rng() * 4);
@@ -147,9 +156,9 @@ function reward(g, f) {
     else if (k === 2 || !ids.length) { const v = [2, 5, 14][tier]; s.mats[area] = (s.mats[area] || 0) + v; cards.push({ tier, n: a.mat, d: `素材+${v}` }); }
     else { const id = ids[Math.floor(g.rng() * ids.length)], v = [5, 14, 40][tier]; s.skills[id].pro += v; cards.push({ tier, n: `${C.SKILL[id].n}の残滓`, d: `熟練+${v}` }); }
   }
-  s.gold += gold; if (full) { s.totalKills += 10; advance(g); }
+  s.gold += gold; if (full) s.totalKills += Math.max(10, cleared);
   C.gainExp(s, C.killExp(g, exp), (x) => g.emit(x)); if (s.autoStat) C.spreadStats(s);
-  return { kills: f.kills + (full ? 1 : 0), gold, exp, cards };
+  return { kills: full && cleared > 0 ? cleared : f.kills + (full ? 1 : 0), gold, exp, cards, cleared, left: full ? Math.max(0, g.need() - s.progress[s.area]) : 0 };
 }
 /* 暴走を終える。大群を呼んだ時は結果を見せ、その場の締めは戦いを止めずに知らせる */
 function finishFever(g) {

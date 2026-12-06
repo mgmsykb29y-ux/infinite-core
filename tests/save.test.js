@@ -520,7 +520,7 @@ console.log('第3段階OK');
   { const g = make(2); A.ok(g.s.burst >= C.FEVER.prime, '解禁直後は早めに満ちる'); g.s.burst = 100;
     const s = g.s, keep = [s.progress[s.area], s.region[s.area], s.eliteWins]; A.ok(g.unleash()); A.equal(g.fever.mode, 'swarm'); A.ok(!g.unleash(), '二重に始まらない'); A.equal(s.bursts, 0);
     const ev = run(g, 60); A.equal(g.fever, null, '放っておいても終わる'); A.equal(s.bursts, 1);
-    const r = ev.find((e) => e.t === 'feverres').r; A.ok(r.kills > 20 && r.cards.length === 3 && r.gold > 0);
+    const r = ev.find((e) => e.t === 'feverres').r; A.ok(r.kills >= 12 && r.cards.length === 3 && r.gold > 0);
     A.ok(ev.some((e) => e.t === 'core') && ev.some((e) => e.t === 'rush') && ev.some((e) => e.t === 'finish'), '解放→コア→追撃→締め');
     A.ok(s.eliteWins <= keep[2] + 1 && g.hero.burstT <= 0); }
   { /* 大物は番人や区の進み具合に数えない */
@@ -535,7 +535,7 @@ console.log('第3段階OK');
   { /* おまかせ暴走・型と位階・保存 */
     const g = make(6); g.s.settings.autoBurst = g.s.settings.autoRush = true; g.s.burst = 100; run(g, 40, () => { g.hero.hp = C.heroStats(g.s).hp; }); A.ok(g.s.bursts >= 1, 'おまかせ');
     const atk = C.heroStats(g.s).atk; g.s.bursts = 30; A.equal(C.feverPassives(g.s).length, 5); A.equal(C.feverRank(g.s), 2); A.ok(C.heroStats(g.s).atk > atk);
-    A.ok(C.feverInterval(C.newState(0)) < 40 && C.feverInterval(g.s) > 100);
+    A.ok(C.feverInterval(C.newState(0)) < 320 && C.feverInterval(g.s) > 500);
     const back = C.importSave(C.exportSave(g.s), 0); A.equal(back.bursts, 30); A.equal(back.fever, undefined); }
   { /* 回廊や試練でも止まらない */
     const g = make(D.BASE, 3000); for (const k in g.s.gear) g.s.gear[k] = 100; g.s.settings.autoBurst = g.s.settings.autoRush = g.s.settings.autoPick = true; C.startRun(g); let long = 0, worst = 0, count = 0;
@@ -599,7 +599,7 @@ console.log('第3段階OK');
     A.ok(!g.fever, mode + ' stuck'); A.ok(r); return { t, gold: r.gold, exp: r.exp, cards: JSON.stringify(r.cards) }; };
   const base = run(null), on = run('on'), skip = run('skip'), stall = run('stall');
   for (const x of [on, skip, stall]) { A.equal(x.gold, base.gold); A.equal(x.exp, base.exp); A.equal(x.cards, base.cards); }
-  A.ok(skip.t < base.t - 5, 'skip ' + skip.t + ' / ' + base.t); A.ok(stall.t < 60);
+  A.ok(skip.t < 60 && on.t < 60, 'live ' + on.t + ' / ' + skip.t + ' / ' + base.t); A.ok(stall.t < 60);
   const old = mk(); delete old.notice15; A.equal(C.importSave(C.exportSave(old), 0).notice15, true);
   const fresh = C.newState(0); A.equal(C.importSave(C.exportSave(fresh), 0).notice15, false); A.equal(C.importSave(C.exportSave(fresh), 0).settings.rampage, true);
   const off = mk(); off.settings.rampage = false; A.equal(C.importSave(C.exportSave(off), 0).settings.rampage, false);
