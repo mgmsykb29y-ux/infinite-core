@@ -78,7 +78,7 @@ function buildSkillBar() {
 }
 function updateBattle() {
   if ($('#skills').children.length && [...$('#skills').children].filter((b) => !b.classList.contains('locked')).length !== C.slotCount(state)) buildSkillBar();
-  [...$('#skills').children].forEach((b, i) => { const id = state.slots[i], v = b.querySelector('i'); if (!v || !id) return; const cd = game.cds[id] || 0; v.style.height = Math.min(100, (cd / C.cooldown(state, id)) * 100) + '%'; v.textContent = cd > 0 ? Math.ceil(cd) : ''; b.classList.toggle('ready', cd <= 0); });
+  [...$('#skills').children].forEach((b, i) => { const id = state.slots[i], v = b.querySelector('i'); if (!v || !id) return; const cd = game.cds[id] || 0; v.style.height = Math.min(100, (cd / C.cooldown(state, id)) * 100) + '%'; v.textContent = ''; b.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; b.classList.toggle('ready', cd <= 0); });
   const st = C.heroStats(state), h = game.hero;
   $('#hpfill').style.width = Math.max(0, h.hp / st.hp) * 100 + '%'; $('#shfill').style.width = Math.min(1, h.shield / st.hp) * 100 + '%';
   $('#hptext').textContent = `HP ${fmt(Math.max(0, h.hp))} / ${fmt(st.hp)}${h.shield > 0 ? '　盾 ' + fmt(h.shield) : ''}`;
@@ -108,7 +108,7 @@ function updateBattle() {
   else if (done) next = `素材「${area.mat}」集めに最適`;
   else if (area.hidden) next = `制覇で権能「${C.KENID[C.SECRETS[area.id].ken].n}」`;
   else next = `制覇で：${state.area + 1 < D.MAIN ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
-  $('#goal').textContent = goal; $('#next').textContent = `${next}　／　Lv${R.next.lv}で位階「${R.next.n}」`; $('#tier').textContent = window.UIX.tierLine();
+  $('#goal').textContent = goal; $('#next').textContent = next; $('#tier').textContent = [`次の位階「${R.next.n}」Lv${R.next.lv}`, ...window.UIX.tierLine().split('　／　')].filter(Boolean).join('　｜　');
   const pips = $('#pips'); pips.hidden = end || !!trial || !!hunt;
   if (!end) [...pips.children].forEach((x, i) => { x.firstChild.style.width = (done || i < rg ? 100 : i === rg ? (prog / need) * 100 : 0) + '%'; });
   const bb = $('#bossbtn');

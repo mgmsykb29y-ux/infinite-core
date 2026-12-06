@@ -13,6 +13,7 @@ function note(text) {
 }
 window.addEventListener('error', (e) => note(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}${e.error && e.error.stack ? '\n' + e.error.stack.split('\n').slice(0, 4).join('\n') : ''}`));
 window.addEventListener('unhandledrejection', (e) => note('promise: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
+if (debug) document.documentElement.classList.add('dbgmode');
 window.MODE = {
   debug, errors: () => list.slice(), note, clearErrors() { list = []; set(ERRKEY, '[]'); },
   switchTo(d) { set(MODEKEY, d ? 'debug' : ''); },

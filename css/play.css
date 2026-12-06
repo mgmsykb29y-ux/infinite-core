@@ -28,7 +28,7 @@ body.rampage #goalbox,body.rampage #newchip,body.rampage #talechip,body.rampage 
 button.bulk{margin:6px 0}
 body.light *{box-shadow:none!important;backdrop-filter:none!important}
 body.light #ppick button{border-width:3px}
-#dbgchip{position:fixed;z-index:120;left:50%;transform:translateX(-50%);top:env(safe-area-inset-top);min-height:22px;line-height:1;padding:3px 10px;font-size:11px;font-weight:900;color:#0a0012;background:#7dff9a;border:2px solid #0a0012;border-radius:18px;opacity:.9}
+#dbgchip{position:fixed;z-index:120;left:50%;transform:translateX(-50%);top:max(2px,calc(env(safe-area-inset-top) - 8px));min-height:18px;line-height:1;padding:2px 10px;font-size:10px;font-weight:900;color:#0a0012;background:#7dff9a;border:2px solid #0a0012;border-radius:18px;opacity:.9}
 #dbg{position:fixed;inset:0;z-index:119;overflow:auto;-webkit-overflow-scrolling:touch;background:#0d0814;padding:calc(10px + env(safe-area-inset-top)) 12px 90px}
 #dbg[hidden]{display:none}
 #dbg h3{margin:16px 0 6px;font-size:15px;color:#7dff9a}
