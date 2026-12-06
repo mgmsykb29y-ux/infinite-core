@@ -142,8 +142,9 @@ function paint(dt) {
   if (!f || f.mode !== 'result') { if (!over.hidden) close(); }
   const rel = !!f && f.mode !== 'swarm' && g.hero.burstT > 0; $('#stage').classList.toggle('released', rel); relBar.hidden = !rel;
   $('#stage').classList.toggle('raging', raging());
-  goal.hidden = !on || document.body.classList.contains('mini');
-  if (!goal.hidden) {
+  /* 横の暴走ゲージは出さず、右下の丸いゲージに一本化。次の型の情報は目標欄へ */
+  goal.hidden = true;
+  if (false) {
     const p = C.feverNextPassive(s), r = C.feverNextRank(s);
     const title = f ? '暴走中！' : s.burst >= 100 ? '魔核暴走できる！' : `暴走ゲージ ${Math.floor(s.burst)}%`;
     const sub = p ? `次の型「${p.n}」まで暴走あと${p.at - s.bursts}回` : r ? `次の位階「${r.n}」まで暴走あと${r.at - s.bursts}回` : '暴走の極み';
@@ -155,5 +156,6 @@ function paint(dt) {
   held += dt; if (!s.settings.light || (odd = !odd)) { draw(held); held = 0; }
 }
 (function loop(now) { requestAnimationFrame(loop); const t = now || performance.now(), dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; paint(dt); })();
+window.UIX.burstNext = () => { const s = game() && game().s; if (!s || !C.has(s, 'burst')) return ''; const p = C.feverNextPassive(s), r = C.feverNextRank(s); return p ? `次の型「${p.n}」まで暴走あと${p.at - s.bursts}回` : r ? `次の位階「${r.n}」まで暴走あと${r.at - s.bursts}回` : '暴走の極み'; };
 window.FEVERUI = { state: () => ({ raging: raging(), shown: !over.hidden }) };
 })();

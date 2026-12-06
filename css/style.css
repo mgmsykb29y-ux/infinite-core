@@ -412,5 +412,5 @@ button.strongbtn{margin-top:4px;min-height:40px;border-color:#ffb14a;color:#ffd9
 .skill i{background:#000a}
 .skill[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;top:2px;right:2px;z-index:2;min-width:16px;padding:0 4px;border-radius:10px;background:#000d;border:1px solid #ffffff55;color:#fff;font-size:calc(11px*var(--fs,1));font-weight:900;line-height:1.3;text-align:center}
 .skill[data-cd]:not([data-cd=""]) b{padding:0 18px 0 6px}
-#goalbox #tier{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;border-top:1px solid #ffffff1a;margin-top:2px;padding-top:2px}
+#goalbox #tier{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;border-top:1px solid #ffffff1a;margin-top:2px;padding-top:2px}
 html.dbgmode #top{margin-top:20px}

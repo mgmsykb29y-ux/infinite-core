@@ -108,7 +108,7 @@ function updateBattle() {
   else if (done) next = `素材「${area.mat}」集めに最適`;
   else if (area.hidden) next = `制覇で権能「${C.KENID[C.SECRETS[area.id].ken].n}」`;
   else next = `制覇で：${state.area + 1 < D.MAIN ? D.AREAS[state.area + 1].n : '無限回廊'}解放・強化上限UP${D.UNLOCK[area.id] && D.UNLOCK[area.id] !== '無限回廊' ? '・' + D.UNLOCK[area.id] : ''}`;
-  $('#goal').textContent = goal; $('#next').textContent = next; $('#tier').textContent = [`次の位階「${R.next.n}」Lv${R.next.lv}`, ...window.UIX.tierLine().split('　／　')].filter(Boolean).join('　｜　');
+  $('#goal').textContent = goal; $('#next').textContent = next; $('#tier').textContent = [`次の位階「${R.next.n}」Lv${R.next.lv}`, ...window.UIX.tierLine().split('　／　'), window.UIX.burstNext ? window.UIX.burstNext() : ''].filter(Boolean).join('　｜　');
   const pips = $('#pips'); pips.hidden = end || !!trial || !!hunt;
   if (!end) [...pips.children].forEach((x, i) => { x.firstChild.style.width = (done || i < rg ? 100 : i === rg ? (prog / need) * 100 : 0) + '%'; });
   const bb = $('#bossbtn');
