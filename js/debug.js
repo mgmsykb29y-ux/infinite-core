@@ -1,7 +1,7 @@
 /* デバッグ用の道具。画面に依存しない。保存枠が「デバッグ用」の時だけ、操作盤から呼ぶ */
 (function (root) {
 const node = typeof module !== 'undefined';
-const C = node ? require('./stage21.js') : root.CORE;
+const C = node ? require('./stage22.js') : root.CORE;
 const D = node ? require('./data4.js') : root.DATA;
 const DATA = node ? require('./debugdata.js') : root.DEBUGDATA;
 const hooks = C.hooks, P = C.Game.prototype;
@@ -55,7 +55,7 @@ function kens(g) { for (const id in C.KENID) C.grant(g.s, id); C.autoKen(g.s); }
 function everything(g) {
   clearTo(g.s, areas); level(g, Math.max(0, 3000 - g.s.lv)); allSkills(g); maxSkills(g); maxGear(g); wealth(g); kens(g);
   if (g.s.maso) { uniques(g); loot(g, 30, 200); }
-  g.s.bursts = Math.max(g.s.bursts, 250); g.s.deep = Math.max(g.s.deep || 0, 120); g.reset();
+  arena(g, 12); g.s.bursts = Math.max(g.s.bursts, 250); g.s.deep = Math.max(g.s.deep || 0, 120); g.reset();
 }
 
 /* 通常の遊びでは届かない強さ。表示や大きな数の確認にも使う */
@@ -118,7 +118,8 @@ function corridor(g, depth) {
   if (!C.startRun(g)) return false; s.run.depth = depth; s.run.start = depth; s.endless = depth; s.endlessKills = 0; g.enemy = null; g.wait = .3; return true;
 }
 
-const DEBUG = { PRESETS, make, clearTo, level, setLevel, ascend, wealth, allSkills, maxSkills, maxGear, loot, uniques, kens, everything, move, boss, guard, chapterBoss, rampage, defeat, die, away, corridor };
+function arena(g, n) { for (const k in g.s.arena.clears) g.s.arena.clears[k] = Math.max(0, Math.min(1e6, Math.floor(n))); g.s.arena.seen = true; }
+const DEBUG = { PRESETS, make, clearTo, level, setLevel, ascend, arena, wealth, allSkills, maxSkills, maxGear, loot, uniques, kens, everything, move, boss, guard, chapterBoss, rampage, defeat, die, away, corridor };
 C.DEBUG = DEBUG;
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);

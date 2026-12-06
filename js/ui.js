@@ -501,12 +501,14 @@ function pGoal(p) {
 function pWorld(p) {
   const ws = [['map', '地図'], ['goal', '目標']]; if (C.has(state, 'bounty')) ws.push(['bounty', '賞金首']); if (C.trialsOpen(state)) ws.push(['trial', '試練']); if (C.open(state)) ws.push(['hidden', '秘境']);
   if (state.unlocked >= D.BASE) ws.push(['corr', '回廊']);
+  if (window.UIX.arenaOpen && window.UIX.arenaOpen()) ws.push(['arena', '闘技場']);
   ws.push(['road', '道しるべ']);
   if (!ws.some((x) => x[0] === worldView)) worldView = 'map';
   if (ws.length > 1) segment(p, ws, worldView, (v) => (worldView = v));
   if (worldView === 'goal') return pGoal(p);
   if (worldView === 'road') return window.UIX.road(p);
   if (worldView === 'corr') return window.UIX.corridor(p);
+  if (worldView === 'arena') return window.UIX.arena(p);
   if (worldView === 'bounty') return window.UIX.bounty(p);
   if (worldView === 'trial') return pTrials(p); if (worldView === 'hidden') return pHidden(p);
   window.UIX.nameless(p);

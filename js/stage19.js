@@ -36,7 +36,7 @@ function lawOf(i) {
 }
 const lawMul = (law, el) => (!law ? 1 : el === law.up ? LAW.up : el === law.down ? LAW.down : 1);
 /* 掟が働くのは、その土地そのもので戦うときだけ（試練・賞金首・再戦・回廊では働かない） */
-const lawNow = (g) => (g.s.run || g.recall || g.strong || (g.trial !== null && g.trial !== undefined) || (g.bountyAt !== null && g.bountyAt !== undefined) || (g.enemy && (g.enemy.lord !== undefined || g.enemy.nameless)) ? null : lawOf(g.s.area));
+const lawNow = (g) => (g.s.run || g.recall || g.arena || g.strong || (g.trial !== null && g.trial !== undefined) || (g.bountyAt !== null && g.bountyAt !== undefined) || (g.enemy && (g.enemy.lord !== undefined || g.enemy.nameless)) ? null : lawOf(g.s.area));
 P.law = function () { return lawNow(this); };
 P.mult = function (el) { return o.mult.call(this, el) * lawMul(lawNow(this), el); };
 /* おまかせ装備：土地の掟を考えに入れる（その土地向けに選ぶときだけ） */

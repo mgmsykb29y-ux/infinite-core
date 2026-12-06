@@ -82,6 +82,7 @@ function draw() {
 
   head('4. 成長と所持品');
   row(...[10, 100, 1000].map((n) => op(`Lv+${n}`, 'lv' + n, (g) => G.level(g, n))));
+  row(...[5, 20, 50].map((n) => op(`闘技場${n}段階まで`, 'arena' + n, (g) => G.arena(g, n))));
   const lv = el('input'); lv.type = 'number'; lv.min = 1; lv.max = 1e8; lv.inputMode = 'numeric'; lv.placeholder = 'Lvを入力（1〜1億）'; lv.dataset.d = 'lvinput';
   row(lv, op('このLvにする', 'lvset', (g) => { if (!(+lv.value >= 1)) return false; G.setLevel(g, +lv.value); }));
   row(op('所持品を大量に追加', 'wealth', (g) => G.wealth(g), '魔晶・素材・結晶・道具を追加した'), op('全スキル習得', 'skills', (g) => G.allSkills(g)));
