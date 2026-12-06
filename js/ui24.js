@@ -28,6 +28,7 @@ X.arena = function (p) {
   p.append(el('p', 'sub', 'おまかせでも挑めますが、考えて戦わないと勝てない段階があります。負けても失うものはありません。'));
   for (const kind of A().KEYS) {
     const k = A().KINDS[kind], done = C.arenaClears(state, kind), next = done + 1, now = Math.min(next, sel[kind] || next); sel[kind] = now;
+    if (!C.arenaKindOpen(state, kind)) { p.append(el('article', 'item arena', `<header><b>${k.n}</b><em>Lv${A().LV[kind]}で解放</em></header><p class="sub">${k.d}</p>`)); continue; }
     const c = el('article', 'item arena', `<header><b>${k.n}</b><em>${done ? `第${done}段階まで突破` : '未挑戦'}</em></header><p class="sub">${k.d}</p>`); c.style.setProperty('--c', k.c);
     const row = el('div', 'row');
     const minus = btn('◀', () => { sel[kind] = Math.max(1, now - 1); }, '', now <= 1), plus = btn('▶', () => { sel[kind] = Math.min(next, now + 1); }, '', now >= next);

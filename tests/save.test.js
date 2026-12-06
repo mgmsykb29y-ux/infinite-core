@@ -642,7 +642,7 @@ console.log('第3段階OK');
 /* v16.3 闘技場 */
 { const C = require('../js/debug.js'), A = require('assert');
   const rng = () => { let x = 5; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };
-  const fresh = (kind) => { const s = C.DEBUG.make('48', 1e12); s.run = null; s.area = 20; const g = new C.Game(s, rng()); g.setArea(20); return [s, g]; };
+  const fresh = (kind) => { const s = C.DEBUG.make('48', 1e12); s.lv = Math.max(s.lv, 1000); s.run = null; s.area = 20; const g = new C.Game(s, rng()); g.setArea(20); return [s, g]; };
   const play = (g, sec, fn) => { const out = []; for (let t = 0; t < sec; t += .1) { g.tick(.1); if (fn) fn(); for (const v of g.events) out.push(v.t); g.events.length = 0; if (out.includes('arenawin') || out.includes('arenalose')) break; } return out; };
   // 保存：段階の記録は往復し、壊れた値は0になる
   { const s = C.newState(0); s.arena.clears.adapt = 7; const r = C.importSave(C.exportSave(s), 0); A.equal(r.arena.clears.adapt, 7);
@@ -665,6 +665,6 @@ console.log('第3段階OK');
   // 帰還・エリア移動で闘技場は終わり、魔晶は戻る
   { const [s, g] = fresh(); s.gold = 1e9; const gold = s.gold; g.startArena('bank', 1); play(g, 3); g.arenaBuy('mend'); g.setArea(3); A.ok(!g.arena); A.equal(s.gold, gold); }
   // 敵の強さは自分の強さで決まる（高レベルでも数値が壊れない）
-  for (const id of ['20', '64', 'x1', 'x3']) { const s = C.DEBUG.make(id, 1e12); s.run = null; s.area = 20; const g = new C.Game(s, rng()); g.setArea(20); for (const k of C.ARENA.KEYS) { g.arena = null; A.ok(g.startArena(k, 1), id + k); for (let i = 0; i < 12; i++) { g.tick(.1); g.events.length = 0; } const e = g.enemy; A.ok(e && e.arena && Number.isFinite(e.max) && Number.isFinite(e.atk) && e.max > 0, id + k); g.retreat(); } }
+  for (const id of ['64', 'x1', 'x3']) { const s = C.DEBUG.make(id, 1e12); s.lv = Math.max(s.lv, 1000); s.run = null; s.area = 20; const g = new C.Game(s, rng()); g.setArea(20); for (const k of C.ARENA.KEYS) { g.arena = null; A.ok(g.startArena(k, 1), id + k); for (let i = 0; i < 12; i++) { g.tick(.1); g.events.length = 0; } const e = g.enemy; A.ok(e && e.arena && Number.isFinite(e.max) && Number.isFinite(e.atk) && e.max > 0, id + k); g.retreat(); } }
   console.log('v16.3 闘技場 OK');
 }

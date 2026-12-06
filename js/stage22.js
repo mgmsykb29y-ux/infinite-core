@@ -26,7 +26,9 @@ const BUYKEYS = Object.keys(BUY);
 /* 計測で決める数値 */
 const T = { dps: 7, ttk: 30, rate: .1, first: 7, tele: 2.6, gap: 13, cast: 7, enrage: 150, flinch: .1, mend: .004 };
 const OPEN = 12;
-const open = (s) => s.unlocked >= OPEN;
+const LV = { adapt: 300, steal: 600, bank: 1000 };
+const open = (s) => s.unlocked >= OPEN && s.lv >= LV.adapt;
+const kindOpen = (s, k) => s.unlocked >= OPEN && s.lv >= LV[k];
 const clears = (s, k) => (s.arena && s.arena.clears[k]) || 0;
 const nextStage = (s, k) => clears(s, k) + 1;
 const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return h ^ (h >>> 13); };
@@ -47,7 +49,7 @@ hooks.sanitize = (raw, s) => {
 /* ---------- 開始と終了 ---------- */
 P.startArena = function (kind, st = nextStage(this.s, kind)) {
   const s = this.s;
-  if (!KINDS[kind] || !open(s) || !(st >= 1 && st <= nextStage(s, kind)) || this.arena || (C.inRun && C.inRun(s)) || this.fever) return false;
+  if (!KINDS[kind] || !kindOpen(s, kind) || !(st >= 1 && st <= nextStage(s, kind)) || this.arena || (C.inRun && C.inRun(s)) || this.fever) return false;
   const i = pickBoss(s, kind, st); if (i < 0 || !this.rematch(i)) return false;
   this.arena = { kind, st, i, back: s.area, gold0: s.gold, spent: 0, buys: 0, res: {}, stolen: [], tele: 0, next: T.first, nSteal: 0, ret: 0, rt: 0, rage: 0, used: {} };
   this.emit({ t: 'arenastart', kind, st, i }); return true;
@@ -210,6 +212,6 @@ const NT = [
 ];
 C.TITLES.push(...NT); for (const t of NT) C.TITLE[t.id] = t;
 
-Object.assign(C, { ARENA: { KINDS, KEYS, BUY, BUYKEYS, T, OPEN }, arenaOpen: open, arenaDps: heroDps, arenaNext: nextStage, arenaClears: clears, arenaBoss: pickBoss, arenaCap: stealCap });
+Object.assign(C, { arenaKindOpen: kindOpen, ARENA: { LV, KINDS, KEYS, BUY, BUYKEYS, T, OPEN }, arenaOpen: open, arenaDps: heroDps, arenaNext: nextStage, arenaClears: clears, arenaBoss: pickBoss, arenaCap: stealCap });
 if (node) module.exports = C;
 })(typeof window !== 'undefined' ? window : globalThis);
