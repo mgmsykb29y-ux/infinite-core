@@ -4,7 +4,7 @@ const C = window.CORE, D = window.DATA, T = window.TUTORIAL;
 /* tab(名前)：下の画面切り替えを押してもらう / seg(画面, 切り替え)：上の切り替えを押してもらう
    at(画面, 中の画面, 場所)：説明して「次へ」 / act(…)：押しても「次へ」でも進む */
 const NAMES = { skill: 'スキル', grow: '成長', gear: '装備', world: '世界', book: '図鑑', sys: '記録' };
-const tab = (t, text) => ({ tabbtn: t, sel: `#tabs [data-t=${t}]`, tap: true, text: text || `まず画面の下の<b>「${NAMES[t]}」</b>を押そう。` });
+const tab = (t, text) => ({ tabbtn: t, sel: `#tabs [data-t=${t}],#subtabs [data-t=${t}]`, tap: true, text: text || `まず画面の下の<b>「${NAMES[t]}」</b>を押そう。` });
 const seg = (t, v, text) => ({ tab: t, sel: `.seg [data-k=${v}tab]`, tap: true, text });
 const at = (t, view, sel, text, more) => ({ tab: t, view, sel, text, ...more });
 const act = (t, view, sel, text, more) => ({ tab: t, view, sel, text, act: true, ...more });

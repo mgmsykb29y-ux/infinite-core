@@ -1,0 +1,54 @@
+/* v16.4 下バー・ショートカット・世界シート・中身を広く見せる */
+#tabs{display:flex;align-items:flex-end;gap:0;padding:6px 0 6px;background:#0f0a19;border-top:1px solid #34294f;flex:none;grid-template-columns:none}
+#tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;padding:0;border:0;border-radius:12px;background:transparent;color:#b3abca;font-size:11px;font-weight:700;position:relative;box-shadow:none;white-space:nowrap}
+#tabs button[hidden]{display:none}
+#tabs button .ico{display:flex}
+#tabs button[aria-selected=true]{background:color-mix(in srgb,var(--t) 20%,transparent);color:#fff;box-shadow:inset 0 3px 0 var(--t)}
+#tabs [data-t=battle]{background:transparent!important;box-shadow:none!important;color:#b3abca}
+#tabs [data-t=battle] .ico{width:58px;height:58px;margin-top:-18px;border-radius:50%;background:#2a1d3c;border:4px solid var(--bg,#07050b);box-shadow:0 0 0 2px #34294f;align-items:center;justify-content:center}
+#tabs [data-t=battle] svg{width:32px;height:32px;stroke:#b3abca}
+#tabs [data-t=battle][aria-selected=true] .ico{background:linear-gradient(160deg,#ff7a8a,#c2354f);box-shadow:0 0 0 2px #ff6a7a,0 6px 16px #ff6a7a55}
+#tabs [data-t=battle][aria-selected=true] svg{stroke:#fff}
+#tabs [data-t=battle][aria-selected=true]{color:#ff9aa8}
+#tabs button.dot::after{right:calc(50% - 22px);top:4px}
+#tabs [data-t=battle].dot::after{top:-16px}
+body[data-tab=battle] #skills{margin-bottom:12px}
+#subtabs{display:none;gap:6px;padding:2px 0 4px;flex:none}
+body[data-tab=battle] #subtabs{display:flex}
+#subtabs button{flex:1;min-width:0;height:38px;border-radius:19px;border:1px solid #34294f;background:#161024;color:#ece8f7;display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;padding:0;position:relative}
+#subtabs button[hidden]{display:none}
+#subtabs button.dot::after{content:"";position:absolute;right:6px;top:3px;width:9px;height:9px;border-radius:50%;background:#ff4d6a}
+/* 世界シート */
+#wsheet{position:fixed;inset:0;z-index:60;background:#0007}
+#wsheet[hidden]{display:none}
+#wsheet .sheet{position:absolute;left:8px;right:8px;padding:12px;border-radius:16px;border:1px solid #5fb4ff;background:#130e20f7;box-shadow:0 -8px 24px #000a}
+#wsheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#wsheet header b{color:#6ab8ff;font-size:14px}
+#wsheet header button{height:36px;padding:0 12px;border-radius:18px;font-size:12px;font-weight:700}
+#wsheet .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#wsheet .grid button{position:relative;height:68px;border-radius:12px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 12%,#150f22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;padding:0;color:#ece8f7}
+#wsheet .rd{position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#ff4d6a;border:2px solid #130e20}
+/* 戦闘以外の画面：中身を広く */
+body:not([data-tab=battle]) #goalbox #pips,body:not([data-tab=battle]) #goalbox small,body:not([data-tab=battle]) #goalbox #tier{display:none!important}
+body:not([data-tab=battle]) #goalbox{padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mini:not([data-tab=battle]) #stage{height:clamp(84px,11vh,104px)}
+body:not([data-tab=battle]) #top{padding:2px 0}
+body:not([data-tab=battle]) main{margin-top:3px}
+.seg{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg,#07050b);padding:4px 0 6px;margin:0 0 6px}
+.seg::-webkit-scrollbar,.chapters::-webkit-scrollbar{display:none}
+.seg button{flex:0 0 auto!important;min-width:68px!important;min-height:40px;padding:0 14px!important;border-radius:20px}
+.seg.few button{flex:1 1 0!important}
+.chapters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.chapters button{flex:0 0 auto!important;min-width:54px;min-height:38px}
+.todobox:not(.open) .todoitem.extra{display:none}
+.todohead[role=button]{cursor:pointer}
+/* 地図 */
+.item.area.compact{padding:8px}
+.item.area .ahead{gap:10px}
+.item.area .ainfo{flex:1;min-width:0}
+.item.area .ainfo b{font-size:15px}
+.item.area .go{flex:none;min-width:84px;min-height:44px}
+.item.area .adetail{display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.item.area.open .adetail{display:block}
+.meter.mini{height:5px;margin-top:5px}
+.meter.mini i{background:linear-gradient(90deg,#7a4ad0,#f0c46a)}

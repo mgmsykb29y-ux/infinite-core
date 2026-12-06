@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/fever.css">
 <link rel="stylesheet" href="css/play.css">
+<link rel="stylesheet" href="css/nav.css">
 </head>
 <body data-tab="battle">
 <div id="app">
@@ -24,6 +25,7 @@
       <div class="meter exp"><i id="expfill"></i></div>
     </div>
   </header>
+  <nav id="subtabs" aria-label="ショートカット"><button data-t="book">図鑑</button><button data-t="sys">記録</button><button data-go="goal">称号</button><button data-go="map">地図</button></nav>
   <button id="goalbox">
     <span id="areaname"></span>
     <b id="goal"></b>
@@ -48,7 +50,7 @@
     <section id="panel"></section>
   </main>
   <nav id="tabs">
-    <button data-t="battle">戦闘</button><button data-t="skill">スキル</button><button data-t="grow">成長</button><button data-t="gear">装備</button><button data-t="world">世界</button><button data-t="book">図鑑</button><button data-t="sys">記録</button>
+    <button data-t="skill">スキル</button><button data-t="grow">成長</button><button data-t="battle">戦闘</button><button data-t="gear">装備</button><button data-t="world">世界</button>
   </nav>
 </div>
 <div id="story" hidden></div>
@@ -121,5 +123,6 @@
 <script src="js/ui22.js"></script>
 <script src="js/ui23.js"></script>
 <script src="js/ui24.js"></script>
+<script src="js/ui25.js"></script>
 </body>
 </html>

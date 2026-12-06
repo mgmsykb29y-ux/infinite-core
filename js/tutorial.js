@@ -200,6 +200,7 @@ function invite(ctx) {
 const T = {
   get paused() { return !!(cur && layer && !layer.root.hidden); },
   get current() { return cur && cur.id; },
+  get active() { return !!cur; },
   reset() { cur = null; idx = 0; clear(); },
   get step() { return cur && cur.steps ? idx : -1; },
   replay() { replay = true; lastEnd = -GAP; T.reset(); },

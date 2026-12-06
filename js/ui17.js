@@ -10,7 +10,7 @@ const list = () => C.todos(K().state);
 X.dots = function (force) {
   if (!force && performance.now() - last < 500) return; last = performance.now();
   const all = list();
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('dot', all.some((x) => x.tab === b.dataset.t)));
+  document.querySelectorAll('#tabs button, #subtabs button[data-t]').forEach((b) => b.classList.toggle('dot', all.some((x) => x.tab === b.dataset.t)));
   if (now) mark(all);
 };
 /* 描き直したばかりの画面に印を付ける */
@@ -31,10 +31,12 @@ function mark(all) {
   sig = s; const old = p.querySelector('#todobox'); if (old) old.remove();
   if (!mine.length) return;
   const { el } = K(), box = el('div', 'todobox'); box.id = 'todobox';
-  box.append(el('p', 'todohead', 'いまできること（押すとその場所へ）'));
+  const head = el('p', 'todohead', mine.length > 1 ? `いまできること ${mine.length}件　▾` : 'いまできること');
+  if (mine.length > 1) { head.setAttribute('role', 'button'); head.tabIndex = 0; head.onclick = () => { const o = box.classList.toggle('open'); head.textContent = `いまできること ${mine.length}件　${o ? '▴' : '▾'}`; }; }
+  box.append(head);
   for (const x of mine) {
     const place = x.place || (x.view && VIEW[tab] && VIEW[tab][x.view]), b = el('button', 'todoitem', `${place ? `<small>${place}</small>` : ''}${x.text}`);
-    b.dataset.todo = x.id; b.onclick = () => { F.unlock(); F.SFX.tap(); jump(x); }; box.append(b);
+    b.dataset.todo = x.id; if (x !== mine[0]) b.classList.add('extra'); b.onclick = () => { F.unlock(); F.SFX.tap(); jump(x); }; box.append(b);
   }
   p.prepend(box);
 }
