@@ -524,7 +524,7 @@ console.log('第3段階OK');
     A.ok(ev.some((e) => e.t === 'core') && ev.some((e) => e.t === 'rush') && ev.some((e) => e.t === 'finish'), '解放→コア→追撃→締め');
     A.ok(s.eliteWins <= keep[2] + 1 && g.hero.burstT <= 0); }
   { /* 大物は番人や区の進み具合に数えない */
-    const g = make(2); const s = g.s; s.burst = 100; s.progress[2] = 3; g.unleash(); let n = 0; while (g.fever && g.fever.mode !== 'down' && n++ < 2000) g.tick(.05); A.deepEqual([s.progress[2], s.region[2], s.eliteWins], [3, 0, 0]); run(g, 20); A.equal(s.progress[2] >= 3 + C.FEVER.advance, true, '無双で区が進む'); }
+    const g = make(2); const s = g.s; s.burst = 100; s.progress[2] = 3; g.unleash(); let n = 0; while (g.fever && g.fever.mode !== 'down' && n++ < 2000) g.tick(.05); A.deepEqual([s.progress[2], s.region[2], s.eliteWins], [3, 0, 0]); run(g, 6); A.equal(s.progress[2] >= 3 + C.FEVER.advance, true, '無双で区が進む'); }
   { /* 場所を移ると打ち切り、ゲージは残る */
     const g = make(3); g.s.burst = 100; g.unleash(); run(g, 3); g.setArea(2); run(g, .1); A.equal(g.fever, null); A.equal(g.s.burst, 100); A.equal(g.s.bursts, 0); }
   { /* 主との戦いでは、その場で解放して締める。倒しきれなくても戦いは続く */
@@ -535,7 +535,7 @@ console.log('第3段階OK');
   { /* おまかせ暴走・型と位階・保存 */
     const g = make(6); g.s.settings.autoBurst = g.s.settings.autoRush = true; g.s.burst = 100; run(g, 40, () => { g.hero.hp = C.heroStats(g.s).hp; }); A.ok(g.s.bursts >= 1, 'おまかせ');
     const atk = C.heroStats(g.s).atk; g.s.bursts = 30; A.equal(C.feverPassives(g.s).length, 5); A.equal(C.feverRank(g.s), 2); A.ok(C.heroStats(g.s).atk > atk);
-    A.ok(C.feverInterval(C.newState(0)) < 320 && C.feverInterval(g.s) > 500);
+    A.ok(C.feverInterval(C.newState(0)) < 170 && C.feverInterval(g.s) > 250);
     const back = C.importSave(C.exportSave(g.s), 0); A.equal(back.bursts, 30); A.equal(back.fever, undefined); }
   { /* 回廊や試練でも止まらない */
     const g = make(D.BASE, 3000); for (const k in g.s.gear) g.s.gear[k] = 100; g.s.settings.autoBurst = g.s.settings.autoRush = g.s.settings.autoPick = true; C.startRun(g); let long = 0, worst = 0, count = 0;
